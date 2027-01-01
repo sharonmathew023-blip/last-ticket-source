@@ -52,5 +52,18 @@ assert.equal(bigDraws(),1,'Instant seek drew a stale frame');
 c._ctx.calls.length=0;
 r.draw(0.2,{...SCENES.rain,start:0,end:2,text:'NEW'},'railway',null,450);
 assert.ok(bigDraws()>=2,'Sequential lyric transition did not blend the previous frame');
+// Phase 3: cinematic shot types, IK pose paths, continuity blending and atmosphere overlays.
+for(const shot of ['wide','close-up','tracking','over-shoulder','medium'])for(const key of ['joy','love','sorrow','waiting','journey','farewell']){
+ const before=fills;
+ r.draw(0.6,{...SCENES[key],key,shot,prevKey:key==='joy'?null:'joy',start:0,end:2,text:'SHOT TEST'},'city',null,450,true);
+ assert.equal(r.mode,'CPU 3D',shot+' '+key+' must stay on CPU 3D');
+ assert.ok(fills>before);
+}
+// Long action blend and sit/stand IK path must run in sequential playback.
+for(const t of [0.05,0.3,0.9,1.8]){
+ const before=fills;
+ r.draw(t,{...SCENES.waiting,shot:'medium',prevKey:'sorrow',start:0,end:2,text:'WAIT'},'valley',null,450);
+ assert.equal(r.mode,'CPU 3D');assert.ok(fills>before);
+}
 r.dispose();
-console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, gap-safe transitions and instant seeks run, plus pixel-font layout at preview, HD, and Full HD sizes.');
+console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, gap-safe transitions and instant seeks run, plus shot types, IK action blends and pixel-font layout at preview, HD, and Full HD sizes.');

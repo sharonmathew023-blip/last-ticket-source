@@ -149,6 +149,15 @@ export function inferScene(text,prior=null,energy=.5){
  return {key,confidence:'matched',matched,negated,metaphors,setting:secondary?data[secondary].setting:data[key].setting,motion:data[key].motion,desc,face:dir.face,camera:dir.camera,thread:dir.thread,...(emotionShift?{emotionShift}:{})};
 }
 const POSITIVE=new Set(['joy','love','hope','light','gift','family','memory']),NEGATIVE=new Set(['sorrow','dark','conflict','farewell','rain']);
+// Phase 3: choose shot size from the action and emotion, not only the camera move.
+export function shotFor(scene){
+ const m=scene?.motion||'reflect';
+ if(['love','letter','gift','shy'].includes(m))return 'close-up';
+ if(['journey','search','fuel','dance'].includes(m))return 'tracking';
+ if(m==='farewell'||m==='refuse')return 'over-shoulder';
+ if(['waiting','umbrella','family','memory','sad','lantern','hope'].includes(m))return scene?.key==='hope'&&scene?.storyPhase==='opening'?'wide':'medium';
+ return 'wide';
+}
 export function buildStoryboard(cues,duration,analysis=null){
  let last=0,prior=null,scenes=[];
  const energyAt=t=>analysis?.energy?.length?analysis.energy[clamp(Math.floor(t/analysis.duration*analysis.energy.length),0,analysis.energy.length-1)]:.45;
@@ -166,10 +175,12 @@ export function buildStoryboard(cues,duration,analysis=null){
  addGap(last,duration);
  const lyricScenes=scenes.filter(s=>s.confidence!=='gap');
  for(const s of scenes){if(s.confidence==='gap'){s.storyPhase='bridge';continue}const i=lyricScenes.indexOf(s),n=lyricScenes.length;s.storyPhase=i===0?'opening':i===n-1?'resolution':s.emotionShift||s.key==='conflict'||s.key==='farewell'?'turn':i>=Math.floor(n*.5)&&POSITIVE.has(s.key)?'climax':'development';}
+ let previousKey=null;
+ for(const s of scenes){s.shot=shotFor(s);s.prevKey=previousKey;previousKey=s.key;}
  return scenes.map((s,i)=>({...s,id:i}));
 }
 export function sceneAt(scenes,t){let lo=0,hi=scenes.length-1;while(lo<=hi){const m=(lo+hi)>>1,s=scenes[m];if(t<s.start)hi=m-1;else if(t>=s.end)lo=m+1;else return m;}return t>=scenes.at(-1)?.end?scenes.length-1:-1}
-export function overrideScene(scene,key){if(!SCENES[key])return scene;const v=SCENES[key];return {...scene,key,confidence:'manual',setting:v.setting,motion:v.motion,desc:v.desc,matched:[],negated:[],metaphors:[],face:v.face,camera:v.camera,thread:v.thread,emotionShift:null};}
+export function overrideScene(scene,key){if(!SCENES[key])return scene;const v=SCENES[key],next={...scene,key,confidence:'manual',setting:v.setting,motion:v.motion,desc:v.desc,matched:[],negated:[],metaphors:[],face:v.face,camera:v.camera,thread:v.thread,emotionShift:null};next.shot=shotFor(next);return next;}
 export function analyseAudio(buf){
  const a=buf.getChannelData(0),rate=buf.sampleRate,duration=buf.duration,N=Math.min(90000,Math.max(1,Math.ceil(duration*100))),hop=Math.max(1,Math.floor(a.length/N)),energy=new Float32Array(N),onsets=new Float32Array(N);let max=0,low=0;
  for(let i=0;i<N;i++){let total=0,ct=0;for(let j=i*hop;j<Math.min(a.length,(i+1)*hop);j+=4){low+=.08*(a[j]-low);total+=low*low;ct++;}energy[i]=Math.sqrt(total/Math.max(1,ct));max=Math.max(max,energy[i]);}

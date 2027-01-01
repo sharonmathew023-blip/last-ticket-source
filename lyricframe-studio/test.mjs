@@ -56,4 +56,9 @@ assert.equal(story[0].storyPhase,'opening');assert.equal(story[story.length-1].s
 assert.equal(overrideScene(story[0],'rain').camera,'tilt-down');
 const withBeat=buildStoryboard(parseLyrics('0-2 We dance\n2-4 We cry').cues,4,a);
 assert.ok(withBeat.every(s=>s.energy>=0&&s.energy<=1));assert.equal(typeof withBeat[0].transition,'string');
-console.log('PASS: timestamp formats, gaps, overlap rejection, semantic and multilingual matches, metaphors, negation, emotion shifts, story flow, scene direction, scene overrides, demo, beat analysis, project JSON export/import.');
+// Phase 3: shot choices and story continuity links
+assert.equal(story.every(s=>s.shot),true);assert.equal(story[0].prevKey,null);assert.equal(story[1].prevKey,'joy');assert.equal(story[2].prevKey,'joy');assert.equal(story[3].prevKey,'farewell');
+assert.equal(story[0].shot,'tracking');assert.equal(story[2].shot,'over-shoulder');assert.equal(story[3].shot,'medium');
+assert.equal(overrideScene(story[0],'love').shot,'close-up');
+assert.equal(buildStoryboard(parseLyrics('0-2 I love you\n2-4 We wait together').cues,4).map(s=>s.shot).join(','),'close-up,medium');
+console.log('PASS: timestamp formats, gaps, overlap rejection, semantic and multilingual matches, metaphors, negation, emotion shifts, story flow, scene direction, scene overrides, demo, beat analysis, project JSON export/import, shot choices and continuity links.');

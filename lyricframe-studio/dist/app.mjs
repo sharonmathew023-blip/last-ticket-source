@@ -58,7 +58,12 @@ function syncUI(force=false){
  $('currentTime').textContent=timeLabel(app.time);$('seek').value=app.time;$('playhead').style.left=(100*clamp(app.time/app.duration))+'%';paintWave();
 }
 function drawFrame(time,width=450,instant=false){const idx=sceneAt(app.scenes,time);if(renderer&&idx>=0)renderer.draw(time,app.scenes[idx],app.style,app.analysis,width,instant);}
-function draw(force=false,width=450){if(!renderer||app.exporting&&!force)return;const now=performance.now();if(!force&&now-app.lastFrame<1000/30)return;app.lastFrame=now;drawFrame(app.time,width,force);syncUI();}
+// Adaptive preview resolution only. Export keeps the fixed 720p/1080p width.
+const PREVIEW_WIDTHS=[450,360,300,240];let previewIndex=0,frameAvg=16.7,lastAdapt=0;
+function previewWidth(){return PREVIEW_WIDTHS[previewIndex]}
+function previewBadge(){const badge=$('rendererBadge');if(!badge)return;if(!badge.dataset.base)badge.dataset.base=badge.title||badge.textContent;badge.title=badge.dataset.base+' · preview '+previewWidth()+'p';}
+function adaptPreview(dt,now){if(!app.playing||app.exporting||dt>200)return;frameAvg=frameAvg*.88+dt*.12;if(now-lastAdapt<1200)return;if(frameAvg>24&&previewIndex<PREVIEW_WIDTHS.length-1){previewIndex++;lastAdapt=now;frameAvg=18;previewBadge();}else if(frameAvg<12&&previewIndex>0){previewIndex--;lastAdapt=now;frameAvg=15;previewBadge();}}
+function draw(force=false,width=null){if(!renderer||app.exporting&&!force)return;const now=performance.now();if(!force&&now-app.lastFrame<1000/30)return;app.lastFrame=now;const auto=!force&&width===null,start=performance.now();drawFrame(app.time,width??previewWidth(),force);if(auto)adaptPreview(performance.now()-start,performance.now());syncUI();}
 function seek(time){if(app.exporting)return;app.time=clamp(Number(time)||0,0,app.duration);if(app.audioFile&&Number.isFinite(audio.duration))audio.currentTime=Math.min(app.time,audio.duration);else if(app.playing)app.clock=performance.now()-app.time*1000;draw(true);}
 function pause(){if(!app.playing)return;app.playing=false;cancelAnimationFrame(app.raf);audio.pause();$('stage').classList.remove('playing');$('playBtn').textContent='▶';$('canvasPlay').textContent='▶';$('playBtn').setAttribute('aria-label','Play');$('canvasPlay').setAttribute('aria-label','Play preview');}
 function tick(){if(!app.playing)return;app.time=app.audioFile?audio.currentTime:(performance.now()-app.clock)/1000;if(app.time>=app.duration||app.audioFile&&audio.ended){app.time=app.duration;pause();draw(true);return;}draw();app.raf=requestAnimationFrame(tick);}
