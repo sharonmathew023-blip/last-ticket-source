@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseLyrics,buildStoryboard,inferScene,sceneAt,overrideScene,analyseAudio,DEMO_TEXT} from './dist/director.mjs';
+import {parseLyrics,buildStoryboard,inferScene,sceneAt,overrideScene,analyseAudio,DEMO_TEXT,createProject,parseProject} from './dist/director.mjs';
 const parsed=parseLyrics('0-2 First lyric\n[00:03.00] Next line\n*4.0-5.0* Another line',6);
 assert.deepEqual(parsed.cues.map(c=>[c.start,c.end]),[[0,2],[3,4],[4,5]]);
 const plan=buildStoryboard(parsed.cues,parsed.duration);
@@ -22,4 +22,12 @@ const sr=12000,duration=6,samples=new Float32Array(sr*duration); // synthetic im
 for(let i=0;i<samples.length;i++)samples[i]=Math.exp(-((i%(sr*.6))/(sr*.035)))*Math.sin(i*.055)*.8;
 const a=analyseAudio({sampleRate:sr,duration,getChannelData:()=>samples});
 assert.equal(a.peaks.length,180);assert.ok(a.bpm>=95&&a.bpm<=105,'BPM: '+a.bpm);assert.ok(a.energy.length>0);
-console.log('PASS: timestamp formats, gaps, overlap rejection, 10 semantic and multilingual matches, scene overrides, demo, beat analysis.');
+const exported=createProject({name:'Round trip',text:'0-2 Hello love\n3-5 Goodbye',style:'city',duration:5,audio:'track.mp3',bpm:98,cues:[{start:0,end:2,text:'Hello love'},{start:3,end:5,text:'Goodbye'}],scenes:[{start:0,end:2,text:'Hello love',key:'love',confidence:'manual'},{start:1,end:2,text:'Ignored',key:'sad',confidence:'matched'}]});
+assert.equal(exported.overrides.length,1);assert.equal(exported.overrides[0].key,'love');assert.equal(exported.cues.length,2);
+const restored=parseProject(JSON.stringify(exported));
+assert.deepEqual(restored,{format:'lyricframe-project',version:1,name:'Round trip',style:'city',duration:5,audio:'track.mp3',bpm:98,text:exported.text,overrides:exported.overrides});
+assert.equal(parseLyrics(restored.text,restored.duration).cues.length,2);
+const legacy=parseProject({name:'Old plan',style:'valley',duration:5,cues:[{start:0,end:2,text:'Hello love'},{start:3,end:5,text:'Goodbye'}],scenes:[{start:0,end:2,text:'Hello love',key:'love',confidence:'manual'},{start:3,end:5,text:'Bad key',key:'nope',confidence:'manual'}]});
+assert.equal(legacy.text,'0-2 Hello love\n3-5 Goodbye');assert.equal(legacy.style,'valley');assert.deepEqual(legacy.overrides,[{start:0,end:2,text:'Hello love',key:'love'}]);
+assert.throws(()=>parseProject('not json'),/valid JSON/);assert.throws(()=>parseProject('[]'),/JSON object/);assert.throws(()=>parseProject('{}'),/no lyrics/);
+console.log('PASS: timestamp formats, gaps, overlap rejection, 10 semantic and multilingual matches, scene overrides, demo, beat analysis, project JSON export/import.');

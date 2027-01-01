@@ -1,4 +1,4 @@
-import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT} from './director.mjs';
+import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
 import {createRenderer} from './renderer.mjs';
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
 const app={style:'railway',duration:26,cues:[],scenes:[],audioFile:null,url:null,pcm:null,analysis:null,time:0,playing:false,dirty:false,active:-1,raf:0,lastFrame:0,clock:0,exporting:false,abort:false,downloadUrl:null,loading:false,muted:false};
@@ -14,6 +14,7 @@ function updateButtons(){
  const ready=app.scenes.length>0&&!app.dirty&&!app.loading;
  $('exportBtn').disabled=!app.pcm||!ready||app.exporting||!supportedFormat();
  $('savePlanBtn').disabled=!ready||app.exporting;
+ $('importPlanBtn').disabled=app.exporting||app.loading;
  $('generateBtn').disabled=app.loading||app.exporting;
  $('playBtn').disabled=!app.scenes.length||app.exporting||app.loading;
  $('canvasPlay').disabled=$('playBtn').disabled;
@@ -36,11 +37,11 @@ function renderStoryboard(){
  for(let i=0;i<5;i++)$('timelineTicks').append(node('span','',timeLabel(app.duration*i/4)));
  $('totalTime').textContent=timeLabel(app.duration);$('seek').max=app.duration;$('previewMeta').textContent='9:16 · 30 FPS · '+(app.audioFile?'Audio synced':'Silent preview');app.active=-1;syncUI(true);updateButtons();
 }
-function generate({keepOverrides=true,notify=true,restoredOverrides=null}={}){
+function generate({keepOverrides=true,notify=true,restoredOverrides=null,duration=null}={}){
  pause();error();
  try{
   const old=restoredOverrides??(keepOverrides?app.scenes.filter(s=>s.confidence==='manual'):[]);
-  const parsed=parseLyrics($('lyricInput').value,app.pcm?.duration||0);app.cues=parsed.cues;app.duration=parsed.duration;app.scenes=buildStoryboard(app.cues,app.duration,app.analysis);
+  const parsed=parseLyrics($('lyricInput').value,duration||app.pcm?.duration||0);app.cues=parsed.cues;app.duration=parsed.duration;app.scenes=buildStoryboard(app.cues,app.duration,app.analysis);
   for(const s of app.scenes){const saved=old.find(o=>Math.abs(o.start-s.start)<.001&&Math.abs(o.end-s.end)<.001&&o.text===s.text);if(saved&&SCENES[saved.key])app.scenes[s.id]=overrideScene(s,saved.key);}
   app.dirty=false;app.time=0;if(app.audioFile)audio.currentTime=0;renderStoryboard();draw(true);paintWave();save();if(notify)toast('Storyboard generated · '+app.scenes.length+' scenes');return true;
  }catch(e){error(e.message);app.dirty=true;updateButtons();return false}
@@ -84,10 +85,23 @@ async function loadAudio(file){
 }
 function markDirty(){app.dirty=true;const count=$('lyricInput').value.split(/\r?\n/).filter(s=>s.trim()).length;$('cueStat').textContent=count+' lines · not generated';error();$('saveState').textContent='Unsaved changes';updateButtons();}
 function downloadJson(){
- const plan={name:$('projectName').value,style:app.style,duration:app.duration,audio:app.audioFile?.name??null,bpm:app.analysis?.bpm??null,cues:app.cues,scenes:app.scenes};
- const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(safeName()||'lyricframe')+'-storyboard.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ const plan=createProject({name:$('projectName').value,text:$('lyricInput').value,style:app.style,duration:app.duration,audio:app.audioFile?.name??null,bpm:app.analysis?.bpm??null,cues:app.cues,scenes:app.scenes});
+ const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(safeName()||'lyricframe')+'-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 function safeName(){return $('projectName').value.trim().replace(/[^\p{L}\p{N} _-]+/gu,'').slice(0,62)||'LyricFrame'}
+async function importProject(file){
+ if(!file)return;
+ pause();error();
+ try{
+  const project=parseProject(await file.text());
+  if(app.pcm&&project.duration&&Math.abs(project.duration-app.pcm.duration)>.75)throw Error('Project length '+timeLabel(project.duration)+' does not match the loaded audio '+timeLabel(app.pcm.duration)+'. Remove audio or upload the matching track first.');
+  $('projectName').value=project.name;$('lyricInput').value=project.text;
+  if(project.style!==app.style){app.style=project.style;for(const b of document.querySelectorAll('.style-card')){b.classList.toggle('selected',b.dataset.style===app.style);b.setAttribute('aria-pressed',String(b.dataset.style===app.style))}}
+  if(!generate({notify:false,restoredOverrides:project.overrides,duration:app.pcm?.duration||project.duration||0}))return;
+  const needsAudio=project.audio&&(!app.audioFile||app.audioFile.name!==project.audio);
+  toast('Project imported'+(needsAudio?' · upload "'+project.audio+'" for audio':''));
+ }catch(e){error(e.message);toast('Could not import: '+e.message);}
+}
 function supportedFormat(){
  if(!window.MediaRecorder||!canvas.captureStream||!window.AudioContext&&!window.webkitAudioContext)return '';
  return ['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type=>MediaRecorder.isTypeSupported(type))||'';
@@ -116,7 +130,7 @@ $('playBtn').onclick=$('canvasPlay').onclick=canvas.onclick=play;$('prevBtn').on
 $('muteBtn').onclick=()=>{app.muted=!app.muted;audio.muted=app.muted;$('muteBtn').textContent=app.muted?'🔇':'♫';$('muteBtn').setAttribute('aria-label',app.muted?'Unmute audio':'Mute audio')};
 $('fullscreenBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else throw Error('Unavailable')}catch{toast('Full screen is not available in this browser.')}};
 $('demoBtn').onclick=()=>{pause();if(app.audioFile)clearAudio();$('projectName').value='A little light';$('lyricInput').value=DEMO_TEXT;setStyle('railway');generate({keepOverrides:false});};
-$('savePlanBtn').onclick=downloadJson;$('exportBtn').onclick=showExport;$('startExport').onclick=renderExport;$('cancelRender').onclick=()=>{app.abort=true;$('exportStatus').textContent='Cancelling…';};$('closeExport').onclick=()=>{if(!app.exporting)$('exportDialog').close()};$('exportDialog').oncancel=e=>{if(app.exporting){e.preventDefault();app.abort=true}};
+$('importPlanBtn').onclick=()=>$('importPlanFile').click();$('importPlanFile').onchange=e=>{const f=e.target.files[0];e.target.value='';importProject(f)};$('savePlanBtn').onclick=downloadJson;$('exportBtn').onclick=showExport;$('startExport').onclick=renderExport;$('cancelRender').onclick=()=>{app.abort=true;$('exportStatus').textContent='Cancelling…';};$('closeExport').onclick=()=>{if(!app.exporting)$('exportDialog').close()};$('exportDialog').oncancel=e=>{if(app.exporting){e.preventDefault();app.abort=true}};
 window.addEventListener('resize',()=>{paintWave();if(!app.playing&&!app.exporting)draw(true)});
 document.addEventListener('keydown',e=>{if(e.key===' '&&!['TEXTAREA','INPUT','SELECT','BUTTON'].includes(e.target.tagName)&&!$('exportDialog').open){e.preventDefault();play()}});
 const saved=restore();$('lyricInput').value=saved?.text||DEMO_TEXT;$('projectName').value=saved?.name||'A little light';if(saved?.style&&['railway','city','valley'].includes(saved.style))app.style=saved.style;

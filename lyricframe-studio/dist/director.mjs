@@ -72,6 +72,42 @@ export function analyseAudio(buf){
  const peaks=[];for(let i=0;i<180;i++){let peak=0;for(let j=Math.floor(i*a.length/180);j<Math.floor((i+1)*a.length/180);j+=8)peak=Math.max(peak,Math.abs(a[j]));peaks.push(peak);}
  return {duration,energy,peaks,bpm:Math.round(60/beat),beat,offset:phase*step};
 }
+const PROJECT_STYLES=['railway','city','valley'];
+export function createProject({name='Untitled music video',text='',style='railway',duration=0,audio=null,bpm=null,cues=[],scenes=[]}={}){
+ const cleanName=String(name||'').trim().slice(0,64)||'Untitled music video';
+ return {
+  format:'lyricframe-project',version:1,name:cleanName,
+  style:PROJECT_STYLES.includes(style)?style:'railway',
+  duration:Number.isFinite(+duration)&&+duration>0?+duration:0,
+  audio:typeof audio==='string'?audio:null,
+  bpm:Number.isFinite(+bpm)?+bpm:null,
+  text:String(text??''),
+  cues:(Array.isArray(cues)?cues:[]).filter(c=>c&&typeof c.text==='string'&&Number.isFinite(+c.start)&&Number.isFinite(+c.end)&&+c.end>+c.start).map(c=>({start:+c.start,end:+c.end,text:c.text})),
+  overrides:(Array.isArray(scenes)?scenes:[]).filter(s=>s&&s.confidence==='manual'&&SCENES[s.key]&&Number.isFinite(+s.start)&&Number.isFinite(+s.end)&&+s.end>+s.start).map(s=>({start:+s.start,end:+s.end,text:typeof s.text==='string'?s.text:'',key:s.key}))
+ };
+}
+export function parseProject(input){
+ let raw=input;
+ if(typeof input==='string'){try{raw=JSON.parse(input)}catch{throw Error('Project file is not valid JSON.')}}
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Project file must be a JSON object.');
+ const cues=(Array.isArray(raw.cues)?raw.cues:[]).filter(c=>c&&typeof c.text==='string'&&c.text.trim()&&Number.isFinite(+c.start)&&Number.isFinite(+c.end)&&+c.end>+c.start).map(c=>({start:+c.start,end:+c.end,text:c.text.trim()}));
+ let text=typeof raw.text==='string'?raw.text:'';
+ if(!text.trim()){
+  if(!cues.length)throw Error('Project file has no lyrics.');
+  text=cues.map(c=>c.start+'-'+c.end+' '+c.text).join('\n');
+ }
+ const source=Array.isArray(raw.overrides)?raw.overrides:Array.isArray(raw.scenes)?raw.scenes.filter(s=>s&&s.confidence==='manual'):[];
+ const overrides=source.filter(o=>o&&SCENES[o.key]&&Number.isFinite(+o.start)&&Number.isFinite(+o.end)&&+o.end>+o.start).map(o=>({start:+o.start,end:+o.end,text:typeof o.text==='string'?o.text:'',key:o.key}));
+ const name=typeof raw.name==='string'&&raw.name.trim()?raw.name.trim().slice(0,64):'Untitled music video';
+ return {
+  format:'lyricframe-project',version:1,name,
+  style:PROJECT_STYLES.includes(raw.style)?raw.style:'railway',
+  duration:Number.isFinite(+raw.duration)&&+raw.duration>0?+raw.duration:0,
+  audio:typeof raw.audio==='string'?raw.audio:null,
+  bpm:Number.isFinite(+raw.bpm)?+raw.bpm:null,
+  text,overrides
+ };
+}
 export const DEMO_TEXT=`0-3 The quiet city sleeps beneath the rain
 3-6 A little lantern lights the road
 6-9 I see your smile across the street
