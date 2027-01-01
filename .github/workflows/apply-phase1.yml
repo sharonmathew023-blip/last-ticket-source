@@ -33,10 +33,5 @@ jobs:
           git config user.email "sharonmathew023@gmail.com"
           git add lyricframe-studio
           git rm -rf .phase1 .github/workflows/apply-phase1.yml
-          git commit -m "Add project JSON import and export to LyricFrame Studio
-
-Save and restore project name, lyrics, visual world, cues and manual scene overrides.
-
-🤖 Generated with Freebuff
-Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git commit -m "Add project JSON import and export to LyricFrame Studio" -m "Save and restore project name, lyrics, visual world, cues and manual scene overrides." -m "Generated with Freebuff" -m "Co-Authored-By: Freebuff <noreply@freebuff.com>"
           git push
