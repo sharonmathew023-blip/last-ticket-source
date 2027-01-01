@@ -1,0 +1,42 @@
+name: Apply Phase 1 import/export
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apply-phase1.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild files from parts
+        run: |
+          set -e
+          decode() { cat .phase1/$1_* | tr -d '\r\n' | base64 -d | gunzip > "$2"; }
+          decode README.md lyricframe-studio/README.md
+          decode dist_app.mjs lyricframe-studio/dist/app.mjs
+          decode dist_director.mjs lyricframe-studio/dist/director.mjs
+          decode dist_index.html lyricframe-studio/dist/index.html
+          decode dist_style.css lyricframe-studio/dist/style.css
+          decode test.mjs lyricframe-studio/test.mjs
+          node --check lyricframe-studio/dist/director.mjs
+          node --check lyricframe-studio/dist/app.mjs
+          cd lyricframe-studio && npm test
+      - name: Commit and clean up
+        run: |
+          git config user.name "Sharon Mathew"
+          git config user.email "sharonmathew023@gmail.com"
+          git add lyricframe-studio
+          git rm -rf .phase1 .github/workflows/apply-phase1.yml
+          git commit -m "Add project JSON import and export to LyricFrame Studio
+
+Save and restore project name, lyrics, visual world, cues and manual scene overrides.
+
+🤖 Generated with Freebuff
+Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git push
