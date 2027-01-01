@@ -49,7 +49,7 @@ for(const [key,s] of Object.entries(SCENES))assert.ok(s.face&&s.camera&&s.thread
 const story=buildStoryboard(parseLyrics('0-2 I dance and laugh\n2-4 We laugh together again\n4-6 But you leave me at the station\n6-8 Still I wait for you').cues,8);
 assert.deepEqual(story.map(s=>s.key),['joy','joy','farewell','waiting']);
 assert.equal(story[0].continuation,false);assert.equal(story[1].continuation,true);
-assert.equal(story[1].transition,'dissolve');assert.equal(story[2].transition,'dip');
+assert.equal(story[1].transition,'continuous');assert.equal(story[2].transition,'dip');
 assert.equal(story[2].thread,'apart');assert.equal(story[2].camera,'pull-out');assert.equal(story[2].face,'tears');
 assert.equal(story[0].camera,'orbit');assert.equal(story[0].face,'joy');
 assert.equal(story[0].storyPhase,'opening');assert.equal(story[story.length-1].storyPhase,'resolution');assert.ok(story.some(s=>s.storyPhase==='turn'));

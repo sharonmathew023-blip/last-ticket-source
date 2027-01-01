@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {SCENES,buildStoryboard,parseLyrics} from './dist/director.mjs';
+import {locationFor,stagingAt} from './dist/staging.mjs';
+const make=(key,text='',extra={})=>({...SCENES[key],text,start:0,end:4,...extra});
+assert.equal(locationFor(make('dark','Alone in my room'),'railway'),'room');
+assert.equal(locationFor(make('journey','Walking down the road'),'railway'),'street');
+assert.equal(locationFor(make('journey','Train arrives at the station'),'railway'),'station');
+assert.equal(locationFor(make('love'),'railway'),'garden');
+assert.equal(locationFor(make('hope'),'railway'),'hill');
+assert.equal(locationFor(make('family'),'railway'),'room');
+assert.equal(locationFor(make('memory','Our childhood at school'),'railway'),'courtyard');
+assert.equal(locationFor(make('instrumental'),'railway',make('dark')),'room');
+const at=(key,t,extra={},prior=null)=>stagingAt(make(key,'',extra),'railway',t,t/.6,.45,prior);
+const span=(s)=>Math.abs(s.actors[0].x-s.actors[1].x);
+assert.ok(span(at('love',3.9))<span(at('love',0.1))*.7,'Couple must approach each other');
+assert.ok(at('journey',3.9).actors[0].x-at('journey',.1).actors[0].x>2.8,'Walking must translate across the set');
+assert.ok(at('farewell',3.9).actors[1].z<at('farewell',.1).actors[1].z-3,'Departing actor must leave');
+assert.ok(Math.abs(at('farewell',3.9).actors[1].yaw-at('farewell',.1).actors[1].yaw)>1);
+assert.equal(at('waiting',1).actors[0].seat,true);assert.equal(at('waiting',1).actors[1].visible,false);
+assert.equal(at('sorrow',1).actors[1].visible,false);
+assert.equal(at('dark',1).actors[1].visible,false);
+assert.notEqual(at('joy',.3).actors[0].x,at('joy',.6).actors[0].x);
+assert.ok(at('joy',.15).actors[0].lift>0);
+assert.equal(at('gift',.1).actors[0].role,'give');assert.equal(at('gift',3.8).actors[1].role,'receive');
+assert.ok(at('hope',3.8).actors[0].yaw<-1.5);
+const dip=at('sorrow',.04,{transition:'dip'},make('light'));
+assert.ok(dip.dip>0&&dip.dip<=.48);
+assert.equal(at('sorrow',.17,{transition:'dip'},make('light')).dip,0);
+assert.equal(at('instrumental',.04,{transition:'dip'},make('light')).dip,0);
+const scene=make('journey','',{blockStart:0,blockEnd:8,start:4,end:8});
+assert.ok(Math.abs(stagingAt(scene,'railway',3.999).actors[0].x-stagingAt(scene,'railway',4.001).actors[0].x)<.01);
+for(const key of Object.keys(SCENES))for(const style of ['railway','city','valley'])for(const t of [0,.6,2,3.99]){
+ const st=stagingAt(make(key),style,t,t/.6);
+ assert.ok(st.actors.some(a=>a.visible),key);
+ assert.ok(st.actors.every(a=>[a.x,a.z,a.yaw,a.lift].every(Number.isFinite)),key);
+ assert.ok(st.dip>=0&&st.dip<=1);
+}
+console.log('PASS: semantic locations, grounded staging, walking translation, farewell, embraces, solo sitting, dancing, handover roles, short incoming-only dips and continuous cue blocks.');

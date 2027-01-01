@@ -1,3 +1,4 @@
+import {locationFor,LOCATIONS} from './staging.mjs';
 import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
 import {createRenderer} from './renderer.mjs';
 import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
@@ -9,7 +10,7 @@ function toast(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toa
 function error(text=''){$('inputError').textContent=text;$('inputError').hidden=!text;}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify({name:$('projectName').value,text:$('lyricInput').value,style:app.style,overrides:app.scenes.filter(s=>s.confidence==='manual').map(s=>({start:s.start,end:s.end,text:s.text,key:s.key}))}));$('saveState').textContent='Saved locally';}catch{$('saveState').textContent='Local project'}}
 function restore(){try{return JSON.parse(localStorage.getItem(STORAGE))}catch{return null}}
-function setStyle(style){if(!['railway','city','valley'].includes(style))return;app.style=style;for(const b of document.querySelectorAll('.style-card')){b.classList.toggle('selected',b.dataset.style===style);b.setAttribute('aria-pressed',String(b.dataset.style===style))}if(!app.exporting){draw(true);save()}}
+function setStyle(style){if(!['railway','city','valley'].includes(style))return;app.style=style;for(const b of document.querySelectorAll('.style-card')){b.classList.toggle('selected',b.dataset.style===style);b.setAttribute('aria-pressed',String(b.dataset.style===style))}if(!app.exporting){if(app.scenes.length)renderStoryboard();draw(true);save()}}
 function node(tag,cls,text){let el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function updateButtons(){
  const ready=app.scenes.length>0&&!app.dirty&&!app.loading;
@@ -27,7 +28,7 @@ function renderStoryboard(){
  $('storyboard').replaceChildren();$('sceneTrack').replaceChildren();
  for(const s of app.scenes){
   const v=SCENES[s.key],card=node('article','scene-card');card.dataset.id=s.id;card.tabIndex=0;card.setAttribute('aria-label',v.label+' '+timeLabel(s.start));
-  const top=node('div','scene-top'),icon=node('span','scene-icon',v.icon);icon.style.background=v.color+'33';icon.style.color=v.color;const heading=node('div');heading.append(node('strong','',v.label),node('span','scene-time',timeLabel(s.start)+' – '+timeLabel(s.end)));top.append(icon,heading);
+  const top=node('div','scene-top'),icon=node('span','scene-icon',v.icon);icon.style.background=v.color+'33';icon.style.color=v.color;const heading=node('div');heading.append(node('strong','',v.label),node('span','scene-time',timeLabel(s.start)+' – '+timeLabel(s.end)+' · '+LOCATIONS[locationFor(s,app.style,app.scenes[s.id-1])]));top.append(icon,heading);
   card.append(top,node('p','scene-words',s.text||'Instrumental / no lyric'),node('p','scene-desc',s.desc));
   const select=node('select','scene-select');select.setAttribute('aria-label','Visual action for scene '+(s.id+1));for(const [k,info] of Object.entries(SCENES)){const opt=node('option','',info.label);opt.value=k;select.append(opt)}select.value=s.key;
   select.onclick=e=>e.stopPropagation();select.onkeydown=e=>e.stopPropagation();select.onchange=()=>{app.scenes[s.id]=overrideScene(app.scenes[s.id],select.value);pause();seek(s.start);renderStoryboard();save();draw(true);toast('Scene updated.')};card.append(select);card.onclick=()=>seek(s.start);card.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===card){e.preventDefault();seek(s.start)}};
@@ -58,7 +59,15 @@ function syncUI(force=false){
  if(app.playing&&index>=0&&window.innerWidth>960){const item=$('storyboard').children[index];if(item){const list=$('storyboard'),y=item.offsetTop-list.offsetTop;if(y<list.scrollTop||y+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTo({top:Math.max(0,y-list.clientHeight*.2),behavior:'smooth'});}}}
  $('currentTime').textContent=timeLabel(app.time);$('seek').value=app.time;$('playhead').style.left=(100*clamp(app.time/app.duration))+'%';paintWave();
 }
-function drawFrame(time,width=450,instant=false){const idx=sceneAt(app.scenes,time);if(renderer&&idx>=0)renderer.draw(time,app.scenes[idx],app.style,app.analysis,width,instant);}
+function drawFrame(time,width=450,instant=false){
+ const idx=sceneAt(app.scenes,time);if(!renderer||idx<0)return;
+ const scene=app.scenes[idx],prior=app.scenes[idx-1]||null,location=locationFor(scene,app.style,prior);
+ // Keep a physical action moving across consecutive matching cues, not restarting at every line.
+ let first=idx,last=idx;
+ while(first>0&&app.scenes[first-1].key===scene.key&&locationFor(app.scenes[first-1],app.style,app.scenes[first-2])===location)first--;
+ while(last+1<app.scenes.length&&app.scenes[last+1].key===scene.key&&locationFor(app.scenes[last+1],app.style,app.scenes[last])===location)last++;
+ renderer.draw(time,{...scene,blockStart:app.scenes[first].start,blockEnd:app.scenes[last].end},app.style,app.analysis,width,instant,prior);
+}
 // Adaptive preview resolution only. Export keeps the fixed 720p/1080p width.
 const PREVIEW_WIDTHS=[450,360,300,240];let previewIndex=0,frameAvg=16.7,lastAdapt=0;
 function previewWidth(){return PREVIEW_WIDTHS[previewIndex]}

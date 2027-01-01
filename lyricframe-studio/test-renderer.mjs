@@ -48,10 +48,12 @@ assert.equal(bigDraws(),1,'Gap transition drew a stale frame');
 c._ctx.calls.length=0;
 r.draw(0.2,{...SCENES.sorrow,start:0,end:2,text:'NEW'},'railway',null,450,true);
 assert.equal(bigDraws(),1,'Instant seek drew a stale frame');
-// Sequential playback/export still blends one previous frame between lyric scenes.
+// Sequential playback/export uses clean cuts, never an old fully rendered snapshot.
 c._ctx.calls.length=0;
-r.draw(0.2,{...SCENES.rain,start:0,end:2,text:'NEW'},'railway',null,450);
-assert.ok(bigDraws()>=2,'Sequential lyric transition did not blend the previous frame');
+r.draw(2.05,{...SCENES.rain,start:2,end:4,text:'NEW',transition:'dip'},'railway',null,450,false,{...SCENES.sorrow,start:0,end:2});
+assert.equal(bigDraws(),1,'Scene boundary composited a stale prior frame');
+// DOF must crop the matching source rows; it must not stretch a whole image into each band.
+for(const call of c._ctx.calls.filter(a=>a.length===9)){const [src,sx,sy,sw,sh,dx,dy,dw,dh]=call;assert.ok(Math.abs(sy/src.height-dy/c.height)<1e-6);assert.ok(Math.abs(sh/src.height-dh/c.height)<1e-6);}
 // Phase 3: cinematic shot types, IK pose paths, continuity blending and atmosphere overlays.
 for(const shot of ['wide','close-up','tracking','over-shoulder','medium'])for(const key of ['joy','love','sorrow','waiting','journey','farewell']){
  const before=fills;
@@ -66,4 +68,4 @@ for(const t of [0.05,0.3,0.9,1.8]){
  assert.equal(r.mode,'CPU 3D');assert.ok(fills>before);
 }
 r.dispose();
-console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, gap-safe transitions and instant seeks run, plus shot types, IK action blends and pixel-font layout at preview, HD, and Full HD sizes.');
+console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, ghost-free cuts, gap-safe transitions, aligned blur crops and instant seeks run, plus shot types, IK action blends and pixel-font layout at preview, HD, and Full HD sizes.');

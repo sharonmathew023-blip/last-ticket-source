@@ -1,0 +1,64 @@
+{
+  "baseline": "60577d9a8b3a1961a65ea263ba86b350a2ff9947",
+  "type": "actual Studio browser export",
+  "preview": {
+    "renderer": "3D voxel (Linux Chromium software WebGL)",
+    "locations": [
+      "room",
+      "street",
+      "garden",
+      "station",
+      "hill"
+    ],
+    "framesInspected": [
+      1.5,
+      4.5,
+      6.4,
+      8.6,
+      10.5,
+      13.5,
+      15.5,
+      16.8,
+      19.5,
+      21.3,
+      23.7,
+      25.5
+    ]
+  },
+  "export": {
+    "container": "matroska,webm",
+    "width": 720,
+    "height": 1280,
+    "frames": 180,
+    "fps": 30,
+    "duration": 6,
+    "videoCodec": "vp8",
+    "audioCodec": "opus",
+    "audioStart": 0.007,
+    "audioEnd": 6.02,
+    "impulseSeconds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "boundaryFramesInspected": [
+    44,
+    45,
+    89,
+    90,
+    134,
+    135
+  ],
+  "visualResult": "Clean incoming picture and current lyric at each of three cuts; grounded characters in room, street, garden and station; walking, approaching, waving and departure visible.",
+  "sampleSha256": "80b8f46a175178e4eccefeebfd3592d75f7fd6dc85b419ff551aa90ffb4f2fd4",
+  "unverified": [
+    "real Android/iOS/desktop performance",
+    "AAC/H264 MP4 offline export",
+    "1080p actual encode of this revised build",
+    "long project memory limits"
+  ]
+}
