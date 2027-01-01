@@ -3,3 +3,19 @@
 @media(max-width:960px){.workspace{grid-template-columns:minmax(240px,300px) minmax(300px,1fr)}.director-panel{grid-column:1/-1}.storyboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:none}.scene-card{margin-bottom:0}.stage-area{height:55vh;min-height:400px}.autosave{display:none}}
 @media(max-width:620px){.topbar{height:auto;min-height:62px;gap:8px;padding:10px 12px;flex-wrap:wrap;position:relative}.brand{font-size:20px}.brand small{display:none}.header-project{order:3;width:100%;background:#1c1e25;border-radius:7px;padding-left:9px}.header-project input{max-width:none;padding:7px 4px}.top-actions{margin-left:auto;gap:6px}.top-actions .button{min-height:35px;padding:0 10px;font-size:12px}.brandmark{height:26px;width:26px}.workspace{display:flex;flex-direction:column;gap:12px}.panel{width:100%}main{padding:10px}.preview-panel{order:-1}.stage-area{height:min(62svh,150vw);min-height:300px;padding:10px}.panel-heading{min-height:57px;padding:11px 14px}.stage{border-radius:9px}.transport{gap:6px;padding:10px}.transport .icon-button{font-size:16px;min-width:29px}.timeline{padding:12px}.input-panel .section{padding:16px}.lyrics-section textarea{height:205px;font-size:14px}.storyboard{display:grid;grid-template-columns:1fr;gap:8px;padding:10px}.scene-card{cursor:pointer}.scene-words{font-size:14px}.scene-select{font-size:14px;padding:9px}.style-card{font-size:14px}.canvas-play{opacity:.85;width:44px;height:44px;font-size:17px}.stage.playing .canvas-play{opacity:0}.header-project .autosave{display:inline;font-size:11px;margin-right:9px}.topbar .brand{gap:7px}.generate-wrap{padding:14px}.director-notice{font-size:13px}.modal{padding:18px}.timecode{font-size:12px}.scene-time{font-size:12px}.scene-desc{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Prompt-first director controls, using the existing editor palette. */
+.director-modes{display:grid;grid-template-columns:.8fr 1.2fr;gap:4px;background:#111318;border:1px solid #323640;border-radius:10px;padding:4px}
+.mode-button{min-width:0;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:7px;padding:9px 6px;font-size:13px;font-weight:650}
+.mode-button.selected{background:#293327;border-color:#48613a;color:#d8ffa5}
+.mode-button:not(.selected):hover{color:var(--text);background:#23262d}
+.prompt-label{display:block;color:#e2e5eb;font-size:12px;margin:13px 0 7px;font-weight:650}
+#directorPrompt{width:100%;height:184px;min-height:120px;resize:vertical;color:var(--text);background:#111318;border:1px solid #39404d;border-radius:9px;padding:11px;line-height:1.55;font-size:13px}
+#directorPrompt::placeholder{color:#7e8392}.prompt-tools{gap:8px;flex-wrap:wrap;justify-content:space-between}
+.prompt-status{margin-top:9px;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.prompt-guide{overflow-wrap:anywhere}.prompt-guide code{font-size:11px}
+.prompt-direction{color:#b7d99b;font-size:12px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:620px){#directorPrompt{font-size:16px;height:190px}.mode-button{font-size:14px;min-height:41px}.prompt-tools .inline-btn{min-height:36px}.prompt-status{font-size:13px}}
+/* Keep the picture in view while the larger director form scrolls. */
+@media(min-width:961px) and (min-height:760px){.preview-panel{position:sticky;top:86px}}

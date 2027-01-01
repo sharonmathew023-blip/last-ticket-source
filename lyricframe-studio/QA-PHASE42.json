@@ -1,0 +1,73 @@
+{
+  "phase": "4.2",
+  "status": "local checkpoint, not pushed",
+  "reference": "User-provided final video studied for visual editing principles only; no assets, audio or lyrics taken from it.",
+  "testSuites": [
+    "test.mjs",
+    "test-renderer.mjs",
+    "test-offline.mjs",
+    "test-staging.mjs",
+    "test-transitions.mjs"
+  ],
+  "allTestSuitesPass": true,
+  "browser": "Cloud Chromium, 3D WebGL mode",
+  "previewSeekPixelIdentical": true,
+  "pageErrorsObserved": [],
+  "testLyrics": [
+    "0-1 Alone in the dark",
+    "1-2 A light shines in my room",
+    "2-3 We dance together",
+    "3-4 Walk down the road",
+    "4-5 I miss you",
+    "5-6 Rain is falling",
+    "6-7 I wrote a letter",
+    "7-8 Childhood memories",
+    "8-9 My family",
+    "9-10 I refuse"
+  ],
+  "selectedIncomingEdits": [
+    "light",
+    "whip",
+    "overhead",
+    "focus",
+    "rain",
+    "light",
+    "prop",
+    "occlusion",
+    "cut"
+  ],
+  "inputAudio": "10-second synthetic 1 kHz timing impulses at seconds 0 through 9, 45 ms each, 44.1 kHz mono; no song or reference material included.",
+  "browserExport": {
+    "width": 720,
+    "height": 1280,
+    "frames": 300,
+    "fps": 30,
+    "duration": 10,
+    "videoCodec": "vp8",
+    "audioCodec": "opus",
+    "fileSizeBytes": 7795027,
+    "sha256": "20ef1b99f36887c37baeec82711384a7244dee09e14034d9161bdafa092b7a36",
+    "audioStart": 0.007,
+    "audioEnd": 10.02,
+    "impulseSeconds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "allVideoFrameTimestampsVerified": true,
+    "independentExportTest": "PASS"
+  },
+  "limitations": [
+    "This test used a synthetic audio timing signal, not an actual song.",
+    "Mood selection is rule-based and local audio energy is a heuristic.",
+    "The new build was not tested on a physical phone or with AAC MP4/1080p export.",
+    "Foreground occlusion and focus pull are stylized approximations."
+  ]
+}

@@ -34,7 +34,7 @@ assert(Math.abs(audioEnd-duration)<0.1,'Audio end is offset');
 const result={container:format.format_name,width,height,frames:Number(video.nb_read_frames),fps:n/d,duration:Number(format.duration),videoCodec:video.codec_name,audioCodec:audio.codec_name,audioStart:first,audioEnd};
 if(flags.includes('--impulses')){
  // Only decode the exported audio to measure its original QA signal. No re-encoding.
- // Fixture: 45 ms, 1 kHz bursts at seconds 0 through 5, starting at sample zero.
+ // Fixture: 45 ms, 1 kHz bursts at each whole second, starting at sample zero.
  const signal=execFileSync('ffmpeg',['-v','error','-i',file,'-map','0:a:0','-ac','1','-ar','48000','-f','f32le','pipe:1'],{maxBuffer:32*1024*1024});
  const samples=signal.length/4,block=240;const onsets=[];
  for(let i=0;i+block<=samples;i+=block){

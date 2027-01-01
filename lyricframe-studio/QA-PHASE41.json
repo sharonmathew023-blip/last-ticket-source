@@ -1,0 +1,29 @@
+{
+  "baseline": "c5daf263331dcbf7aedae9bc556af69c096944b0",
+  "type": "actual Studio browser export",
+  "renderer": "3D voxel in Linux Chromium",
+  "source": "original synthetic pulse fixture and four invented timed cues; user reference video was inspected visually only",
+  "preview": {
+    "scenes": ["light in room", "letter in garden", "memory in courtyard", "journey on station platform"],
+    "transitions": ["lantern", "letter", "photo"],
+    "seekRepeatPixelIdentical": true,
+    "pageErrors": []
+  },
+  "export": {
+    "container": "matroska,webm",
+    "width": 720,
+    "height": 1280,
+    "frames": 180,
+    "fps": 30,
+    "duration": 6,
+    "videoCodec": "vp8",
+    "audioCodec": "opus",
+    "audioStart": 0.007,
+    "audioEnd": 6.02,
+    "impulseSeconds": [0,1,2,3,4,5]
+  },
+  "boundaryFramesInspected": [43,44,45,46,88,89,90,91,133,134,135,136],
+  "visualResult": "Prop framing and orientation match across the cut, the underlying location changes, and the lyric changes only at the timestamp without ghosting.",
+  "sampleSha256": "e6bd4b47660785960b849afa9b244be795b19444ba7356a4fe6fa614343ce361",
+  "unverified": ["real mobile and desktop performance", "1080p actual encode of this revised build", "AAC MP4 encode", "camera-only edits visually in the browser", "emergency 2.5D visual fidelity"]
+}

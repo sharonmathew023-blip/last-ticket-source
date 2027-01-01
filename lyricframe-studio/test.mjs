@@ -25,7 +25,7 @@ assert.equal(a.peaks.length,180);assert.ok(a.bpm>=95&&a.bpm<=105,'BPM: '+a.bpm);
 const exported=createProject({name:'Round trip',text:'0-2 Hello love\n3-5 Goodbye',style:'city',duration:5,audio:'track.mp3',bpm:98,cues:[{start:0,end:2,text:'Hello love'},{start:3,end:5,text:'Goodbye'}],scenes:[{start:0,end:2,text:'Hello love',key:'love',confidence:'manual'},{start:1,end:2,text:'Ignored',key:'sad',confidence:'matched'}]});
 assert.equal(exported.overrides.length,1);assert.equal(exported.overrides[0].key,'love');assert.equal(exported.cues.length,2);
 const restored=parseProject(JSON.stringify(exported));
-assert.deepEqual(restored,{format:'lyricframe-project',version:1,name:'Round trip',style:'city',duration:5,audio:'track.mp3',bpm:98,text:exported.text,overrides:exported.overrides});
+assert.deepEqual(restored,{format:'lyricframe-project',version:1,name:'Round trip',style:'city',duration:5,audio:'track.mp3',bpm:98,text:exported.text,overrides:exported.overrides,directorMode:'auto',directorPrompt:''});
 assert.equal(parseLyrics(restored.text,restored.duration).cues.length,2);
 const legacy=parseProject({name:'Old plan',style:'valley',duration:5,cues:[{start:0,end:2,text:'Hello love'},{start:3,end:5,text:'Goodbye'}],scenes:[{start:0,end:2,text:'Hello love',key:'love',confidence:'manual'},{start:3,end:5,text:'Bad key',key:'nope',confidence:'manual'}]});
 assert.equal(legacy.text,'0-2 Hello love\n3-5 Goodbye');assert.equal(legacy.style,'valley');assert.deepEqual(legacy.overrides,[{start:0,end:2,text:'Hello love',key:'love'}]);

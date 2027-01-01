@@ -11,7 +11,7 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 - `dist/director.mjs` owns timestamp parsing, sentence and clause analysis, metaphors, negation, emotion shifts, story flow, multilingual scene choice, shot choice (`shotFor`), continuity links (`prevKey`), gap handling, beat/energy analysis, scene overrides and project JSON validation.
 - `dist/renderer.mjs` owns WebGL 3D, CPU 3D and emergency 2.5D rendering, pose-state action blending, two-bone leg IK and foot locking, secondary motion, facial expressions, shot-aware camera framing, emotion colour grading, atmosphere/DOF overlays, pixel lyrics and scene transitions. `renderer.draw(t, scene, style, analysis, width, instant)` accepts `instant=true` for seeks, style changes, reloads and the first export frame; all shots are timestamp-derived with no stale render snapshot.
 - Preview runs at a 30 FPS cap using audio or the silent demo clock. Offline export uses exact numbered frames at 30 FPS and an independent sample-clock audio track; line ranges stay exact.
-- Phase 4 scene edits use exact timestamp cuts, continuous matching cue blocks and short incoming-only dips. Never retain a previous rendered frame or crossfade lyrics. A silent gap retains visual context but has no text. `dist/staging.mjs` selects semantic locations and actor blocking; the theme is an art direction choice, not a permanent train platform.
+- Phase 4.1 scene edits use exact timestamp cuts, continuous matching cue blocks, matched 3D props and directional camera motion. Never retain a previous rendered frame or crossfade lyrics. A silent gap retains visual context but has no text. `dist/staging.mjs` selects semantic locations and actor blocking; the theme is an art direction choice, not a permanent train platform.
 - `dist/reference-models.mjs` holds original character and locomotive geometry. `dist/pixel-font.mjs` holds the bitmap alphabet, extrusion and fitting. `dist/three.js` is bundled Three.js r170 with its MIT license.
 - Project JSON stores the name, lyrics text, style, duration, audio file name, approximate BPM and manual scene overrides. It does not embed audio.
 
@@ -45,7 +45,7 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 - Offline codec support varies by browser. Export uses in-memory muxers; long high-resolution exports may exceed memory. Real-time MediaRecorder fallback may drop frames.
 - Audio and rendered video are not saved in project JSON. Uploads have size and duration caps.
 - The GPU and CPU 3D paths shade differently; the emergency 2.5D fallback has simpler geometry.
-- No previous-frame crossfades. A seek and sequential render at the same time use the same staging and incoming-only effects.
+- No previous-frame crossfades. A seek and sequential render at the same time use the same staging and time-derived edit effects.
 - Node renderer tests use a canvas double for paths and draw calls. Real browser export is exercised separately; real-device performance and compatibility still need a fresh pass.
 - Phase 3 limits: over-shoulder shots use offset side framing of two front-facing characters, not true shoulder occlusion. Compatible same-location action blending lasts at most 0.16 s, not skeletal retargeting. Sitting uses IK over a bench prop without hand contact; hair/bag secondary motion is procedural. DOF is 2D edge blur. Selected long cues add a motivated change of shot size; the rest cut at scene boundaries. Cloud software WebGL measured about 320 ms/frame direct at 1080 × 1920 and 87 ms at 450 wide; export averaged about 360–380 ms/frame with capture. These Phase 3 performance measurements predate offline export; the fallback still uses MediaRecorder capture and can drop frames. Real-device GPU performance and browser CPU 3D export are unverified.
 - Next steps: wider metaphor coverage, real-device GPU QA, AAC-capable browser QA and export memory improvements.
@@ -79,3 +79,24 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 - `test.mjs`, `test-renderer.mjs`: Node tests.
 
 See README for run commands and full notes.
+
+## Phase 4.1 transition rules
+
+- `dist/transitions.mjs` is the pure boundary planner. It uses adjacent semantic actions and the current timestamp to produce the same motif and framing target on both sides of a cut. Keep the cue start/end exact. Do not force effects on unchanged semantic blocks, gap entry, or very short cues.
+- Render matching props as original 3D geometry using camera-space projection and draw text only after picture effects. Do not cache or blend old lyric frames or introduce new external assets. Keep the emergency 2.5D path usable.
+- Run `node test-transitions.mjs`, `node test-renderer.mjs` and the full test suite. Verify real exported output rather than a stand-in video. Distinguish creative approximation and browser/device validation limits.
+
+## Phase 4.2 mood and editing rules
+
+- `dist/mood.mjs` adds deterministic short-window energy and onset estimates, and lyric-derived warmth/drive profiles. Never reinterpret an explicitly sad lyric as a cheerful scene solely because the audio is loud.
+- `dist/transitions.mjs` precomputes edit families from adjacent actions, places, mood and energy. Avoid repeating the same family at adjacent boundaries and penalize recently used families. Render distinct camera paths and picture effects. Keep the same plan for seeking, preview and export; rebuild on style, override, audio or storyboard change.
+- Do not copy reference artwork/music or cache an old lyric-bearing frame. Keep all current cue text on the final layer and respect blank gaps.
+- Test all eight transition families, all world/scene combinations, mood response, repeated cut avoidance and actual browser export. Keep the previous deterministic WebCodecs path unchanged. Real-device GPU performance and AAC MP4 are not established by Node or Linux Chromium checks.
+
+## Phase 4.3 custom prompt director
+
+- `dist/prompt-director.mjs` compiles the user's creative direction independently of lyric meaning; never call the automatic lyric classifier when Custom prompt is selected. No credentials or API integration; document constrained local interpretation clearly.
+- Prompt shot boundaries are distinct from lyric timing. The combined segments retain `lyricStart`, `lyricEnd`, exact text, and blank lyric gaps. Continue action clock through lyric-only subdivisions and apply user-selected transition only at visual boundaries.
+- A valid explicit prompt location, cast, shot type, lighting, camera and mood takes precedence over heuristic lyric attributes. Auto director remains available and backward-compatible. Keep the current rendering engine, original character/sets and deterministic audio export.
+- Persist mode and prompt in local storage/project JSON. Generate only after input validation; never silently run an old plan as the new prompt. Copy AI brief only on explicit user action, and never send user lyrics/audio to a third-party service automatically.
+- Run `npm test`, exercise UI mode switching, prompt persistence and project import, mobile layout, exact caption boundaries and actual offline export. Disclose untested physical devices or arbitrary generative visual instructions.

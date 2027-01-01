@@ -191,7 +191,7 @@ export function analyseAudio(buf){
  return {duration,energy,peaks,bpm:Math.round(60/beat),beat,offset:phase*step};
 }
 const PROJECT_STYLES=['railway','city','valley'];
-export function createProject({name='Untitled music video',text='',style='railway',duration=0,audio=null,bpm=null,cues=[],scenes=[]}={}){
+export function createProject({name='Untitled music video',text='',style='railway',duration=0,audio=null,bpm=null,cues=[],scenes=[],directorMode='auto',directorPrompt=''}={}){
  const cleanName=String(name||'').trim().slice(0,64)||'Untitled music video';
  return {
   format:'lyricframe-project',version:1,name:cleanName,
@@ -200,6 +200,7 @@ export function createProject({name='Untitled music video',text='',style='railwa
   audio:typeof audio==='string'?audio:null,
   bpm:Number.isFinite(+bpm)?+bpm:null,
   text:String(text??''),
+  directorMode:directorMode==='prompt'?'prompt':'auto',directorPrompt:String(directorPrompt??'').slice(0,16000),
   cues:(Array.isArray(cues)?cues:[]).filter(c=>c&&typeof c.text==='string'&&Number.isFinite(+c.start)&&Number.isFinite(+c.end)&&+c.end>+c.start).map(c=>({start:+c.start,end:+c.end,text:c.text})),
   overrides:(Array.isArray(scenes)?scenes:[]).filter(s=>s&&s.confidence==='manual'&&SCENES[s.key]&&Number.isFinite(+s.start)&&Number.isFinite(+s.end)&&+s.end>+s.start).map(s=>({start:+s.start,end:+s.end,text:typeof s.text==='string'?s.text:'',key:s.key}))
  };
@@ -223,7 +224,7 @@ export function parseProject(input){
   duration:Number.isFinite(+raw.duration)&&+raw.duration>0?+raw.duration:0,
   audio:typeof raw.audio==='string'?raw.audio:null,
   bpm:Number.isFinite(+raw.bpm)?+raw.bpm:null,
-  text,overrides
+  text,overrides,directorMode:raw.directorMode==='prompt'?'prompt':'auto',directorPrompt:typeof raw.directorPrompt==='string'?raw.directorPrompt.slice(0,16000):''
  };
 }
 export const DEMO_TEXT=`0-3 The quiet city sleeps beneath the rain

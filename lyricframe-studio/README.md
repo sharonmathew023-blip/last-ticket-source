@@ -50,7 +50,7 @@ The scene director reads each lyric as clauses and sentences, not single words.
   `pull-out`, `orbit`, `pan-left`, `pan-right`, `tilt-up`, `tilt-down`,
   `handheld`, `slow-pan`) and a transition (`cut`, `continuous`, or a short `dip`).
 - **Beat sync:** character motion and a small camera pulse follow the analysed
-  beat and energy. Phase 4 cuts to the new scene without blending old rendered frames; repeated matching cues continue the ongoing action. Silent gaps preserve the visual context without lyric text.
+  beat and energy. Phase 4.1 uses motivated 3D match-object inserts or directional camera edits across exact scene boundaries, without blending old rendered frames; repeated matching cues continue the ongoing action. Silent gaps preserve the visual context without lyric text.
 - **Seeking and timing:** Preview and video export use one frame path
   (`drawFrame` in `dist/app.mjs`): the same scene lookup, choreography, beat
   data and exact shot timing. A seek draws the same timestamp as export; no stale snapshot is retained. The preview keeps its 30 FPS cap.
@@ -111,7 +111,7 @@ The railway theme no longer forces everyone to stand on the locomotive. The dire
 
 - **Blocking:** actors actually translate through space, turn toward or away from each other, approach, dance, hand over a gift/letter, shelter, sit alone or depart. Held props follow articulated hand transforms. Some solo scenes intentionally omit the other character.
 - **Camera:** action-driven angle, target and distance track the moving actors and widen for separation. Selected longer scenes cut between medium and closer coverage. Consecutive cues with the same action and location share a continuous blocking timeline.
-- **Transitions:** no rendered-frame snapshots or stacked lyric images. Most edits are clean picture cuts; repeated cues continue, and a brief incoming-only dip can soften an emotional location change. The current lyric is drawn after all picture grading/transitions. The depth-of-field approximation now crops the correct source rows instead of stretching the full image into each edge band.
+- **Transitions:** no rendered-frame snapshots or stacked lyric images. Phase 4 originally used clean picture cuts and an optional incoming dip. Phase 4.1 supersedes these dips with motivated matched objects and camera movement; repeated cues continue. The current lyric is drawn after all picture grading/transitions. The depth-of-field approximation now crops the correct source rows instead of stretching the full image into each edge band.
 - **Gaps:** no lyric is drawn; previous scene blocking and set persist where available.
 - `test-staging.mjs` asserts location selection and actual actor displacement/rotation, sitting, handover roles, continuity and transition duration. The renderer path test asserts that no full old frame is composed on a cut and the depth-of-field source crop matches the screen band.
 - Actual browser QA: the revised WebGL preview rendered 12 representative shots in five sets. A six-second actual Studio export at 720 × 1280 decoded as 180 VP8 frames at 30 FPS with Opus audio and six correctly placed pulses. Frames 44/45, 89/90 and 134/135 were inspected on either side of the three cuts; none contained the old lyric or ghosted prior picture. See QA-PHASE4.json.
@@ -125,9 +125,55 @@ The railway theme no longer forces everyone to stand on the locomotive. The dire
 - Audio uploads are not persistently saved. Project length and audio size are capped.
 - The GPU and CPU paths have different shading; the emergency 2.5D fallback has simpler geometry.
 - Project JSON does not include audio, rendered video or local storage history.
-- Scene edits are clean cuts, not ghosted crossfades. A short incoming-only dip is reserved for an emotional change of location; no previous frame or lyric can bleed into the next scene. The gap retains previous visual context without overlay text.
+- Scene edits use camera or object motion, not ghosted crossfades. No previous frame or lyric can bleed into the next scene. Gaps retain visual context without text; extremely short cues or unchanged actions do not receive a forced transition.
 - Preview and export share `drawFrame`. Offline export uses numbered frame times; only the real-time fallback may drop or duplicate frames.
 - Phase 3 limitations: over-shoulder shots are offset side framing of two front-facing characters, not true foreground shoulder occlusion. Phase 4 blends compatible pose changes for up to 0.16 s within a location, not full skeletal retargeting. Sitting lowers the body and bends legs with IK over a bench prop, but hands do not contact the bench and cloth/hair secondary motion is procedural. Depth of field is a 2D edge blur, not a physical lens. Phase 4 uses action-specific shot angles and a secondary shot size inside selected long cues; there is no unrestricted shot planner. Adaptive preview only controls preview resolution. Browser performance numbers come from cloud software WebGL, not real phones or desktops; the earlier Phase 3 real-time capture could drop frames; the Phase 3.1 offline path does not advance based on wall-clock time. CPU 3D export was exercised by Node tests, not a real browser encode.
 - Next: wider metaphor coverage, real-device GPU QA (Android/iPhone/desktop), optional camera-cut planning inside long cues, AAC-capable browser QA and export memory improvements.
 
 The studio does not bundle the original film soundtrack or lyrics. Use your own or authorized audio.
+
+## Phase 4.1 — Motivated match cuts
+
+- `dist/transitions.mjs` plans a shot-pair edit from adjacent scenes, location and meaning. It matches an original voxel prop (lantern, envelope, gift, heart, suitcase, clock or framed keepsake) across the exact cut, rather than blending finished pictures. Strong prop motifs are preferred; other changed scenes use a directional camera sweep or push.
+- The shared time-derived edit grows a real textured object from its scene position or the foreground, into a matched camera-space projection at the boundary, then settles it back into the new shot or lets it pass the lens. Camera dolly and roll follow that movement. Each side is at most 0.48 s and is shortened for short cues; extremely short cues cut cleanly. Repeated scene/action blocks do not unnecessarily transition.
+- Current lyric remains the final composited layer; all transitions are functions of the exact playback timestamp. Seeking and numbered WebCodecs export use the same edit. No previous-frame snapshots, duplicate lyrics or added music. Emergency 2.5D uses a simplified matching insert.
+- Original models and textures remain bundled locally; no reference footage, character designs, or copyrighted audio from external sources are incorporated.
+- `npm test` includes the new transition plan tests (all scene pairs), CPU 3D transition geometry, seek paths and gap safety. The automatic matching is rule-based; custom scene objects, arbitrary eye reflections, complex animated portal scenes, full lens motion blur and real-device performance are not implemented or verified.
+
+## Phase 4.2 — cinematic mood and motivated editing
+
+- Boundary planner chooses eight independent edit families: object match cut, whip pan, foreground wipe (wood, stone or foliage), overhead sweep, light reveal, focus pull, rain-glass wipe and a clean rhythmic cut.
+- Choice is based on semantic action, place change, warmth/darkness contrast, smoothed local waveform energy and approximate onset. Immediate repeated families are disallowed, with a penalty for recently used families. Same-action continuous cues and explicit gap entries stay uninterrupted; short cues receive clean cuts.
+- Storyboard displays the automatically selected incoming edit. Rebuilding or overriding cues and changing visual world recalculates the plan. The same plan, absolute time and frame path drive preview, seeking and offline export. All effects are picture-only, before the current cue text. No previous finished frame or faded old lyric survives a boundary.
+- The new `dist/mood.mjs` samples actual uploaded audio energy over a short window; lyric meaning still controls actions, location and emotional setting. Local energy changes light and camera drive, not cue times. This is an RMS/onset heuristic, not singing recognition or a trained model of musical emotion.
+- More original voxel detail: woven interior rug, curtains, books, potted plants, shop windows and awnings, hanging lights, station trims, flowers, layered foliage, contact shadows on WebGL, and emotion-specific particles, wet reflections, grading, light and camera framing. Existing character geometry, fonts, audio and user projects remain intact.
+- The director retains rule-based scene interpretation and approximate audio beats. Foreground wipes, focus blur and rain-glass are stylized picture effects rather than physically simulated cinema lenses. CPU/2.5D renderers use lighter approximations; mobile hardware and AAC MP4 need separate QA.
+- Run `npm test` and `node test-export.mjs <actual-studio-export> 10 720 --impulses` for the ten-second synthetic timing fixture. Do not substitute an ffmpeg-built video or the visual reference itself for the actual app export.
+
+## Phase 4.3 — custom prompt director
+
+Under **Scene director**, choose **Auto** for the existing lyric-driven director or **Custom prompt** to control the visuals without lyric interpretation. No service, API key or network request is needed. The prompt interpreter plans shots from the existing six locations, eighteen visual actions, original voxel characters, lighting, camera and edit presets; it does not create arbitrary new models or use an LLM.
+
+Examples:
+
+```text
+A girl waits alone at the station at sunset. Close-up, slow push in.
+```
+
+```text
+A boy walks in a rainy street then a couple dances in a garden
+```
+
+```text
+0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; cast: girl; mood: sorrow
+3-6 action: journey; location: street; lighting: rain; shot: tracking; camera: pan-right; cast: boy; transition: whip
+6-9 action: love; location: garden; lighting: gold; cast: couple; camera: orbit; transition: light
+```
+
+Use times matching your own track length. A single description holds for the whole video. Untimed steps separated by “then”, “followed by”, or newlines use equal visual durations. With timed directions, optional untimed instructions become shared defaults; gaps between directions hold the preceding visual scene. Unrecognized explicit field values are rejected with a list of supported values. Plain prose is matched heuristically, and the storyboard shows the interpretation; unsupported decorative prose cannot create new assets.
+
+The visual shot boundaries are independent of the lyric intervals. The compiler subdivides the scene timeline where necessary but retains the original caption start/end and text (including a blank caption during a lyric gap). The render path continues physical action through lyric-only boundaries in a shot. A chosen transition applies to the incoming visual shot; Auto uses the varied Phase 4.2 planner, and explicit choices can intentionally repeat. Visual-world changes, audio load, and regeneration use the same prompt compiler. Manual shot-card action changes still work; editing the prompt or switching modes starts a new direction plan.
+
+**Copy AI brief** copies a plain text request with the supported fields and the user's current timed lyrics. Paste it into a separate AI chat if you want that AI to act as the creative director. Paste the returned timed shot list back into the prompt field. Nothing is sent to an AI service automatically. **Example** creates a timed example fitted to your project duration.
+
+Project JSON and local project storage retain the mode and prompt; older JSON defaults to Auto. Audio remains on the user's device. Run `npm test` to verify prompt parsing, action/location/lighting/camera/casting, independent lyric timing, explicit transition selection, invalid input, and backward-compatible project handling.

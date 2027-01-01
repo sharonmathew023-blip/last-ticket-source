@@ -9,6 +9,7 @@ const road=/\b(road|street|bike|car|bus|petrol|fuel|vehicle|vandi|vandila|theru|
 const school=/\b(school|classroom|childhood|college)\b|പള്ളിക്കൂടം|பள்ளி|स्कूल/i;
 const outside=/\b(garden|park|tree|flowers|forest|hill|valley|river)\b|മല|தோட்டம்/i;
 export function locationFor(scene={},style='railway',prior=null){
+ if(scene.promptLocation&&Object.hasOwn(LOCATIONS,scene.promptLocation))return scene.promptLocation;
  const key=scene.key||'reflect',text=scene.text||'';
  // Explicit places win, except that a metaphor about a train is not a roof shot.
  if(key==='fuel')return 'street';
@@ -72,7 +73,7 @@ export function stagingAt(scene={},style='railway',t=0,beat=0,energy=.45,prior=n
    a=actor(mix(-1.5,-.88,e),0,.80,action,{role:u<.58?'give':'watch'});
    c=actor(mix(1.42,.88,e),-.08,-.80,action,{role:u<.35?'watch':'receive'});break;
   case 'family':
-   a=actor(-.8,.8,-2.4,'talk');c=actor(.8,.8,2.4,'talk');break;
+   a=actor(-.75,.45,1.40,'talk');c=actor(.75,.45,-1.40,'talk');break;
   case 'refuse':
    a=actor(mix(-.85,-1.75,e),.1,mix(.7,-1.05,e),'refuse');
    c=actor(mix(.85,1.75,e),-.1,mix(-.7,1.05,e),'refuse');break;
@@ -89,19 +90,32 @@ export function stagingAt(scene={},style='railway',t=0,beat=0,energy=.45,prior=n
  if(key==='instrumental'&&prior&&['sorrow','waiting','farewell','dark','light'].includes(prior.key)){
   a=actor(-.25,0,.30,'reflect');c.visible=false;
  }
+ // Custom casting is explicit, independent of which lyric is displayed.
+ if(scene.promptCast==='boy'||scene.promptCast==='girl'){
+  const solo=scene.promptCast==='boy'?0:1;
+  // Use the active blocking (including seated pose and travel path) for the chosen actor.
+  const active=(solo===1&&c.visible&&action==='farewell')?c:a;
+  const centered={...active,visible:true};
+  if(solo===0){a=centered;c.visible=false;}else{c=centered;a.visible=false;}
+ }else if(scene.promptCast==='couple'&&!c.visible){
+  c=actor(a.x+1.65,a.z+.12,-.30,'reflect');
+ }
  const visible=[a,c].filter(p=>p.visible),cx=visible.reduce((n,p)=>n+p.x,0)/visible.length,cz=visible.reduce((n,p)=>n+p.z,0)/visible.length;
  let shot=scene.shot||'medium';
  // No framing both characters by default on solo shots; a longer cue gets a motivated insert.
  if(action==='search'||action==='journey'||action==='dance'||action==='farewell')shot='tracking';
- if(action==='family'||action==='hope')shot='wide';
+ if(action==='hope')shot='wide';
+ if(action==='family')shot='medium';
+ if(action==='lantern'||action==='search')shot='close-up';
  if(action==='pump')shot='medium';
- if(action==='waiting'||action==='sad')shot=duration>=4&&u>.58?'close-up':'medium';
+ if(action==='waiting'||action==='sad')shot=duration>=4&&u<.38?'medium':'close-up';
  if(duration>=4&&['love','letter','gift','shy','lantern'].includes(action))shot=u<.30?'medium':'close-up';
+ if(scene.promptShot)shot=scene.promptShot;
  let angle=0;
  // Deliberate directional coverage: profile/two-shot, walking tracking and rear horizon.
  if(action==='journey')angle=-.48;
  else if(action==='farewell')angle=.52;
- else if(action==='family')angle=.68;
+ else if(action==='family')angle=.22;
  else if(action==='hope')angle=.42;
  else if(action==='search'||action==='pump')angle=-.42;
  else if(action==='letter'||action==='gift'||action==='love')angle=.3;

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {SCENES} from './dist/director.mjs';
+import {SCENES,sceneAt,parseLyrics} from './dist/director.mjs';
+import {compilePrompt} from './dist/prompt-director.mjs';
 import {createRenderer} from './dist/renderer.mjs';
+import {transitionAt,buildEditPlan} from './dist/transitions.mjs';
 import {fitPixelLyrics,measurePixelText} from './dist/pixel-font.mjs';
 // Exercise the real scene geometry and CPU projection math with a canvas
 // double. This verifies paths and scene modes, not the visual pixel output.
@@ -66,6 +68,30 @@ for(const t of [0.05,0.3,0.9,1.8]){
  const before=fills;
  r.draw(t,{...SCENES.waiting,shot:'medium',prevKey:'sorrow',start:0,end:2,text:'WAIT'},'valley',null,450);
  assert.equal(r.mode,'CPU 3D');assert.ok(fills>before);
+}
+// Actual 3D transition geometry, with deterministic seek and sequential paths.
+for(const [a,b] of [['light','letter'],['love','journey'],['letter','gift'],['gift','rain'],['waiting','hope'],['memory','joy'],['journey','sorrow'],['joy','rain']]){
+ const pair=[{...SCENES[a],start:0,end:2,text:'OUT'},{...SCENES[b],start:2,end:4,text:'IN'}];
+ for(const t of [1.72,1.98,2,2.21]){const i=t<2?0:1;c._ctx.calls.length=0;
+  r.draw(t,pair[i],'railway',null,450,true,pair[i-1],transitionAt(pair,i,t,'railway'));
+  assert.equal(r.mode,'CPU 3D',a+' '+b);assert.equal(bigDraws(),1,'Never composite old frame during match cut');
+ }
+}
+const keys=['dark','light','joy','journey','sorrow','rain','love','letter','memory','hope','gift','family','conflict','farewell','waiting','joy','rain'];
+const song=keys.map((key,i)=>({...SCENES[key],start:i*2,end:i*2+2,text:key,energy:i%3===0?.8:.4}));
+const edits=buildEditPlan(song,'railway');
+for(let i=0;i<edits.length;i++)for(const t of [edits[i].at-.10,edits[i].at,edits[i].at+.10]){
+ const k=t<edits[i].at?i:i+1;c._ctx.calls.length=0;
+ r.draw(t,song[k],'railway',null,450,true,song[k-1],transitionAt(song,k,t,'railway',edits));
+ assert.equal(r.mode,'CPU 3D',edits[i].kind);assert.equal(bigDraws(),1,'Only current 3D frame, never a stale full image');
+}
+const {cues,duration}=parseLyrics('0-2 Dance together\n2-4 I miss you\n5-6 Farewell');
+const promptScenes=compilePrompt('0-3 action: waiting; cast: girl; location: garden; shot: close-up; mood: sorrow\n3-6 action: journey; cast: boy; location: street; lighting: rain; transition: whip; shot: wide',cues,duration).scenes;
+const promptEdits=buildEditPlan(promptScenes,'railway');
+for(const t of [1.2,2.96,3,3.10,4.4,5.5]){
+ const i=sceneAt(promptScenes,t),scene=promptScenes[i];c._ctx.calls.length=0;
+ r.draw(t,{...scene,blockStart:scene.promptStart,blockEnd:scene.promptEnd},'railway',null,450,true,promptScenes[i-1],transitionAt(promptScenes,i,t,'railway',promptEdits));
+ assert.equal(r.mode,'CPU 3D','Prompt cast and scene must render on CPU');assert.equal(bigDraws(),1);
 }
 r.dispose();
 console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, ghost-free cuts, gap-safe transitions, aligned blur crops and instant seeks run, plus shot types, IK action blends and pixel-font layout at preview, HD, and Full HD sizes.');
