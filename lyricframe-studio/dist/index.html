@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121318">
+<meta name="description" content="Create scene-driven 3D lyric videos from your own audio and timed lyrics.">
+<title>LyricFrame Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="LyricFrame home"><span class="brandmark"><i></i><i></i><i></i></span><span>Lyric<span class="brand-accent">Frame</span><small> STUDIO</small></span></a>
+  <div class="header-project"><span class="project-dot"></span><input id="projectName" aria-label="Project name" maxlength="64" value="Untitled music video"><span class="autosave" id="saveState">Local project</span></div>
+  <div class="top-actions"><button id="demoBtn" class="button ghost">Try demo</button><button id="exportBtn" class="button primary" disabled><span class="down-icon">↓</span> Export video</button></div>
+</header>
+<main>
+  <div class="workspace">
+    <aside class="panel input-panel">
+      <div class="panel-heading"><h2>Project</h2><span class="muted tiny">INPUTS</span></div>
+      <section class="section">
+        <div class="section-head"><h3>Audio track</h3><span class="tag" id="audioStatus">No audio</span></div>
+        <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+        <button class="dropzone" id="dropzone"><span class="music-icon">♫</span><span><strong id="trackName">Choose audio</strong><small id="trackMeta">MP3, WAV, M4A or OGG</small></span><span class="upload-icon">＋</span></button>
+        <div class="audio-details" id="audioDetails" hidden><span id="trackDuration"></span><span id="bpmLabel"></span><button id="removeAudio" class="small-button">Remove</button></div>
+      </section>
+      <section class="section lyrics-section">
+        <div class="section-head"><h3>Timed lyrics</h3><button class="inline-btn" id="formatHelp">Format help</button></div>
+        <textarea id="lyricInput" spellcheck="false" aria-label="Timestamped lyrics" placeholder="0.0-2.5 First lyric&#10;2.5-5.0 Next lyric"></textarea>
+        <div class="field-footer"><span id="cueStat">0 cues</span><button id="clearLyrics" class="inline-btn">Clear</button></div>
+        <div class="help-box" id="formatDetails" hidden>
+          <strong>Each line needs a timestamp.</strong>
+          <p>Use <code>0-2.5 Your lyric</code> or <code>[00:02.50] Next lyric</code>. Start-end ranges preserve silent gaps. English, Tamil, Malayalam and Hindi phrases are supported by the local director.</p>
+        </div>
+        <p id="inputError" class="error" role="alert" hidden></p>
+      </section>
+      <section class="section">
+        <div class="section-head"><h3>Visual world</h3></div>
+        <div class="style-list" id="styleList">
+          <button class="style-card selected" data-style="railway" aria-pressed="true"><span class="style-art railway"><i></i></span><span>Railway romance<small>Textured voxel train & valley</small></span><b>✓</b></button>
+          <button class="style-card" data-style="city" aria-pressed="false"><span class="style-art city"><i></i></span><span>Neon city<small>Pixel-textured streets & skyline</small></span><b>✓</b></button>
+          <button class="style-card" data-style="valley" aria-pressed="false"><span class="style-art valley"><i></i></span><span>Dream valley<small>Textured grassy hills & stars</small></span><b>✓</b></button>
+        </div>
+      </section>
+      <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
+    </aside>
+    <section class="panel preview-panel">
+      <div class="panel-heading preview-heading"><div><h2>Video preview</h2><span class="muted small" id="previewMeta">9:16 · 30 FPS · demo</span></div><div class="right-controls"><button id="fullscreenBtn" class="icon-button" title="Full screen preview" aria-label="Full screen preview">⛶</button></div></div>
+      <div class="stage-area" id="stageArea">
+        <div class="stage" id="stage">
+          <canvas id="videoCanvas" width="450" height="800" aria-label="Generated lyric video preview"></canvas>
+          <div class="stage-overlay"><span class="stage-pill" id="sceneBadge">PREVIEW</span><span class="stage-pill runtime-pill" id="rendererBadge">3D</span></div>
+          <button id="canvasPlay" class="canvas-play" title="Play preview" aria-label="Play preview">▶</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-button" id="prevBtn" title="Previous scene" aria-label="Previous scene">⏮</button>
+        <button class="play-button" id="playBtn" aria-label="Play">▶</button>
+        <button class="icon-button" id="nextBtn" title="Next scene" aria-label="Next scene">⏭</button>
+        <span id="currentTime" class="timecode">00:00.0</span><span class="timecode muted">/ <span id="totalTime">00:00.0</span></span>
+        <div class="spacer"></div><button id="muteBtn" class="icon-button" title="Mute audio" aria-label="Mute audio">♫</button>
+      </div>
+      <div class="timeline">
+        <div class="timeline-header"><span>Timeline</span><span id="timelineHint" class="muted tiny">Click to seek</span></div>
+        <div id="waveBox"><canvas id="waveform" width="900" height="70"></canvas><input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Timeline position"><div id="playhead"></div></div>
+        <div class="scene-track" id="sceneTrack" aria-label="Scene timeline"></div>
+        <div class="timeline-ticks" id="timelineTicks"></div>
+      </div>
+    </section>
+    <aside class="panel director-panel">
+      <div class="panel-heading"><div><h2>Storyboard</h2><span class="muted small" id="sceneCount">0 scenes</span></div><span class="director-tag">✦ Director</span></div>
+      <div class="director-notice"><span class="spark">✦</span><p>Scenes follow lyric meaning, emotion and audio energy. Change any scene to refine the story.<br><small>Local phrase-based director · no AI service required</small></p></div>
+      <div id="storyboard" class="storyboard"></div>
+      <div class="director-footer"><button id="savePlanBtn" class="button ghost full" disabled>Save storyboard JSON</button></div>
+    </aside>
+  </div>
+</main>
+<dialog id="exportDialog" class="modal">
+  <div class="modal-header"><h2>Export your video</h2><button id="closeExport" class="icon-button" aria-label="Close">×</button></div>
+  <p class="muted">Render a vertical 30 FPS video with your original uploaded audio.</p>
+  <label for="quality">Resolution</label>
+  <select id="quality"><option value="720">HD · 720 × 1280</option><option value="1080" selected>Full HD · 1080 × 1920</option></select>
+  <div class="export-info" id="formatInfo"></div>
+  <div id="exportProgress" hidden><progress id="progressBar" max="1" value="0"></progress><div id="exportStatus" role="status">Preparing…</div></div>
+  <div class="modal-actions"><button id="cancelRender" class="button ghost" hidden>Cancel export</button><button id="startExport" class="button primary">Render video</button><a id="downloadVideo" class="button primary" hidden>Download video</a></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="./three.js"></script>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

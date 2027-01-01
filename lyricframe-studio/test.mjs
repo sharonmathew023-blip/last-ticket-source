@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {parseLyrics,buildStoryboard,inferScene,sceneAt,overrideScene,analyseAudio,DEMO_TEXT} from './dist/director.mjs';
+const parsed=parseLyrics('0-2 First lyric\n[00:03.00] Next line\n*4.0-5.0* Another line',6);
+assert.deepEqual(parsed.cues.map(c=>[c.start,c.end]),[[0,2],[3,4],[4,5]]);
+const plan=buildStoryboard(parsed.cues,parsed.duration);
+assert.equal(plan.length,5);assert.equal(plan[1].key,'instrumental');assert.equal(plan[1].text,'');assert.equal(sceneAt(plan,2.4),1);assert.equal(sceneAt(plan,3),2);assert.equal(sceneAt(plan,5.3),4);
+assert.throws(()=>parseLyrics('0-3 One\n2-4 Two',5),/overlap/);assert.throws(()=>parseLyrics('0-6 Too long',5),/duration/);
+assert.throws(()=>parseLyrics('untimed text',5),/timestamp|Line 1/);
+assert.equal(inferScene('The rain falls and I open my umbrella').key,'rain');
+assert.equal(inferScene('I give you a gift').key,'gift');
+assert.equal(inferScene('mazha peyyunnu').key,'rain');
+assert.equal(inferScene('காதல்').key,'love');
+assert.equal(inferScene('ഇരുട്ട്').key,'dark');
+assert.equal(inferScene('बारिश').key,'rain');
+assert.equal(inferScene('appa amma family').key,'family');
+assert.equal(inferScene('petrol engine restart').key,'fuel');
+assert.equal(inferScene('I miss you and cry').key,'sorrow');
+assert.equal(inferScene('pa pa pa pa').key,'joy');
+assert.equal(overrideScene(plan[0],'love').motion,'love');
+const demo=parseLyrics(DEMO_TEXT);assert.equal(demo.duration,26);assert.equal(buildStoryboard(demo.cues,26).length,9);
+const sr=12000,duration=6,samples=new Float32Array(sr*duration); // synthetic impulse envelope used only for audio-analysis unit testing
+for(let i=0;i<samples.length;i++)samples[i]=Math.exp(-((i%(sr*.6))/(sr*.035)))*Math.sin(i*.055)*.8;
+const a=analyseAudio({sampleRate:sr,duration,getChannelData:()=>samples});
+assert.equal(a.peaks.length,180);assert.ok(a.bpm>=95&&a.bpm<=105,'BPM: '+a.bpm);assert.ok(a.energy.length>0);
+console.log('PASS: timestamp formats, gaps, overlap rejection, 10 semantic and multilingual matches, scene overrides, demo, beat analysis.');
