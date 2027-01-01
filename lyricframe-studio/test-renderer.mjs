@@ -8,13 +8,16 @@ import {fitPixelLyrics,measurePixelText} from './dist/pixel-font.mjs';
 // double. This verifies paths and scene modes, not the visual pixel output.
 let fills=0;
 const gradient={addColorStop(){}};
-const ctx=new Proxy({
- createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
- fill:()=>{fills++},fillRect:()=>{fills++},
- measureText:s=>({width:[...s].length*16,actualBoundingBoxAscent:24,actualBoundingBoxDescent:8}),
- getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})
-},{get:(o,k)=>k in o?o[k]:(()=>{})});
-const canvas=()=>({width:450,height:800,style:{},getContext:type=>type==='2d'?ctx:null});
+function makeCtx(){
+ const o={calls:[],
+  createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
+  fill:()=>{fills++},fillRect:()=>{fills++},drawImage:(...args)=>{o.calls.push(args)},
+  measureText:s=>({width:[...s].length*16,actualBoundingBoxAscent:24,actualBoundingBoxDescent:8}),
+  getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})
+ };
+ return new Proxy(o,{get:(o,k)=>k in o?o[k]:(()=>{})});
+}
+const canvas=()=>{const c={width:450,height:800,style:{}};c.getContext=type=>{if(type!=='2d')return null;if(!c._ctx)c._ctx=makeCtx();return c._ctx};return c};
 globalThis.window=globalThis;
 globalThis.document={createElement:()=>canvas()};
 vm.runInThisContext(fs.readFileSync(new URL('./dist/three.js',import.meta.url),'utf8'));
@@ -32,5 +35,22 @@ for(const w of [450,720,1080])for(const t of [0.1,1.9]){
  assert.ok(f.rows.length<=2);
  assert.ok(f.rows.every(s=>measurePixelText(s)*f.height/7<=w*.78+.001));
 }
+r.draw(0.2,{...SCENES.joy,start:0,end:2,text:'SAMPLE LYRIC',transition:'dip'},'railway',null,450);
+assert.equal(r.mode,'CPU 3D','Scene transition and facial-expression path must stay on CPU 3D');
+const bigDraws=()=>c._ctx.calls.filter(a=>a[0]&&a[0].width===450&&a[0].height===800).length;
+// Transition into a silent gap must not blend the previous lyric frame.
+c._ctx.calls.length=0;
+r.draw(0.2,{...SCENES.joy,start:0,end:2,text:'OLD LYRIC'},'railway',null,450,true);
+c._ctx.calls.length=0;
+r.draw(2.1,{...SCENES.instrumental,start:2,end:3,text:''},'railway',null,450);
+assert.equal(bigDraws(),1,'Gap transition drew a stale frame');
+// Direct seek (instant) clears any active transition and stale snapshot.
+c._ctx.calls.length=0;
+r.draw(0.2,{...SCENES.sorrow,start:0,end:2,text:'NEW'},'railway',null,450,true);
+assert.equal(bigDraws(),1,'Instant seek drew a stale frame');
+// Sequential playback/export still blends one previous frame between lyric scenes.
+c._ctx.calls.length=0;
+r.draw(0.2,{...SCENES.rain,start:0,end:2,text:'NEW'},'railway',null,450);
+assert.ok(bigDraws()>=2,'Sequential lyric transition did not blend the previous frame');
 r.dispose();
-console.log('PASS: all 57 world/scene combinations use CPU 3D, plus pixel-font layout at preview, HD, and Full HD sizes.');
+console.log('PASS: all 57 world/scene combinations use CPU 3D, camera moves, expressions, gap-safe transitions and instant seeks run, plus pixel-font layout at preview, HD, and Full HD sizes.');

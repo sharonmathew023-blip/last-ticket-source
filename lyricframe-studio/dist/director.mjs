@@ -39,29 +39,137 @@ const data={
  instrumental:{label:'Instrumental',icon:'♫',color:'#555c70',desc:'The visual world continues with rhythm and no lyric text.',setting:'day',motion:'dance',words:[]}
 };
 export const SCENES=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{...v,key:k}]));
+// Phase 2: sentence-level direction, context, metaphors, negation and story flow.
+const DIRECTION={
+ dark:{face:'fear',camera:'tilt-up',thread:'alone'},light:{face:'hopeful',camera:'push-in',thread:'solo'},love:{face:'love',camera:'push-in',thread:'together'},
+ joy:{face:'joy',camera:'orbit',thread:'together'},sorrow:{face:'tears',camera:'pull-out',thread:'alone'},journey:{face:'determined',camera:'pan-right',thread:'solo'},
+ fuel:{face:'determined',camera:'handheld',thread:'solo'},rain:{face:'hopeful',camera:'tilt-down',thread:'together'},farewell:{face:'tears',camera:'pull-out',thread:'apart'},
+ waiting:{face:'longing',camera:'slow-pan',thread:'apart'},memory:{face:'dreamy',camera:'pull-out',thread:'together'},letter:{face:'hopeful',camera:'push-in',thread:'together'},
+ gift:{face:'joy',camera:'push-in',thread:'together'},family:{face:'determined',camera:'push-in',thread:'together'},conflict:{face:'angry',camera:'handheld',thread:'apart'},
+ hope:{face:'hopeful',camera:'tilt-up',thread:'together'},shy:{face:'shy',camera:'push-in',thread:'together'},reflect:{face:'calm',camera:'slow-pan',thread:'solo'},instrumental:{face:'calm',camera:'orbit',thread:'solo'}
+};
+for(const [k,v] of Object.entries(SCENES)){const d=DIRECTION[k];if(d){v.face=d.face;v.camera=d.camera;v.thread=d.thread;}}
+const EXTRA_WORDS={
+ dark:['abyss','void','blackout','empty room','lost in the dark','hopeless','fading'],
+ light:['firefly','fireflies','flame','spark','sun','sunlight','diya','deepam','jyothi','veyil','roshni','उजाला','ദീപം','விளக்கு'],
+ love:['dear','my dear','sweet','care','caring','soul','destiny','promise','my everything','my world','my life','lifeline','adore','affection','beloved','forever yours','heartbeat','prem','en uyire','en jeevan','ulagam','എൻറെ ലോകം','என் உயிர்','மனம்','मोहब्बत','इश्क़','दिल'],
+ joy:['excited','cheerful','laughter','rejoice','elated','glad','joyful','merry','blessed','grateful','awesome','wonderful','fantastic','clap','cheer','paattu','gaana','ulagam ellam','smiles','smiling','smiled','laughs','laughed','laughing','laugh together','laughs together','laughing together','dance together','dancing together','ആനന്ദം','ஆனந்தம்','गाना','खुश'],
+ sorrow:['weeping','sobbing','heartache','heavy heart','hollow','miserable','gloomy','numb','devastated','wept','tearful','cries','cried','crying','weeps','udaas','dukhi','tanhaai','വിഷാദം','வருத்தம்','दुखी','उदास'],
+ journey:['path','pathway','travelling','traveling','wander','wandering','miles','move on','road trip','unknown road','far from home','prayanam','yathra','safar','raasta','വഴി','வழி','ராஸ்தா'],
+ fuel:['try','trying','never quit','persistence','grind','labor','sweat','toil','practice','dedication','push harder','keep going'],
+ rain:['downpour','drizzle','monsoon','stormy','clouds','lightning','thunderstorm','peyyunnu','thooral','varsham','मेघ','மழைத்துளி'],
+ farewell:['goodbye','good bye','so long','last time','final goodbye','move away','not coming back','leave','leaves','left','vidai','alvida','judaai','विदाई','വിടപറയൽ'],
+ waiting:['await','awaiting','patience','someday','still waiting','till you return','until you come back','door open','kaathirikkunnu','kaathiruppu','intezaar','intezar','प्रतीक्षा','காத்திருப்பு'],
+ memory:['flashback','reminisce','used to','when we were','once upon a time','back then','those days','golden days','old photo','photo','album','yaadein','orma','ninaivu','ഓർമ്മകൾ','நினைவுகள்','यादें'],
+ letter:['call','phone','voice note','diary','page','ink','pen','write','note','whisper','confess','khat','chitthi','कागज़','கடிதம்'],
+ gift:['ring','necklace','jewel','rose','roses','chocolate','bouquet','tohfa','parisu','സമ്മാനം','பரிசு','तोहफ़ा'],
+ family:['brother','sister','son','daughter','relatives','home','elders','tradition','culture','parivaar','kudumbam','குடும்பம்','परिवार'],
+ conflict:['betray','betrayal','cheat','lie','lied','liar','enough','stop','leave me alone','go away','shut up','unfair','selfish','argue','quarrel','hate you','breakup','break up','ladai','jhagda','വഴക്ക്','சண்டை','झगड़ा'],
+ hope:['dawn','better days','courage','strength','faith','trust','keep going','never give up','believe in','new morning','umeed','nambikkai','pratheeksha','आशा','நம்பிக்கை','പ്രതീക്ഷ'],
+ shy:['blush','bashful','coy','timid','nervous','butterflies','naanam','nanam','vetkam','sharam','lajja','नाणम','வெட்கம்','शरम'],
+ reflect:[]
+};
+for(const [k,words] of Object.entries(EXTRA_WORDS))for(const w of words)if(data[k]&&!data[k].words.includes(w))data[k].words.push(w);
 const normalize=s=>s.toLowerCase().normalize('NFKC').replace(/[’']/g,'').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
-function phraseMatch(text,phrase){const q=normalize(phrase);if(!q)return false;const padded=' '+text+' ';return padded.includes(' '+q+' ')||(/[^\u0000-\u007f]/u.test(q)&&text.includes(q))||q.length>4&&text.split(' ').some(w=>w.startsWith(q)&&w.length-q.length<5)}
-export function inferScene(text,prior=null,energy=.5){
- const normalized=normalize(text);let scores=[];
- for(const [k,v] of Object.entries(data)){let matches=v.words.filter(w=>phraseMatch(normalized,w));let score=matches.reduce((a,w)=>a+1+(w.includes(' ')?1.35:0),0);if(score)scores.push({key:k,score,matches});}
- scores.sort((a,b)=>b.score-a.score||Object.keys(data).indexOf(a.key)-Object.keys(data).indexOf(b.key));
- // More concrete props outrank abstract sentiment in mixed lines.
- const concrete=['fuel','rain','family','letter','gift','light','farewell','waiting','memory'];
- let chosen=scores[0];const prop=scores.find(s=>concrete.includes(s.key));if(prop)chosen=prop;
- if(!chosen){const syllables=/^(?:tha|ta|pa|la|na|da|dum|oh|hey|ha|yo|ah|o|uh|mm|hmm)(?:\s+(?:tha|ta|pa|la|na|da|dum|oh|hey|ha|yo|ah|o|uh|mm|hmm))*$/u.test(normalized);const key=syllables||energy>.74?'joy':prior&&['dark','rain','love','waiting','journey','sorrow','hope'].includes(prior.key)?prior.key:'reflect';return {key,confidence:'context',matched:[],setting:data[key].setting,motion:data[key].motion,desc:syllables?'A rhythmic dance beat fills the vocal refrain.':key===prior?.key?'Continue the previous visual motif to maintain story continuity.':data[key].desc};}
- const secondary=scores.find(s=>['dark','rain','light','hope'].includes(s.key)&&s.key!==chosen.key);
- return {key:chosen.key,confidence:'matched',matched:chosen.matches,setting:secondary?data[secondary.key].setting:data[chosen.key].setting,motion:data[chosen.key].motion,desc:data[chosen.key].desc};
+const NEGATOR_TOKENS=new Set(['no','not','never','none','nobody','nothing','nowhere','neither','nor','without','dont','doesnt','didnt','cant','cannot','wont','wouldnt','shouldnt','isnt','arent','wasnt','werent','aint','couldnt','havent','hasnt','hadnt','hardly','barely','nahi','nahin','na','mat','bin','bina','binaa','illa','illai','illay','alla','vendam','venda','illathai','illathe','ഇല്ല','അല്ല','വേണ്ട','ഇല്ലാതെ','ഇല്ലാത്ത','ഒരിക്കലും','இல்லை','இல்ல','வேண்டாம்','இன்றி','ஒருபோதும்','नहीं','मत','ना','बिना','कभी']);
+const INVERT={sorrow:'hope',dark:'light',conflict:'love',rain:'light',joy:'sorrow',love:'conflict',hope:'sorrow',light:'dark',farewell:'love',waiting:'love',family:'conflict',gift:'conflict',letter:'conflict',memory:'sorrow',journey:'conflict',fuel:'sorrow',shy:'conflict',reflect:'sorrow',instrumental:'reflect'};
+const METAPHORS=[
+ {key:'sorrow',phrases:['rain in my eyes','rain in my heart','raining in my heart','tears like rain','tears are falling like rain','drowning in tears','ocean of tears','river of tears','cried a river','kannir mazha','kanneer mazhai','kannir thulikal','broken inside','heart in pieces','shattered heart','paper heart','without you','you are gone','not here anymore','empty inside','lost my heart','heart cries','heart weeps','soul cries','my heart is crying']},
+ {key:'love',phrases:['you are my light','my sunshine','light of my life','you are my moon','moon of my life','jewel of my eyes','apple of my eye','piece of my heart','my heartbeat','my everything','my world','beautiful soul','en uyire','en jeevan','nee en velicham','nila nee','chand nee','dont leave me','dont go','do not leave','do not go','never leave me','never leave you','never go', 'dont want to leave you','dont want to leave','do not want to leave','not want to leave','please stay','stay with me','காதலிக்கிறேன்','காதலிக்கிறோம்','காதலிக்கிறான்','காதலிக்கிறாள்','ഗാതലിക്കുന്നു','പ്രണയിക്കുന്നു','സ്നേഹിക്കുന്നു','സ്നേഹിക്കുന്ന','kadhalikkiren','kadhalikkiren','premikkunnu','snehikkunnu','എൻറെ വെളിച്ചം','എൻറെ ലോകം','என் வெளிச்சம்','என் உலகம்','मेरी रोशनी','मेरी दुनिया']},
+ {key:'journey',phrases:['heart is a train','train of life','life is a journey','road of life','on the road again','miles to go','crossing oceans','unknown road','far from home']},
+ {key:'waiting',phrases:['time stands still','clock stopped','counting days','waiting forever','till the end of time','until you return','ഇന്നലെയും കാത്ത്','என்றும் காத்திரு']},
+ {key:'conflict',phrases:['walls between us','door between us','closed door','you turned away','cold shoulder','cannot reach you','never understand me','no longer us']},
+ {key:'hope',phrases:['light at the end','end of the tunnel','dawn after night','after the storm','sun will rise','new dawn','better tomorrow','every storm ends','andar ka ujala','कभी ना हारना']},
+ {key:'joy',phrases:['heart dances','my heart sings','walking on air','cloud nine','butterflies in my stomach','dancing in the rain','dance in the rain']},
+ {key:'dark',phrases:['night of the soul','lost in the dark','consumed by shadows']},
+ {key:'memory',phrases:['when we were young','old days','golden days','those days','once upon a time','back then','used to be']}
+];
+function tokenize(text){return normalize(text).split(' ').filter(Boolean)}
+function findPhrase(tokens,phrase){
+ const q=normalize(phrase);if(!q)return[];const parts=q.split(' '),out=[];
+ if(parts.length===1){
+  const w=parts[0],native=/[^\u0000-\u007f]/u.test(w);
+  for(let i=0;i<tokens.length;i++){const t=tokens[i];const ok=t===w||(native&&t.includes(w))||(w.length>=4&&t.startsWith(w)&&t.length-w.length<=3);if(ok)out.push({start:i,end:i});}
+ }else{
+  for(let i=0;i<=tokens.length-parts.length;i++){let ok=true;for(let j=0;j<parts.length;j++){const tok=tokens[i+j],p=parts[j];if(!(tok===p||(/[^\u0000-\u007f]/u.test(p)&&tok.includes(p))||(p.length>=4&&tok.startsWith(p)&&tok.length-p.length<=3))){ok=false;break}}if(ok)out.push({start:i,end:i+parts.length-1});}
+ }
+ return out;
 }
+function isNegated(tokens,pos){
+ for(let j=Math.max(0,pos.start-3);j<pos.start;j++)if(NEGATOR_TOKENS.has(tokens[j]))return true;
+ const after=tokens[pos.end+1];
+ if(after&&NEGATOR_TOKENS.has(after))return true;
+ return false;
+}
+const CLAUSE=/[,;.!?—–]+|\s+(?:and\s+then|but\s+now|yet\s+still|but|yet|however|though|although|instead|suddenly|finally|now|then)\s+|\s*(?:പക്ഷേ|പക്ഷെ|എന്നാൽ|ஆனால்|ஆனா|लेकिन|मगर|परंतु|परन्तु|किंतु|फिर भी)\s*|\s+(?:lekin|magar|parantu|aanaal|anaal|pakse|paksha|ennirunnal|kintu|phir bhi)\s+/iu;
+function splitClauses(text){return text.split(CLAUSE).map(s=>s.trim()).filter(s=>s&&normalize(s))}
+function analyseClause(clause,energy){
+ const tokens=tokenize(clause),scores={},matched=[],negated=[],metaphors=[];let metaHit=false,negationHit=false;
+ const add=(key,score)=>{scores[key]=(scores[key]||0)+score};
+ for(const m of METAPHORS)for(const phrase of m.phrases){
+  const occ=findPhrase(tokens,phrase);if(!occ.length)continue;
+  const live=occ.filter(o=>!isNegated(tokens,o)).length,neg=occ.length-live;
+  if(live){add(m.key,4.2);metaphors.push(phrase);metaHit=true;}
+  if(neg){const inv=INVERT[m.key]||'conflict';add(inv,3.4);negated.push(phrase);negationHit=true;}
+ }
+ for(const [k,v] of Object.entries(data))for(const w of v.words){
+  if(k==='reflect')continue;const occ=findPhrase(tokens,w);if(!occ.length)continue;
+  let live=0,neg=0;for(const o of occ){if(isNegated(tokens,o))neg++;else live++;}
+  if(live){const weight=1+(w.includes(' ')?1.35:0);add(k,live*weight);matched.push(w)}
+  if(neg){negationHit=true;negated.push(w);if(k==='farewell')add('love',1.6);else if(['sorrow','dark','conflict','rain'].includes(k))add(k==='sorrow'?'hope':k==='dark'?'light':k==='conflict'?'love':'light',1.6);else add('conflict',1.0);}
+ }
+ const order=Object.keys(data);const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]||order.indexOf(a[0])-order.indexOf(b[0]));
+ return {key:ranked[0]?ranked[0][0]:null,score:ranked[0]?ranked[0][1]:0,scores,matched:[...new Set(matched)],negated:[...new Set(negated)],metaphors:[...new Set(metaphors)],metaHit,negationHit};
+}
+export function inferScene(text,prior=null,energy=.5){
+ const clauses=splitClauses(text),parts=clauses.map(c=>analyseClause(c,energy)),lens=clauses.map(c=>normalize(c).length||1),total=lens.reduce((a,b)=>a+b,0)||1;
+ let idx=-1;for(let i=parts.length-1;i>=0;i--)if(parts[i].key){idx=i;break}
+ const firstIdx=parts.findIndex(p=>p.key);
+ if(idx<0){
+  const normalized=normalize(text),syllables=/^(?:tha|ta|pa|la|na|da|dum|oh|hey|ha|yo|ah|o|uh|mm|hmm)(?:\s+(?:tha|ta|pa|la|na|da|dum|oh|hey|ha|yo|ah|o|uh|mm|hmm))*$/u.test(normalized);
+  const key=syllables||energy>.74?'joy':prior?prior.key:'reflect',dir=DIRECTION[key];
+  return {key,confidence:'context',matched:[],negated:[],metaphors:[],setting:prior&&prior.key===key&&prior.setting?prior.setting:data[key].setting,motion:data[key].motion,desc:syllables?'A rhythmic dance beat fills the vocal refrain.':key===prior?.key?'Continue the previous visual motif to maintain story continuity.':data[key].desc,face:dir.face,camera:dir.camera,thread:dir.thread};
+ }
+ const allScores={};for(const p of parts)for(const [k,s] of Object.entries(p.scores))allScores[k]=(allScores[k]||0)+s;
+ const chosenPart=parts[idx];let key=chosenPart.key;
+ if(!chosenPart.metaHit&&!parts.some(p=>p.negationHit)){
+  const concrete=['fuel','rain','family','letter','gift','light','farewell','waiting','memory'];
+  const ranked=Object.entries(allScores).sort((a,b)=>b[1]-a[1]||Object.keys(data).indexOf(a[0])-Object.keys(data).indexOf(b[0]));
+  const prop=ranked.find(([k])=>concrete.includes(k)&&k!==key);
+  if(prop)key=prop[0];
+ }
+ const secondary=['dark','rain','light','hope'].find(k=>k!==key&&allScores[k]>0);
+ const dir=DIRECTION[key];
+ const matched=[...new Set(parts.flatMap(p=>p.matched))],negated=[...new Set(parts.flatMap(p=>p.negated))],metaphors=[...new Set(parts.flatMap(p=>p.metaphors))];
+ let emotionShift=null;
+ if(parts.length>1&&firstIdx>=0&&firstIdx<idx&&parts[firstIdx].key!==key&&parts[idx].key===key){const before=lens.slice(0,idx).reduce((a,b)=>a+b,0);emotionShift={from:parts[firstIdx].key,to:key,at:clamp(before/total,.2,.8)};}
+ let desc=data[key].desc;
+ if(metaphors.length)desc='Metaphor: '+metaphors[0]+' — '+desc;
+ if(emotionShift)desc='Emotional shift from '+data[emotionShift.from].label+' to '+data[key].label+'. '+desc;
+ return {key,confidence:'matched',matched,negated,metaphors,setting:secondary?data[secondary].setting:data[key].setting,motion:data[key].motion,desc,face:dir.face,camera:dir.camera,thread:dir.thread,...(emotionShift?{emotionShift}:{})};
+}
+const POSITIVE=new Set(['joy','love','hope','light','gift','family','memory']),NEGATIVE=new Set(['sorrow','dark','conflict','farewell','rain']);
 export function buildStoryboard(cues,duration,analysis=null){
  let last=0,prior=null,scenes=[];
  const energyAt=t=>analysis?.energy?.length?analysis.energy[clamp(Math.floor(t/analysis.duration*analysis.energy.length),0,analysis.energy.length-1)]:.45;
- const addGap=(start,end)=>{if(end-start>.0001)scenes.push({start,end,text:'',key:'instrumental',confidence:'gap',matched:[],setting:prior?.setting??'day',motion:'dance',desc:data.instrumental.desc});};
- for(const cue of cues){addGap(last,cue.start);const info=inferScene(cue.text,prior,energyAt((cue.start+cue.end)/2));const scene={...cue,...info};scenes.push(scene);prior=scene;last=cue.end;}
+ const addGap=(start,end)=>{if(end-start<=.0001)return;const key='instrumental',dir=DIRECTION[key];scenes.push({start,end,text:'',key,confidence:'gap',matched:[],negated:[],metaphors:[],setting:prior?.setting??'day',motion:data[key].motion,desc:data[key].desc,face:dir.face,camera:dir.camera,thread:dir.thread,energy:energyAt((start+end)/2),continuation:false,transition:'dissolve'});};
+ for(const cue of cues){
+  addGap(last,cue.start);const energy=energyAt((cue.start+cue.end)/2),info=inferScene(cue.text,prior,energy),scene={...cue,...info,energy};
+  scene.continuation=!!(prior&&scene.key===prior.key);
+  if(scene.confidence==='context'&&prior&&scene.key===prior.key)scene.setting=prior.setting;
+  if(!prior||scene.key===prior.key||prior.key==='instrumental'||scene.key==='instrumental')scene.transition='dissolve';
+  else if(scene.emotionShift&&NEGATIVE.has(scene.emotionShift.from)&&POSITIVE.has(scene.key))scene.transition='flash';
+  else if(NEGATIVE.has(scene.key)&&(POSITIVE.has(prior.key)||POSITIVE.has(scene.emotionShift?.from)))scene.transition='dip';
+  else scene.transition='dissolve';
+  scenes.push(scene);prior=scene;last=cue.end;
+ }
  addGap(last,duration);
+ const lyricScenes=scenes.filter(s=>s.confidence!=='gap');
+ for(const s of scenes){if(s.confidence==='gap'){s.storyPhase='bridge';continue}const i=lyricScenes.indexOf(s),n=lyricScenes.length;s.storyPhase=i===0?'opening':i===n-1?'resolution':s.emotionShift||s.key==='conflict'||s.key==='farewell'?'turn':i>=Math.floor(n*.5)&&POSITIVE.has(s.key)?'climax':'development';}
  return scenes.map((s,i)=>({...s,id:i}));
 }
 export function sceneAt(scenes,t){let lo=0,hi=scenes.length-1;while(lo<=hi){const m=(lo+hi)>>1,s=scenes[m];if(t<s.start)hi=m-1;else if(t>=s.end)lo=m+1;else return m;}return t>=scenes.at(-1)?.end?scenes.length-1:-1}
-export function overrideScene(scene,key){if(!SCENES[key])return scene;const v=SCENES[key];return {...scene,key,confidence:'manual',setting:v.setting,motion:v.motion,desc:v.desc,matched:[]};}
+export function overrideScene(scene,key){if(!SCENES[key])return scene;const v=SCENES[key];return {...scene,key,confidence:'manual',setting:v.setting,motion:v.motion,desc:v.desc,matched:[],negated:[],metaphors:[],face:v.face,camera:v.camera,thread:v.thread,emotionShift:null};}
 export function analyseAudio(buf){
  const a=buf.getChannelData(0),rate=buf.sampleRate,duration=buf.duration,N=Math.min(90000,Math.max(1,Math.ceil(duration*100))),hop=Math.max(1,Math.floor(a.length/N)),energy=new Float32Array(N),onsets=new Float32Array(N);let max=0,low=0;
  for(let i=0;i<N;i++){let total=0,ct=0;for(let j=i*hop;j<Math.min(a.length,(i+1)*hop);j+=4){low+=.08*(a[j]-low);total+=low*low;ct++;}energy[i]=Math.sqrt(total/Math.max(1,ct));max=Math.max(max,energy[i]);}
