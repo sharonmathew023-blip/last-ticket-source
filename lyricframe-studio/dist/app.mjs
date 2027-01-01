@@ -1,5 +1,6 @@
 import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
 import {createRenderer} from './renderer.mjs';
+import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
 const app={style:'railway',duration:26,cues:[],scenes:[],audioFile:null,url:null,pcm:null,analysis:null,time:0,playing:false,dirty:false,active:-1,raf:0,lastFrame:0,clock:0,exporting:false,abort:false,downloadUrl:null,loading:false,muted:false};
 let toastTimer,loadToken=0,renderer;
@@ -12,7 +13,7 @@ function setStyle(style){if(!['railway','city','valley'].includes(style))return;
 function node(tag,cls,text){let el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function updateButtons(){
  const ready=app.scenes.length>0&&!app.dirty&&!app.loading;
- $('exportBtn').disabled=!app.pcm||!ready||app.exporting||!supportedFormat();
+ $('exportBtn').disabled=!app.pcm||!ready||app.exporting||(!canProbeOffline()&&!supportedFormat());
  $('savePlanBtn').disabled=!ready||app.exporting;
  $('importPlanBtn').disabled=app.exporting||app.loading;
  $('generateBtn').disabled=app.loading||app.exporting;
@@ -112,22 +113,68 @@ function supportedFormat(){
  if(!window.MediaRecorder||!canvas.captureStream||!window.AudioContext&&!window.webkitAudioContext)return '';
  return ['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type=>MediaRecorder.isTypeSupported(type))||'';
 }
-function showExport(){if(app.dirty||!app.pcm)return;pause();const type=supportedFormat();if(!type){toast('This browser does not support video recording. Try Chrome, Edge or Safari.');return;}$('formatInfo').textContent=(type.includes('mp4')?'MP4':'WebM')+' · real-time render. Keep this tab open until it finishes.';$('exportProgress').hidden=true;$('startExport').hidden=false;$('downloadVideo').hidden=true;$('cancelRender').hidden=true;$('closeExport').disabled=false;$('quality').disabled=false;$('exportDialog').showModal();}
-let exportRun=null;
-async function renderExport(){
- if(app.exporting||!app.pcm||app.dirty)return;const mime=supportedFormat();if(!mime){toast('Video recording is unavailable.');return}
- const quality=+$('quality').value;pause();app.exporting=true;app.abort=false;updateButtons();$('exportProgress').hidden=false;$('progressBar').value=0;$('exportStatus').textContent='Preparing rendering…';$('startExport').hidden=true;$('downloadVideo').hidden=true;$('cancelRender').hidden=false;$('closeExport').disabled=true;$('quality').disabled=true;
- if(app.downloadUrl){URL.revokeObjectURL(app.downloadUrl);app.downloadUrl=null}
- let context,source,stream,recorder,track;const restoreTime=app.time;try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;context=new AudioCtx();await context.resume();const dest=context.createMediaStreamDestination();source=context.createBufferSource();source.buffer=app.pcm;source.connect(dest);
+let modeProbe=0;
+const realtimeLabel=mime=>(mime.includes('mp4')?'MP4':'WebM')+' · real-time render (not guaranteed 30 FPS). Keep this tab open.';
+async function describeExport(){
+ const token=++modeProbe,quality=+$('quality').value;
+ $('startExport').disabled=true;$('formatInfo').textContent='Checking browser codecs…';
+ const mode=await detectOfflineMode(quality,app.pcm);
+ if(token!==modeProbe||app.exporting||!$('exportDialog').open)return;
+ const mime=supportedFormat();
+ $('formatInfo').textContent=mode?mode.label+' · 30 FPS offline. Keep this tab open.':mime?realtimeLabel(mime):'No compatible video and audio encoders. Try a modern browser.';
+ $('startExport').disabled=!mode&&!mime;
+}
+function showExport(){
+ if(app.dirty||!app.pcm||app.exporting)return;
+ pause();$('exportProgress').hidden=true;$('startExport').hidden=false;$('downloadVideo').hidden=true;$('cancelRender').hidden=true;$('closeExport').disabled=false;$('quality').disabled=false;$('exportDialog').showModal();void describeExport();
+}
+$('quality').onchange=()=>{if(!app.exporting){$('downloadVideo').hidden=true;$('startExport').hidden=false;$('exportProgress').hidden=true;void describeExport()}};
+async function recordRealtime(quality,mime){
+ let context,source,stream,recorder,raf;let settled;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;context=new AudioCtx();await context.resume();
+  if(app.abort)throw new DOMException('Export cancelled.','AbortError');
+  const dest=context.createMediaStreamDestination();source=context.createBufferSource();source.buffer=app.pcm;source.connect(dest);
   drawFrame(0,quality,true);
-  stream=canvas.captureStream(30);track=stream.getVideoTracks()[0];stream.addTrack(dest.stream.getAudioTracks()[0]);recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:quality===1080?12000000:6000000,audioBitsPerSecond:192000});let chunks=[];
-  const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=e=>reject(e.error||Error('Encoder error'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||mime}));});
+  stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0]);
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:quality===1080?12000000:6000000,audioBitsPerSecond:192000});let chunks=[],recorderError=null;
+  settled=new Promise(resolve=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=e=>{recorderError=e.error||Error('Encoder error');resolve(null)};recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||mime}));});
   recorder.start(500);const start=context.currentTime;source.start(start);
-  await new Promise((resolve,reject)=>{let last=-1;const frame=()=>{try{const t=context.currentTime-start;if(app.abort||t>=app.duration||recorder.state==='inactive'){resolve();return;}if(t-last>=1/30){drawFrame(t,quality);last=t;$('progressBar').value=clamp(t/app.duration);$('exportStatus').textContent=Math.round(t/app.duration*100)+'% · '+timeLabel(t)+' / '+timeLabel(app.duration);}exportRun=requestAnimationFrame(frame);}catch(e){reject(e)}};frame();});
-  source.stop();if(recorder.state!=='inactive')recorder.stop();const blob=await finished;if(app.abort){$('exportStatus').textContent='Export cancelled.';$('startExport').hidden=false;}else if(!blob.size)throw Error('No video was recorded.');else{app.downloadUrl=URL.createObjectURL(blob);const ext=blob.type.includes('mp4')?'mp4':'webm';$('downloadVideo').href=app.downloadUrl;$('downloadVideo').download=safeName()+'.'+ext;$('downloadVideo').textContent='Download '+ext.toUpperCase();$('downloadVideo').hidden=false;$('progressBar').value=1;$('exportStatus').textContent='Ready · '+quality+' × '+Math.round(quality*16/9)+' · '+(blob.size/1048576).toFixed(1)+' MB';toast('Video is ready to download.');}
- }catch(e){$('exportStatus').textContent='Export failed: '+e.message;$('startExport').hidden=false;}
- finally{cancelAnimationFrame(exportRun);try{source?.stop()}catch{}if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch{}stream?.getTracks().forEach(t=>t.stop());if(context)await context.close().catch(()=>{});app.exporting=false;$('cancelRender').hidden=true;$('quality').disabled=false;$('closeExport').disabled=false;app.time=restoreTime;draw(true);updateButtons();}
+  await new Promise((resolve,reject)=>{let last=-1;const frame=()=>{try{const t=context.currentTime-start;if(app.abort||t>=app.duration||recorder.state==='inactive'||recorderError){resolve();return;}if(t-last>=1/30){drawFrame(t,quality);last=t;$('progressBar').value=clamp(t/app.duration);$('exportStatus').textContent=Math.round(t/app.duration*100)+'% · '+timeLabel(t)+' / '+timeLabel(app.duration);}raf=requestAnimationFrame(frame);}catch(e){reject(e)}};raf=requestAnimationFrame(frame)});
+  source.stop();if(recorder.state!=='inactive')recorder.stop();const blob=await settled;
+  if(app.abort)throw new DOMException('Export cancelled.','AbortError');
+  if(recorderError)throw recorderError;
+  return blob;
+ }finally{cancelAnimationFrame(raf);try{source?.stop()}catch{}if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch{}stream?.getTracks().forEach(t=>t.stop());if(context)await context.close().catch(()=>{});}
+}
+async function renderExport(){
+ if(app.exporting||!app.pcm||app.dirty)return;
+ const quality=+$('quality').value;pause();++modeProbe;app.exporting=true;app.abort=false;updateButtons();$('exportProgress').hidden=false;$('progressBar').value=0;$('exportStatus').textContent='Preparing rendering…';$('startExport').hidden=true;$('downloadVideo').hidden=true;$('cancelRender').hidden=false;$('closeExport').disabled=true;$('quality').disabled=true;
+ if(app.downloadUrl){URL.revokeObjectURL(app.downloadUrl);app.downloadUrl=null}
+ $('downloadVideo').removeAttribute('href');
+ const restoreTime=app.time;
+ try{
+  const mode=await detectOfflineMode(quality,app.pcm);
+  if(app.abort)throw new DOMException('Export cancelled.','AbortError');
+  let blob;
+  if(mode){
+   $('formatInfo').textContent=mode.label+' · 30 FPS offline. Keep this tab open.';
+   blob=await exportOffline({mode,pcm:app.pcm,duration:app.duration,canvas,renderFrame:drawFrame,isCancelled:()=>app.abort,onProgress:({completed,total,time,eta,finalizing})=>{
+    $('progressBar').value=completed/total;
+    $('exportStatus').textContent=finalizing?'Finalizing video…':Math.round(completed/total*100)+'% · '+completed+' / '+total+' frames · '+timeLabel(time)+' / '+timeLabel(app.duration)+' · ETA '+Math.ceil(eta)+'s';
+   }});
+  }else{
+   const mime=supportedFormat();
+   if(!mime)throw Error('No compatible video and audio encoders.');
+   $('formatInfo').textContent=realtimeLabel(mime);
+   blob=await recordRealtime(quality,mime);
+  }
+  if(app.abort)throw new DOMException('Export cancelled.','AbortError');
+  if(!blob?.size)throw Error('No video was recorded.');
+  app.downloadUrl=URL.createObjectURL(blob);const ext=blob.type.includes('mp4')?'mp4':'webm';
+  $('downloadVideo').href=app.downloadUrl;$('downloadVideo').download=safeName()+'.'+ext;$('downloadVideo').textContent='Download '+ext.toUpperCase();$('downloadVideo').hidden=false;$('progressBar').value=1;$('exportStatus').textContent='Ready · '+quality+' × '+Math.round(quality*16/9)+' · '+(blob.size/1048576).toFixed(1)+' MB';toast('Video is ready to download.');
+ }catch(e){$('exportStatus').textContent=e.name==='AbortError'?'Export cancelled.':'Export failed: '+e.message;$('startExport').hidden=false;}
+ finally{app.exporting=false;$('cancelRender').hidden=true;$('quality').disabled=false;$('closeExport').disabled=false;$('startExport').disabled=false;app.time=restoreTime;draw(true);updateButtons();}
 }
 $('dropzone').onclick=()=>$('audioFile').click();$('audioFile').onchange=e=>{const f=e.target.files[0];e.target.value='';loadAudio(f)};$('dropzone').ondragover=e=>{e.preventDefault();$('dropzone').classList.add('dragover')};$('dropzone').ondragleave=()=>$('dropzone').classList.remove('dragover');$('dropzone').ondrop=e=>{e.preventDefault();$('dropzone').classList.remove('dragover');loadAudio(e.dataTransfer.files[0])};
 $('removeAudio').onclick=clearAudio;$('formatHelp').onclick=()=>{$('formatDetails').hidden=!$('formatDetails').hidden;$('formatHelp').textContent=$('formatDetails').hidden?'Format help':'Hide help';};$('lyricInput').oninput=markDirty;$('clearLyrics').onclick=()=>{$('lyricInput').value='';markDirty();$('lyricInput').focus()};$('generateBtn').onclick=()=>generate({keepOverrides:true});

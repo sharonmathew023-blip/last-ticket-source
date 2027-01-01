@@ -1,0 +1,99 @@
+{
+  "baseline": "7f51ed2a6fe7eeedc389b8cdf014b6042b5dadd3",
+  "browser": "Linux headless Chromium 158 (software rendering)",
+  "tests": [
+    {
+      "delayMs": 0,
+      "container": "matroska,webm",
+      "width": 1080,
+      "height": 1920,
+      "frames": 180,
+      "fps": 30,
+      "duration": 6,
+      "videoCodec": "vp8",
+      "audioCodec": "opus",
+      "audioStart": 0.007,
+      "audioEnd": 6.02,
+      "impulseSeconds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "delayMs": 100,
+      "container": "matroska,webm",
+      "width": 1080,
+      "height": 1920,
+      "frames": 180,
+      "fps": 30,
+      "duration": 6,
+      "videoCodec": "vp8",
+      "audioCodec": "opus",
+      "audioStart": 0.007,
+      "audioEnd": 6.02,
+      "impulseSeconds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "delayMs": 400,
+      "container": "matroska,webm",
+      "width": 1080,
+      "height": 1920,
+      "frames": 180,
+      "fps": 30,
+      "duration": 6,
+      "videoCodec": "vp8",
+      "audioCodec": "opus",
+      "audioStart": 0.007,
+      "audioEnd": 6.02,
+      "impulseSeconds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "fallback": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "vp9",
+        "codec_type": "video",
+        "width": 720,
+        "height": 1280,
+        "r_frame_rate": "35/12",
+        "nb_read_frames": "19"
+      },
+      {
+        "codec_name": "opus",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "nb_read_frames": "99"
+      }
+    ],
+    "format": {
+      "duration": "7.233267"
+    }
+  },
+  "cancelRetry": "PASS",
+  "normalSampleSha256": "99dfcf4b8b91759d5642741defa497c36d5601823757ccf85cc39bb6b2bf98e9",
+  "unverified": [
+    "AAC/H.264 offline MP4",
+    "real Android/iOS/desktop devices",
+    "long export memory limits"
+  ]
+}

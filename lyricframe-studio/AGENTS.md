@@ -10,7 +10,7 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 - `dist/app.mjs` owns the editor, audio decode, timeline, local persistence, project JSON import/export and export controls. Preview and export both call the shared `drawFrame(time, width, instant)` path so scene lookup, choreography, beat data, transition state and timing stay the same. Preview alone adapts width (450, 360, 300, 240) from measured render cost; export width stays fixed at 720 or 1080.
 - `dist/director.mjs` owns timestamp parsing, sentence and clause analysis, metaphors, negation, emotion shifts, story flow, multilingual scene choice, shot choice (`shotFor`), continuity links (`prevKey`), gap handling, beat/energy analysis, scene overrides and project JSON validation.
 - `dist/renderer.mjs` owns WebGL 3D, CPU 3D and emergency 2.5D rendering, pose-state action blending, two-bone leg IK and foot locking, secondary motion, facial expressions, shot-aware camera framing, emotion colour grading, atmosphere/DOF overlays, pixel lyrics and scene transitions. `renderer.draw(t, scene, style, analysis, width, instant)` takes `instant=true` for seeks, style changes, reloads and the first export frame: this clears transition state so no stale snapshot is blended.
-- Preview and export run at a shared 30 FPS cap. `audio` or the silent demo clock is the master clock; line ranges are exact.
+- Preview runs at a 30 FPS cap using audio or the silent demo clock. Offline export uses exact numbered frames at 30 FPS and an independent sample-clock audio track; line ranges stay exact.
 - Transition state lives in the renderer. Sequential lyric-to-lyric transitions crossfade the previous frame. A transition into a scene with no lyric (silent gap or instrumental) fades from dark and never blends previous lyrics.
 - `dist/reference-models.mjs` holds original character and locomotive geometry. `dist/pixel-font.mjs` holds the bitmap alphabet, extrusion and fitting. `dist/three.js` is bundled Three.js r170 with its MIT license.
 - Project JSON stores the name, lyrics text, style, duration, audio file name, approximate BPM and manual scene overrides. It does not embed audio.
@@ -22,7 +22,7 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 - English, Malayalam, Tamil, Hindi and romanised transliteration support through one rule-based pipeline.
 - Character actions and props with smooth action-to-action blending, leg IK, walking/running/dancing/sitting/standing, hand gestures, facial expressions, secondary hair/bag motion, camera moves, shot types (wide, medium, tracking, close-up, over-shoulder), depth-of-field edge blur, lighting/fog/atmosphere layers, emotion colour grading, beat/energy pulse and gap-safe scene transitions.
 - Saves and imports project JSON; restores manual overrides and legacy cue-only files.
-- Preview and real-time MediaRecorder export (MP4 when supported, otherwise WebM) at 720×1280 or 1080×1920, with an emergency 2.5D fallback.
+- Preview and deterministic WebCodecs export (H.264/AAC MP4, else VP8/VP9/Opus WebM, else clearly labeled real-time MediaRecorder) at 720×1280 or 1080×1920, with an emergency 2.5D fallback.
 
 ## Workflow
 
@@ -42,18 +42,27 @@ Turn user-provided audio and timed lyrics into a cinematic, original voxel-style
 
 - The director is rule-based, not an LLM. The metaphor, negator and multilingual lists are finite; unusual idioms, sarcasm or mixed-language lines may need a manual scene override.
 - Beat estimates are approximate. Word-level timing, lip sync and 4K export are not implemented.
-- Export is real-time browser capture. Slow devices or background tabs can drop frames; a deterministic offline encoder is not available.
+- Offline codec support varies by browser. Export uses in-memory muxers; long high-resolution exports may exceed memory. Real-time MediaRecorder fallback may drop frames.
 - Audio and rendered video are not saved in project JSON. Uploads have size and duration caps.
 - The GPU and CPU 3D paths shade differently; the emergency 2.5D fallback has simpler geometry.
 - Crossfade transitions between lyric scenes need sequential playback or export. A direct seek jumps to the correct scene without a blend. Gap transitions fade from dark.
-- Browser tests use a canvas double for paths and draw calls; they do not prove real rendered pixels, real-device performance or video encoding. Live browser preview is checked manually; real-device export still needs a fresh pass.
-- Phase 3 limits: over-shoulder shots use offset side framing of two front-facing characters, not true shoulder occlusion. Action blending uses the previous scene action for about 0.7 s, not skeletal retargeting. Sitting uses IK over a bench prop without hand contact; hair/bag secondary motion is procedural. DOF is 2D edge blur. Shots change at scene boundaries only. Cloud software WebGL measured about 320 ms/frame direct at 1080 × 1920 and 87 ms at 450 wide; export averaged about 360–380 ms/frame with capture. Export is still real-time MediaRecorder capture and can drop frames on slow devices. Real-device GPU performance and browser CPU 3D export are unverified.
-- Next steps: wider metaphor coverage, real-device GPU QA and deterministic frame-by-frame export.
+- Node renderer tests use a canvas double for paths and draw calls. Real browser export is exercised separately; real-device performance and compatibility still need a fresh pass.
+- Phase 3 limits: over-shoulder shots use offset side framing of two front-facing characters, not true shoulder occlusion. Action blending uses the previous scene action for about 0.7 s, not skeletal retargeting. Sitting uses IK over a bench prop without hand contact; hair/bag secondary motion is procedural. DOF is 2D edge blur. Shots change at scene boundaries only. Cloud software WebGL measured about 320 ms/frame direct at 1080 × 1920 and 87 ms at 450 wide; export averaged about 360–380 ms/frame with capture. These Phase 3 performance measurements predate offline export; the fallback still uses MediaRecorder capture and can drop frames. Real-device GPU performance and browser CPU 3D export are unverified.
+- Next steps: wider metaphor coverage, real-device GPU QA, AAC-capable browser QA and export memory improvements.
+
+## Phase 3.1 export rules
+
+- `dist/offline-export.mjs` selects compatible video and audio encoders, uses fixed frame indices and sample-indexed audio, and muxes actual WebCodecs chunks. It is separate from the renderer; call the shared `drawFrame` for every frame. Never use wall-clock time to pick offline frames.
+- Check both codecs at the selected dimensions, sample rate and channels; never present video-only output as successful. Close inputs immediately after submission, respect backpressure, yield for cancellation, close encoders, discard partial files and reset preview. Report unsupported codec and real-time fallback honestly.
+- Vendored `mp4-muxer.mjs` 5.2.2 and `webm-muxer.mjs` 5.1.4 are MIT-licensed; do not add a runtime CDN.
+- Test with `npm test`. `test-browser-export.mjs` is optional real browser QA and `test-export.mjs` independently decodes actual exported files. Never use an ffmpeg-created replacement video as evidence that the Studio exporter works.
+- Linux Chromium normal, +100 ms and +400 ms WebM exports passed actual frame/timeline/audio verification; cancellation/retry and labeled real-time fallback were also verified. AAC MP4 and real-device compatibility remain unverified.
 
 ## File map
 
 - `dist/index.html`, `dist/style.css`: editor interface.
 - `dist/app.mjs`: editor, audio, timeline, project JSON and shared preview/export frame path.
+- `dist/offline-export.mjs`: deterministic export and muxer selection.
 - `dist/director.mjs`: parsing, direction, story flow, audio analysis and project schema.
 - `dist/renderer.mjs`: 3D/2.5D rendering, choreography, expressions, camera and transitions.
 - `dist/reference-models.mjs`: original character and train geometry.
