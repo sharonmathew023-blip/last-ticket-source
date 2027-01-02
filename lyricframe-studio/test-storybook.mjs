@@ -24,3 +24,13 @@ const customSame=compilePrompt('0-2 action: love; location: meadow; prop: heart\
 const m=buildCinemaPlan(customSame.scenes,6,[{start:0,end:6,text:'Original sample'}]).plan;
 assert.equal(m.shots[0].transition.move,'cut');assert.equal(m.shots[1].transition.move,'portal');assert.equal(m.shots[1].transition.target,'visual_door');
 console.log('PASS: 16 distinct named story sets, lyric-dependent scene selection, no forced lantern, train-deck grounding, clear storybook palettes, and motivated transitions.');
+const {audioArtSeed,wardrobeColors}=await import('./dist/storybook-sets.mjs');
+const {createProject,parseProject}=await import('./dist/director.mjs');
+const pcm=(f)=>({length:8192,sampleRate:44100,numberOfChannels:1,getChannelData:()=>Float32Array.from({length:8192},(_,i)=>Math.sin(i*f)*.4)});
+const seeds=[audioArtSeed(pcm(.15)),audioArtSeed(pcm(.75))];assert.notEqual(seeds[0],seeds[1]);assert.equal(seeds[0],audioArtSeed(pcm(.15)));
+const l=parseLyrics('0-2 Take my hand\n2-4 The stars shine above\n4-6 A beautiful smile\n6-8 Hope returns');
+function seeded(seed){const prompt=autoPrompt(buildStoryboard(l.cues,l.duration),l.duration,'valley',seed);return {prompt,...buildCinemaPlan(compilePrompt(prompt,l.cues,l.duration).scenes,l.duration,l.cues,'valley',seed)}}
+const x=seeded(seeds[0]),y=seeded(seeds[1]);assert.notDeepEqual(x.raw,y.raw);assert.deepEqual(x.raw,seeded(seeds[0]).raw);assert.notDeepEqual(x.groups.map(s=>[s.location,s.shot,s.prop,s.camera]),y.groups.map(s=>[s.location,s.shot,s.prop,s.camera]));
+for(const z of [x,y]){const cast=z.plan.objects.filter(d=>d.rig);assert.ok(cast.every(d=>d.wardrobe===cast[0].wardrobe));assert.ok(Object.keys(wardrobeColors(cast[0].wardrobe,'boy')).length>0);}
+const saved=parseProject(createProject({text:'0-2 A new day',artSeed:seeds[0]}));assert.equal(saved.artSeed,seeds[0]);
+console.log('PASS: identical lyric text with distinct audio fingerprints creates distinct reproducible art direction; wardrobe remains coherent within each song.');

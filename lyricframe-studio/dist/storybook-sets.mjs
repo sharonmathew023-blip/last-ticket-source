@@ -78,3 +78,26 @@ export function buildStorySet(location,seed,setting,action){
  if(scenic&&day&&location!=='sky')for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);
  return {out,scatter,deck,signature:groups[location]??groups.garden};
 }
+
+// Small irreversible-to-human numeric identity from evenly spread audio
+// samples. Nothing is sent out of the browser. Used only to choose the art.
+export function audioArtSeed(pcm){
+ if(!pcm?.length||typeof pcm.getChannelData!=='function')return 0;
+ const data=pcm.getChannelData(0);let hash=storySeed(pcm.length+':'+pcm.sampleRate+':'+pcm.numberOfChannels);
+ for(let n=0;n<96;n++){const start=Math.floor((data.length-1)*n/95);let energy=0;for(let k=0;k<24;k++)energy+=Math.abs(data[Math.min(data.length-1,start+k)]||0);hash=Math.imul(hash^Math.round(energy*8192),16777619);}
+ return hash>>>0;
+}
+export const WARDROBES=['railway','mint','amber','violet','coral','navy','forest'];
+export function wardrobeColors(variant,side){
+ if(variant==='railway')return {};
+ const colorMap={
+  mint:['159c95','7ee0ca','164e52','176b70','245b56','b4f0cc','b7e8d1','eaffda'],
+  amber:['b76b26','f3ba57','935135','e3aa44','6c4b36','ca6b48','ffbc66','fff0cb'],
+  violet:['7956b7','a994f5','47376a','62458d','49346c','c26e9f','ffd8f5','f2e4ff'],
+  coral:['c85371','f899a4','7d3655','ae5367','643a56','e6804e','ffda91','fff0cb'],
+  navy:['416aa6','7cc1eb','1a385d','31588c','253e65','85b1db','b6e6ff','f2f8ff'],
+  forest:['438654','9dda79','28543b','4d7857','394f3b','dbad55','d4ef95','fbf3d0']
+ };
+ const c=colorMap[variant]||colorMap.mint;
+ return side==='girl'?Object.fromEntries(['e42561','ff6d76','aa185a','461d53','bd1857','f73e59','ff9923','fff0c5'].map((k,i)=>[k,c[(i+3)%c.length]])):Object.fromEntries(['215ac5','3e9df6','193077','20365d','2981eb','fb531c','ff7626','fff0c5'].map((k,i)=>[k,c[i]]));
+}

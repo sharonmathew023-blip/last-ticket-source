@@ -3,7 +3,8 @@ import {scatterInstances} from './scene-plan-scatter.mjs';
 export function createPixelTexture(T,kind='pixel'){
  const tile=document.createElement('canvas');tile.width=tile.height=32;const ctx=tile.getContext('2d');
  let seed=1987;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- ctx.fillStyle='#f7f7f7';ctx.fillRect(0,0,32,32);
+ ctx.fillStyle=kind==='solid'?'#ffffff':'#f7f7f7';ctx.fillRect(0,0,32,32);
+ if(kind==='solid'){const map=new T.CanvasTexture(tile);map.magFilter=map.minFilter=T.NearestFilter;map.generateMipmaps=false;return map;}
  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const v=rand();if(v>.47){const q=v>.91?255:Math.round(213+v*32);ctx.fillStyle='rgb('+q+','+q+','+q+')';ctx.fillRect(x,y,1,1)}}
  if(kind!=='pixel'){
   for(let y=0;y<32;y++)for(let x=0;x<32;x++){

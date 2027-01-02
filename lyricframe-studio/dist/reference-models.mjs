@@ -12,7 +12,7 @@ export function referenceModels({root,group,box,rng}){
  function ring(p,y,z,R,u,fill,edge){
   for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){let r=Math.hypot(i,j);if(r<R+.35)box(p,i*u,y+j*u,z,u*1.002,u*1.002,r<R-.65?.13:.21,r<R-.65?fill:edge)}
  }
-function detailedCharacter(side,parent=root){
+function detailedCharacter(side,parent=root,wardrobe='railway'){
  const girl=side>0,skin=girl?'dd8658':'ce7349',light=girl?'ffba86':'f3a673',shadow=girl?'ce6144':'b4593d',
  hair=girl?'351e32':'251b2a',mid=girl?'542836':'43282a',high=girl?'713d42':'633633',
  suit=girl?'e42561':'215ac5',trim=girl?'ff6d76':'3e9df6',belt=girl?'aa185a':'193077',pants=girl?'461d53':'20365d',
@@ -95,7 +95,8 @@ function detailedCharacter(side,parent=root){
    box(head,x,.771+.086*sin(i*3.1+1),.539,.211,.29,.55,mid)
    if(i%3!==0)box(head,x,.79+.1*cos(i*2),.822,.161,.073,.046,high)
   }
-  // Blue railway cap with a brass wing badge and scarlet piping
+  // The railway cap belongs to rail stories; other outfits keep the styled hair.
+  if(wardrobe==='railway'){
   box(head,0,.746,-.036,1.72,.46,1.56,'204f99')
   box(head,0,.994,-.047,1.4,.164,1.32,'2379dd')
   box(head,0,.618,0,1.755,.107,1.597,'182b57')
@@ -108,6 +109,7 @@ function detailedCharacter(side,parent=root){
   }
   cube(head,0,.811,.812,.26,gold)
   box(head,0,.815,.96,.123,.123,.036,cream,.785)
+  }
  }else{
   box(head,0,-.061,-.475,1.699,1.499,.671,hair)
   for(const s of sides){

@@ -39,6 +39,7 @@ try{
  await page.locator('#lyricInput').fill('0-2 A coffee shop waits by the rain\n2-4 Farewell beside the ocean\n4-6 Festival lights brighten the street');
  await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='auto'&&window.lyricFrame.app.cues.length===3&&!window.lyricFrame.app.dirty);
  const other=await frame(1.1);assert.ok(!other.equals(frames[0]));await writeFile(resolve(output,'different-auto-song.png'),other);
+ const beforeTake=await page.evaluate(()=>JSON.stringify(window.lyricFrame.app.cinemaRaw));await page.locator('#newTake').click();await page.waitForFunction(()=>window.lyricFrame.app.take===1&&!window.lyricFrame.app.dirty);assert.notEqual(await page.evaluate(()=>JSON.stringify(window.lyricFrame.app.cinemaRaw)),beforeTake);
  await writeFile(resolve(output,'contact-sheet.png'),sheet.toBuffer('image/png'));
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
