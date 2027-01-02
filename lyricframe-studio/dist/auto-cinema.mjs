@@ -110,14 +110,51 @@ export function autoPrompt(scenes,duration,style='valley',audioSeed=0){
 }
 // Saturated storybook palettes, front fill, cleaner shadows and less haze.
 const palette={day:['#5bbced','#81c84e','#fff3bc','#a6ddff',2.65,.15],gold:['#81c8ef','#96c956','#ffe6a3','#ffd6a9',3.1,.20],sunset:['#ffae93','#a7bd65','#ffd08c','#c9c5ff',2.65,.28],blue:['#6d8eca','#7797a5','#c2ddff','#debbef',1.95,.23],rain:['#91adcd','#6b9494','#d5e6ff','#c7b6e2',1.9,.34],night:['#252d67','#526a83','#9bcaff','#fbb5cf',1.85,.34],dream:['#d1bff4','#a1cf83','#ffe1ba','#eab9f2',2.55,.22]};
-function camera(s,n,deck=0){
- const pair=s.cast==='couple',train=s.location==='train',wide=s.shot==='wide'||train,close=s.shot==='close-up'&&!train,
- z=train?13.1:wide?12.5:close?(pair?10.05:7.2):s.shot==='tracking'?11.1:(pair?11.0:9.4),
+function camera(s,n,deck=0,objects=[]){
+ const pair=s.cast==='couple',train=s.location==='train',
+ wide=['wide','extreme-wide'].includes(s.shot)||train,close=s.shot==='close-up'&&!train,
+ z=train?13.1:s.shot==='extreme-wide'?15.8:wide?12.5:close?(pair?10.05:7.2):s.shot==='full-shot'?11.7:s.shot==='tracking'?11.1:(pair?11.0:9.4),
  y=deck+(train?3.4:close?3.35:3.6),focus=[0,deck+(train?1.9:close?3.37:3.15),0];
- let a=[n%2?.7:-.7,y,z],b=[n%2?-.35:.35,y+.12,z-.35];
- switch(s.camera){case 'pull-out':b[2]=z+.85;break;case 'push-in':b[2]=z-(pair?.38:.65);break;case 'orbit':a[0]=-1.28;b[0]=1.28;break;case 'pan-left':a[0]=1.45;b[0]=-.95;break;case 'pan-right':a[0]=-1.45;b[0]=.95;break;case 'tilt-up':a[1]=deck+2.9;b[1]=deck+4.15;break;case 'tilt-down':a[1]=deck+4.3;b[1]=deck+3.25;break;case 'static':b=[...a];break}
- return [{time:s.start,position:a,target:focus,fov:wide?47:42},{time:s.end,position:b,target:focus,fov:wide?47:42}];
+ let a=[n%2?.7:-.7,y,z],b=[n%2?-.35:.35,y+.12,z-.35],ta=[...focus],tb=[...focus],
+ fa=wide?47:42,fb=fa;
+ if(s.shot==='low-angle'){a[1]=deck+1.25;b[1]=deck+1.65;ta[1]=tb[1]=deck+2.8}
+ if(s.shot==='high-angle'){a[1]=deck+6.0;b[1]=deck+5.6;ta[1]=tb[1]=deck+1.9}
+ if(s.shot==='overhead'){a=[0,deck+12.4,5.6];b=[.5,deck+12.0,5.2];ta[1]=tb[1]=deck+.8;fa=fb=50}
+ if(s.shot==='over-shoulder'){a[0]=2.2;b[0]=1.8;ta[0]=tb[0]=pair?-.35:0}
+ const moving=objects.filter(o=>['boy','girl'].includes(o.object)&&o.motion?.length>1);
+ switch(s.camera){
+ case 'pull-out':b[2]=z+.85;break;
+ case 'push-in':b[2]=z-(pair?.38:.65);break;
+ case 'orbit':a[0]=-1.28;b[0]=1.28;break;
+ case 'pan-left':a[0]=1.45;b[0]=-.95;break;
+ case 'pan-right':a[0]=-1.45;b[0]=.95;break;
+ case 'tilt-up':a[1]=deck+2.9;b[1]=deck+4.15;break;
+ case 'tilt-down':a[1]=deck+4.3;b[1]=deck+3.25;break;
+ case 'static':b=[...a];break;
+ case 'tracking':{
+  if(moving.length){for(const [axis,k] of [[0,0],[2,2]]){
+   const offset=moving.reduce((v,o)=>v+o.motion[0].position[k]-o.position[k],0)/moving.length;
+   const delta=moving.reduce((v,o)=>v+o.motion.at(-1).position[k]-o.position[k],0)/moving.length;
+   a[axis]+=offset;b[axis]=a[axis]+delta-offset;ta[axis]+=offset;tb[axis]+=delta;
+  }}else{a[0]=-1.1;b[0]=1.1;ta[0]=-.25;tb[0]=.25}
+  break;
+ }
+ case 'truck-left':a[0]=1.5;b[0]=-1.5;ta[0]=.6;tb[0]=-.6;break;
+ case 'truck-right':a[0]=-1.5;b[0]=1.5;ta[0]=-.6;tb[0]=.6;break;
+ case 'crane-up':a[1]=deck+2.8;b[1]=deck+7.2;b[2]=z+1.4;tb[1]=deck+1.7;break;
+ case 'crane-down':a[1]=deck+7.2;b[1]=deck+2.8;a[2]=z+1.4;ta[1]=deck+1.7;break;
+ case 'pedestal-up':a[1]=deck+2.8;b[1]=deck+4.5;tb[1]+= .45;break;
+ case 'pedestal-down':a[1]=deck+4.5;b[1]=deck+2.8;ta[1]+=.45;break;
+ case 'dolly-zoom':b[2]=z+1.8;fb=2*Math.atan(Math.tan(fa*Math.PI/360)*z/b[2])*180/Math.PI;break;
+ case 'whip-pan':a[0]=-2.4;b[0]=2.4;break;
+ case 'aerial':a=[-2.5,deck+9.2,z+2.4];b=[2.5,deck+7.2,z+1.2];ta[1]=tb[1]=deck+1.4;fa=fb=49;break;
+ case 'handheld':{
+  const count=5;return Array.from({length:count},(_,i)=>{const t=i/(count-1);return {time:s.start+(s.end-s.start)*t,position:[a[0]+Math.sin(i*2.1)*.09,a[1]+Math.sin(i*3.2)*.07,z-.15*t],target:focus,fov:fa}});
+ }
+ }
+ return [{time:s.start,position:a,target:ta,fov:fa},{time:s.end,position:b,target:tb,fov:fb}];
 }
+
 const tint=(hex,other,strength)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-strength)+parseInt(other.slice(i,i+2),16)*strength).toString(16).padStart(2,'0')).join('');
 const songColors=[['#9ce7f3','#c2ee7b'],['#70b4ff','#68d297'],['#ffc6bd','#e9da8b'],['#bfbcff','#93ddbf'],['#afe7fc','#cef05e'],['#f5d2ef','#89d4ad']];
 function themedPalette(s){const source=palette[s.setting]||palette.day,accent=songColors[s.songSeed%songColors.length],muted=['night','blue','rain'].includes(s.setting)? .09:.21;return [tint(source[0],accent[0],muted),tint(source[1],accent[1],muted),source[2],tint(source[3],accent[0],.12),source[4],source[5]];}
@@ -151,7 +188,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
  const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
   const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
