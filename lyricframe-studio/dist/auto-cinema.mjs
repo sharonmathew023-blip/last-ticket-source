@@ -1,6 +1,6 @@
 // Offline lyric-aware cinematic director. The same validated v2 renderer runs
 // the generated scene plan in preview and export. No network/LLM is required.
-import {SCENES} from './director.mjs';
+import {SCENES} from './director.mjs?v=flex1';
 import {locationFor} from './staging.mjs';
 import {parsePlan} from './scene-plan.mjs?v=flex1';
 import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=flex1';

@@ -1,4 +1,4 @@
-import {SCENES,clamp,mix,smooth} from './director.mjs';
+import {SCENES,clamp,mix,smooth} from './director.mjs?v=flex1';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {stagingAt} from './staging.mjs';
 import {moodAt} from './mood.mjs';

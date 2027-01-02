@@ -42,3 +42,6 @@ assert.notDeepEqual(xCast.map(o=>castAppearance(o.characterSeed,o.rig)),yCast.ma
 assert.deepEqual(xCast,seeded(seeds[0]).plan.objects.filter(o=>o.rig),'same song keeps stable cast geometry');
 const designs=Array.from({length:32},(_,n)=>castAppearance(n,'girl'));assert.equal(new Set(designs.map(o=>o.hair)).size,4);assert.equal(new Set(designs.map(o=>o.outfit)).size,3);assert.ok(new Set(designs.map(o=>JSON.stringify(o.colors))).size>4);
 console.log('PASS: stable song-specific characters with varied hairstyles, costume silhouette, complexion, accessories.');
+
+const reunion=planFor('0-2 A warm reunion in a sunflower field\n2-4 Our hearts dance by the river');
+assert.equal(reunion.groups[0].cast,'couple','a reunion should show both characters');

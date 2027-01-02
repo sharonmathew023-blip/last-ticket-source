@@ -62,7 +62,7 @@ for(const [k,v] of Object.entries(SCENES)){const d=DIRECTION[k];if(d){v.face=d.f
 const EXTRA_WORDS={
  dark:['abyss','void','blackout','empty room','lost in the dark','hopeless','fading'],
  light:['firefly','fireflies','flame','spark','sun','sunlight','diya','deepam','jyothi','veyil','roshni','उजाला','ദീപം','விளக்கு'],
- love:['dear','my dear','sweet','care','caring','soul','destiny','promise','my everything','my world','my life','lifeline','adore','affection','beloved','forever yours','heartbeat','prem','en uyire','en jeevan','ulagam','എൻറെ ലോകം','என் உயிர்','மனம்','मोहब्बत','इश्क़','दिल'],
+ love:['reunion','reunite','reunited','lovers','meet again','meet each other','hold each other','our hearts','dear','my dear','sweet','care','caring','soul','destiny','promise','my everything','my world','my life','lifeline','adore','affection','beloved','forever yours','heartbeat','prem','en uyire','en jeevan','ulagam','എൻറെ ലോകം','என் உயிர்','மனம்','मोहब्बत','इश्क़','दिल'],
  joy:['excited','cheerful','laughter','rejoice','elated','glad','joyful','merry','blessed','grateful','awesome','wonderful','fantastic','clap','cheer','paattu','gaana','ulagam ellam','smiles','smiling','smiled','laughs','laughed','laughing','laugh together','laughs together','laughing together','dance together','dancing together','ആനന്ദം','ஆனந்தம்','गाना','खुश'],
  sorrow:['weeping','sobbing','heartache','heavy heart','hollow','miserable','gloomy','numb','devastated','wept','tearful','cries','cried','crying','weeps','udaas','dukhi','tanhaai','വിഷാദം','வருத்தம்','दुखी','उदास'],
  journey:['path','pathway','travelling','traveling','wander','wandering','miles','move on','road trip','unknown road','far from home','prayanam','yathra','safar','raasta','വഴി','வழி','ராஸ்தா'],

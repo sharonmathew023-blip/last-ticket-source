@@ -1,6 +1,6 @@
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
-import {SCENES,shotFor,clamp} from './director.mjs';
+import {SCENES,shotFor,clamp} from './director.mjs?v=flex1';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
@@ -218,6 +218,7 @@ function structuredLighting(raw,direct,notes,label){
  return true;
 }
 export function readPromptJSON(text){
+ if(String(text).length>1500000)return null;
  const input=String(text).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
  if(!/^[{[]/.test(input))return null;
  try{return JSON.parse(input)}catch{return null}

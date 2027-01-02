@@ -1,6 +1,6 @@
 // Musical dynamics inform motion and light, while the lyric decides what happens.
 // Audio RMS is relative to this track; it is not a claim of music/emotion recognition.
-import {clamp,mix} from './director.mjs';
+import {clamp,mix} from './director.mjs?v=flex1';
 const profiles={
  dark:[.19,.30,'#5368ab','#11182e'],light:[.85,.53,'#ffe0a1','#5b3e42'],
  love:[.83,.43,'#ffb5b7','#6b365a'],joy:[.88,.91,'#ffe0a0','#3c5c49'],

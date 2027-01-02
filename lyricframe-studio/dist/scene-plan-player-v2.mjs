@@ -83,6 +83,9 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   t=Math.min(v.spec.end,Math.max(v.spec.time,t));
   for(const it of v.instances.values()){
    const o=it.spec,pose=o.motion?sampleTransform(o.motion,t):o;
+   // Auto-added doorway is an edit device, not a permanent pillar in the
+   // composition. Reveal it only as the approach starts.
+   if(o.id==='visual_door'&&['portal','fly_through'].includes(v.spec.transition.move))it.group.visible=t>=v.spec.end-v.spec.transition.seconds/2-.001;
    it.group.position.set(...pose.position);it.group.rotation.set(...pose.rotation);it.group.scale.set(...pose.scale);
    it.group.updateMatrixWorld(true);
   }
