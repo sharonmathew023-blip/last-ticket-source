@@ -1,0 +1,20 @@
+{
+  "checkpoint": "cinematic portal upgrade",
+  "source": "user-supplied song-film-studio-source.zip",
+  "node": {"scriptsPassed": 10, "status": "pass"},
+  "browser": {
+    "environment": "cloud Chromium, mobile-sized viewport",
+    "viewport": [393, 852],
+    "canvas": [540, 960],
+    "portal": {"from": 2.999999, "to": 3, "meanAbsoluteChannelDifference": 1.1171394105372978, "region": [0,250,540,710], "range": [0,255], "exact": false},
+    "repeatedSeekIdentical": true,
+    "cachedScenes": 2,
+    "fitsViewport": true,
+    "legacyV1CoverBeforeAfter": [143,211,255,255],
+    "v2CoverBeforeAfter": [255,220,130,255],
+    "pageErrors": [],
+    "initialConsoleResourceError": "404; no failed sample requests in subsequent regression",
+    "physicalDeviceTested": false,
+    "scenePlanAudioExportTested": false
+  }
+}

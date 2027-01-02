@@ -60,7 +60,19 @@ try{
  assert(procedural.varied&&procedural.repeat);
  assert.deepEqual(procedural.before,procedural.at);assert.deepEqual(procedural.before2,procedural.at2);
  assert.deepEqual(procedural.at,[255,220,130,255]);assert(procedural.cached<=2);
+ await page.locator('#portalSample').click();
+ await page.waitForFunction(()=>document.querySelector('#msg').textContent.startsWith('Playing 2 shots'));
+ const cinema=await page.evaluate(()=>{
+  const c=document.querySelector('canvas'),x=c.getContext('2d');
+  const snap=t=>{window.draw(t);return c.toDataURL()};
+  const first=snap(1.1);snap(4.2);const repeat=first===snap(1.1);
+  window.draw(2.999999);const a=x.getImageData(0,250,540,710).data;
+  window.draw(3);const b=x.getImageData(0,250,540,710).data;
+  let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);
+  return {repeat,meanDifference:sum/a.length,cache:window.draw.stats().cachedScenes};
+ });
+ assert(cinema.repeat&&cinema.cache<=2);assert(cinema.meanDifference<5,'visible portal seam: '+cinema.meanDifference);
  assert.deepEqual(errors,[]);
  await page.close();
- console.log('PASS: mobile-sized browser sample, exact cut coverage, deterministic seeking, invalid import, independent AI fixture, resource disposal, prompt-copy separation, v2 material geometry, recurring objects, targeted cut coverage and bounded scene cache.');
+ console.log('PASS: mobile-sized browser sample, exact cut coverage, deterministic seeking, invalid import, independent AI fixture, resource disposal, prompt-copy separation, v2 material geometry, recurring objects, targeted cut coverage and bounded scene cache, live portal cut and seek stability.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

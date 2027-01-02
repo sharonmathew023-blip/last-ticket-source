@@ -19,3 +19,11 @@ Verification: all eight npm test scripts passed. Cloud Chromium at 393×852 rend
 - Added lazy two-scene cache and instanced opaque geometry with shared materials/texture; transparent glass has independent sorting. Targeted fill_screen moves the actual chosen object using world-space corner bounds; the same instance can retreat from the next scene's cover.
 - Fixed trimmed Three.js compatibility (Group/Matrix4 instead of unavailable Object3D/Box3 constructors) after the first browser attempt caught it.
 - npm test passes nine scripts. Mobile-sized cloud Chromium rendered all three distinct scenes, identical full pixels after returning to a time, matching cover RGB [255,220,130] at both cut boundaries, exactly two cached scenes, v2 brief and no observed page errors. 540×960 canvas. No physical device, audio export, or extra transition claimed.
+
+
+## Scene-plan importer — cinematic checkpoint 3
+
+- Adapted the supplied song-film engine's aperture-space camera mapping, monotone camera interpolation and warm/cool cinematic lighting concepts to strict optional v2 JSON fields. No copied song-specific scenes or replacement renderer.
+- Added live `portal` transition through an actual authored box-frame opening, rendering the destination in a reusable render target. The matching camera pose is used on both sides of the cut; captions are drawn only after the picture.
+- Added key/rim/ambient lights, fog, deterministic clay/weave/wood texture options, and an original portal sample. No extra CDN or vendor dependency.
+- All 10 npm test scripts passed. Mobile-sized Chromium: portal at 540×960, 393×852 viewport, deterministic full-canvas seek, two-scene cache, mean absolute channel difference 1.117/255 across the portal boundary in the picture region below captions (small edge differences; not pixel-perfect), old v1/v2 exact cover checks still pass. Initial console logged a missing resource (404); subsequent sample requests and page errors were clear. No real device or scene-plan audio/export test.

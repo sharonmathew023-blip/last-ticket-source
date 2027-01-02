@@ -111,3 +111,9 @@ See README for run commands and full notes.
 
 - Version 2 normalizes reusable object definitions and stable instance placements in dist/scene-plan-v2.mjs; shared limits live in dist/scene-plan-schema.mjs. dist/scene-plan-objects.mjs uses only original bundled Three.js exports. dist/scene-plan-player-v2.mjs caches at most two scene groups and uses shared geometry/materials. Keep version 1 parser and sample compatible.
 - Transition targets are actual instance IDs in their departing shot; use stable definitions and deterministic absolute-time transforms. Do not treat new object names as existing templates.
+
+## Cinematic scene-plan extension
+
+- `dist/scene-plan-camera.mjs`: timestamp-only monotone camera tracks, aperture-space pose mapping, pose interpolation. The v2 player renders the destination through the outgoing object's local XY opening; the incoming camera must start at the same mapped pose. Keep captions separate from render target and clear/dispose it responsibly.
+- Optional v2 camera and lighting fields plus local procedural textures are strictly validated; older plans retain the original defaults. Do not copy the supplied film's song-specific scenes, replace the voxel models/fonts, add external dependencies or claim the source film's full HDR/character engine is integrated. Keep the stable Studio/audio/export untouched.
+- Run `test-scene-plan-cinema.mjs` plus the full suite and real browser portal sample tests. Validate the picture join and deterministic seeks, not just the math. Portal geometry can be obstructed by a poorly authored scene; inspect the preview.

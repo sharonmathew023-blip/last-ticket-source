@@ -21,7 +21,7 @@ bad(p=>p.shots[0].objects[0].scale=[1,1,-1],/scale/);
 bad(p=>p.shots[0].objects[1].id=p.shots[0].objects[0].id,/duplicate instance/);
 bad(p=>p.shots[1].objects.find(o=>o.id==='lantern').object=raw.objects.at(-1).id,/same object definition/);
 bad(p=>p.shots[0].transition.target='not_here',/transition target/);
-bad(p=>p.shots[0].transition.move='portal',/unknown move/);
+bad(p=>p.shots[0].transition.move='portal',/portal geometry/);
 bad(p=>p.shots[0].objects=Array(41).fill(p.shots[0].objects[0]),/40 object instances/);
 bad(p=>{let def=p.objects[0];def.boxes=Array(400).fill(def.boxes[0]);p.shots[0].objects=[0,1,2].map(i=>({id:'copy'+i,object:def.id}));p.shots[0].transition.target='copy0'},/expanded box budget/);
 const short=valid();short.shots[0].end=2.95;short.shots[1].time=2.95;short.shots[1].end=3;short.shots[2].time=3;

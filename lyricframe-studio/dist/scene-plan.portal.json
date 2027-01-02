@@ -1,0 +1,851 @@
+{
+  "version": 2,
+  "lyrics": "0.2-2.6 A doorway holds tomorrow\n3.2-5.8 Sunrise paints the garden",
+  "objects": [
+    {
+      "id": "doorframe",
+      "boxes": [
+        {
+          "size": [
+            0.5,
+            4.8,
+            0.6
+          ],
+          "position": [
+            -1.85,
+            0,
+            0
+          ],
+          "color": "#67483a",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.5,
+            4.8,
+            0.6
+          ],
+          "position": [
+            1.85,
+            0,
+            0
+          ],
+          "color": "#67483a",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4.2,
+            0.55,
+            0.7
+          ],
+          "position": [
+            0,
+            2.15,
+            0
+          ],
+          "color": "#a57954",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4.2,
+            0.35,
+            0.8
+          ],
+          "position": [
+            0,
+            -2.25,
+            0
+          ],
+          "color": "#9b795b",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4.6,
+            0.25,
+            0.9
+          ],
+          "position": [
+            0,
+            2.6,
+            0
+          ],
+          "color": "#ffbd6b",
+          "texture": "pixel",
+          "material": "emissive"
+        }
+      ]
+    },
+    {
+      "id": "lantern",
+      "boxes": [
+        {
+          "size": [
+            0.85,
+            1,
+            0.85
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe1a0",
+          "texture": "clay",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            1.05,
+            0.17,
+            1.05
+          ],
+          "position": [
+            0,
+            0.6,
+            0
+          ],
+          "color": "#5e4939",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            1.05,
+            0.17,
+            1.05
+          ],
+          "position": [
+            0,
+            -0.6,
+            0
+          ],
+          "color": "#5e4939",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.1,
+            1.1,
+            0.1
+          ],
+          "position": [
+            -0.4,
+            0,
+            -0.4
+          ],
+          "color": "#846247",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.1,
+            1.1,
+            0.1
+          ],
+          "position": [
+            -0.4,
+            0,
+            0.4
+          ],
+          "color": "#846247",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.1,
+            1.1,
+            0.1
+          ],
+          "position": [
+            0.4,
+            0,
+            -0.4
+          ],
+          "color": "#846247",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.1,
+            1.1,
+            0.1
+          ],
+          "position": [
+            0.4,
+            0,
+            0.4
+          ],
+          "color": "#846247",
+          "texture": "wood",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "cedar",
+      "boxes": [
+        {
+          "size": [
+            0.45,
+            3,
+            0.45
+          ],
+          "position": [
+            0,
+            1.5,
+            0
+          ],
+          "color": "#715143",
+          "texture": "wood",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.8,
+            1.3,
+            2.8
+          ],
+          "position": [
+            0,
+            2.65,
+            0
+          ],
+          "color": "#547e69",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.1,
+            1.25,
+            2.1
+          ],
+          "position": [
+            0,
+            3.75,
+            0
+          ],
+          "color": "#6b9c79",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            1.25,
+            1.2,
+            1.25
+          ],
+          "position": [
+            0,
+            4.8,
+            0
+          ],
+          "color": "#8bb085",
+          "texture": "pixel",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "wildflower",
+      "boxes": [
+        {
+          "size": [
+            0.12,
+            1,
+            0.12
+          ],
+          "position": [
+            0,
+            0.5,
+            0
+          ],
+          "color": "#4c8e57",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.36,
+            0.1,
+            0.36
+          ],
+          "position": [
+            -0.12,
+            0.45,
+            0
+          ],
+          "color": "#6a9d58",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.55,
+            0.15,
+            0.55
+          ],
+          "position": [
+            0,
+            1,
+            0
+          ],
+          "color": "#e9aabe",
+          "texture": "clay",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.22,
+            0.22,
+            0.22
+          ],
+          "position": [
+            0,
+            1.12,
+            0
+          ],
+          "color": "#ffcf6e",
+          "texture": "clay",
+          "material": "emissive"
+        }
+      ]
+    },
+    {
+      "id": "hill",
+      "boxes": [
+        {
+          "size": [
+            5,
+            1,
+            4
+          ],
+          "position": [
+            0,
+            0.5,
+            0
+          ],
+          "color": "#416659",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4,
+            1,
+            3
+          ],
+          "position": [
+            0,
+            1.5,
+            0
+          ],
+          "color": "#517764",
+          "texture": "pixel",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.7,
+            1,
+            2
+          ],
+          "position": [
+            0,
+            2.5,
+            0
+          ],
+          "color": "#6a9475",
+          "texture": "pixel",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "woven_mat",
+      "boxes": [
+        {
+          "size": [
+            3.2,
+            0.08,
+            4
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a76b6f",
+          "texture": "weave",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.8,
+            0.09,
+            0.3
+          ],
+          "position": [
+            0,
+            0.02,
+            1.6
+          ],
+          "color": "#e0bc87",
+          "texture": "weave",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.8,
+            0.09,
+            0.3
+          ],
+          "position": [
+            0,
+            0.02,
+            -1.6
+          ],
+          "color": "#e0bc87",
+          "texture": "weave",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "boxes": [
+        {
+          "size": [
+            3.7,
+            3.7,
+            0.25
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffcf78",
+          "texture": "clay",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            2.5,
+            4.8,
+            0.3
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffcf78",
+          "texture": "clay",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            4.8,
+            2.5,
+            0.3
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffcf78",
+          "texture": "clay",
+          "material": "emissive"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "time": 0,
+      "end": 3,
+      "background": "#242640",
+      "ground": "#494050",
+      "objects": [
+        {
+          "id": "gate",
+          "object": "doorframe",
+          "position": [
+            0,
+            2.45,
+            0
+          ]
+        },
+        {
+          "id": "lamp",
+          "object": "lantern",
+          "position": [
+            -2.6,
+            2.7,
+            1.0
+          ]
+        },
+        {
+          "id": "rug",
+          "object": "woven_mat",
+          "position": [
+            0,
+            0.05,
+            3
+          ]
+        },
+        {
+          "id": "cedar_left",
+          "object": "cedar",
+          "position": [
+            -4,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "cedar_right",
+          "object": "cedar",
+          "position": [
+            4,
+            0,
+            -2
+          ]
+        }
+      ],
+      "camera": [
+        {
+          "time": 0,
+          "position": [
+            1.1,
+            2.8,
+            12
+          ],
+          "target": [
+            0,
+            2.5,
+            0
+          ],
+          "fov": 40
+        },
+        {
+          "time": 2,
+          "position": [
+            0.3,
+            2.6,
+            9
+          ],
+          "target": [
+            0,
+            2.45,
+            0
+          ],
+          "fov": 42
+        },
+        {
+          "time": 3,
+          "position": [
+            0,
+            2.45,
+            7
+          ],
+          "target": [
+            0,
+            2.45,
+            0
+          ],
+          "fov": 45
+        }
+      ],
+      "lighting": {
+        "key": {
+          "color": "#ffc184",
+          "intensity": 2,
+          "position": [
+            4,
+            8,
+            9
+          ]
+        },
+        "rim": {
+          "color": "#a4b9ff",
+          "intensity": 1.7,
+          "position": [
+            -4,
+            6,
+            -6
+          ]
+        },
+        "ambient": {
+          "color": "#b6a8d9",
+          "intensity": 1.2
+        },
+        "fog": {
+          "color": "#393451",
+          "near": 14,
+          "far": 36
+        }
+      },
+      "transition": {
+        "move": "portal",
+        "seconds": 1.8,
+        "target": "gate",
+        "portal": {
+          "size": [
+            3.2,
+            3.8
+          ],
+          "offset": [
+            0,
+            0,
+            0.38
+          ],
+          "entry": [
+            0,
+            2.45,
+            9
+          ],
+          "scale": 1.1,
+          "yaw": 0
+        }
+      }
+    },
+    {
+      "time": 3,
+      "end": 6,
+      "background": "#f1ba8d",
+      "ground": "#8ba283",
+      "objects": [
+        {
+          "id": "lamp",
+          "object": "lantern",
+          "position": [
+            0,
+            2.8,
+            0
+          ]
+        },
+        {
+          "id": "garden_left",
+          "object": "cedar",
+          "position": [
+            -3.3,
+            0,
+            -3
+          ]
+        },
+        {
+          "id": "garden_right",
+          "object": "cedar",
+          "position": [
+            3.1,
+            0,
+            -4
+          ]
+        },
+        {
+          "id": "sunrise",
+          "object": "sun",
+          "position": [
+            0,
+            7,
+            -14
+          ]
+        },
+        {
+          "id": "hill_left",
+          "object": "hill",
+          "position": [
+            -5,
+            0,
+            -10
+          ]
+        },
+        {
+          "id": "hill_right",
+          "object": "hill",
+          "position": [
+            5,
+            0,
+            -10
+          ]
+        },
+        {
+          "id": "flower0",
+          "object": "wildflower",
+          "position": [
+            -1.7,
+            0,
+            2
+          ],
+          "scale": [
+            1.1,
+            1.1,
+            1.1
+          ]
+        },
+        {
+          "id": "flower1",
+          "object": "wildflower",
+          "position": [
+            1.3,
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        {
+          "id": "flower2",
+          "object": "wildflower",
+          "position": [
+            -2.4,
+            0,
+            0
+          ],
+          "scale": [
+            1.3,
+            1.3,
+            1.3
+          ]
+        },
+        {
+          "id": "flower3",
+          "object": "wildflower",
+          "position": [
+            2.1,
+            0,
+            -1
+          ],
+          "scale": [
+            1.1,
+            1.1,
+            1.1
+          ]
+        },
+        {
+          "id": "flower4",
+          "object": "wildflower",
+          "position": [
+            -0.9,
+            0,
+            -1
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        },
+        {
+          "id": "flower5",
+          "object": "wildflower",
+          "position": [
+            2.8,
+            0,
+            2
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "camera": [
+        {
+          "time": 3,
+          "position": [
+            0,
+            2.45,
+            10
+          ],
+          "target": [
+            0,
+            2.45,
+            0
+          ],
+          "fov": 45
+        },
+        {
+          "time": 4.6,
+          "position": [
+            -1.2,
+            3.2,
+            11
+          ],
+          "target": [
+            0,
+            3.1,
+            0
+          ],
+          "fov": 48
+        },
+        {
+          "time": 6,
+          "position": [
+            0.7,
+            3.3,
+            10
+          ],
+          "target": [
+            0,
+            3.1,
+            0
+          ],
+          "fov": 43
+        }
+      ],
+      "lighting": {
+        "key": {
+          "color": "#ffe4a8",
+          "intensity": 2,
+          "position": [
+            4,
+            8,
+            9
+          ]
+        },
+        "rim": {
+          "color": "#a0d6d2",
+          "intensity": 1.7,
+          "position": [
+            -4,
+            6,
+            -6
+          ]
+        },
+        "ambient": {
+          "color": "#e1e1bf",
+          "intensity": 1.2
+        },
+        "fog": {
+          "color": "#f1ba8d",
+          "near": 14,
+          "far": 36
+        }
+      },
+      "transition": {
+        "move": "fill_screen",
+        "seconds": 0.6,
+        "target": "lamp"
+      }
+    }
+  ]
+}

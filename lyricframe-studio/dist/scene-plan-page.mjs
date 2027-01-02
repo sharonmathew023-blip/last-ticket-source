@@ -13,6 +13,7 @@ async function loadSample(path){
 }
 $('#sample').onclick=()=>loadSample('./scene-plan.sample.json');
 $('#proceduralSample').onclick=()=>loadSample('./scene-plan.procedural.json');
+$('#portalSample').onclick=()=>loadSample('./scene-plan.portal.json');
 $('#copy').onclick=async()=>{
  try{
   parseLyrics($('#lyrics').value);
