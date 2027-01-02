@@ -119,7 +119,7 @@ function drawFrame(time,width=450,instant=false){
    const h=Math.round(width*16/9);
    if(!cinemaDraw||cinemaWidth!==width){disposeCinema();canvas.width=width;canvas.height=h;cinemaDraw=createPlayer(canvas,app.cinemaPlan,app.cues,{look:app.look});cinemaWidth=width;}
    cinemaDraw(time);const mode=cinemaDraw.stats?.().film||'Cinematic';$('rendererBadge').textContent=mode.includes('HDR')?'HDR · Film':'Cinematic 3D';$('rendererBadge').title=mode;return;
-  }catch(e){disposeCinema();cinemaFailure=true;if(app.exporting)throw Error('Cinematic rendering unavailable: '+e.message);if(app.directorMode==='json'){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);promptError('Cinematic geometry needs WebGL. Try a GPU-capable browser.');pause();updateButtons();return;}$('rendererBadge').textContent='Classic fallback';$('rendererBadge').title='Cinematic rendering unavailable; using existing local renderer';}
+  }catch(e){disposeCinema();cinemaFailure=true;if(window.TEST)throw e;if(app.exporting)throw Error('Cinematic rendering unavailable: '+e.message);if(app.directorMode==='json'){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);promptError('Cinematic geometry needs WebGL. Try a GPU-capable browser.');pause();updateButtons();return;}$('rendererBadge').textContent='Classic fallback';$('rendererBadge').title='Cinematic rendering unavailable; using existing local renderer';}
  }
  if(app.directorMode==='json'){if(cinemaFailure){$('rendererBadge').textContent='WebGL required';$('rendererBadge').title='JSON geometry needs WebGL';return;}}
 

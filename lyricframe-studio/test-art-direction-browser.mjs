@@ -34,6 +34,7 @@ try{
   c.drawImage(im,x+6,y+6,308,548);c.fillStyle='#fff5d8';c.font='bold 17px sans-serif';c.fillText(labels[i],x+12,y+580);
  }
  assert.ok(!frames[0].equals(frames[1])&&!frames[1].equals(frames[2])&&!frames[2].equals(frames[3]));
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'transition must not silently fall back to Classic');
  assert.ok(frames[0].equals(await frame(moments[0])),'seek must reproduce identical actual pixels');
  await page.locator('#autoDirector').click();
  await page.locator('#lyricInput').fill('0-2 A coffee shop waits by the rain\n2-4 Farewell beside the ocean\n4-6 Festival lights brighten the street');
@@ -64,6 +65,7 @@ try{
    if(j===2)assert.ok(f.equals(await editFrame(t)),'transition seeking is deterministic');
   }
  }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'all four edited transition families must remain on actual HDR');
  await writeFile(resolve(output,'transition-motion-sheet.png'),editSheet.toBuffer('image/png'));
 
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');

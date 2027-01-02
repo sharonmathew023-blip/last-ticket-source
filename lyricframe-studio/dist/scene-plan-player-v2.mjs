@@ -38,7 +38,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
  function projected(instance,camera){
   camera.updateMatrixWorld(true);
   const pos=instance.group.getWorldPosition(new T.Vector3()),screen=pos.clone().project(camera),local=camera.worldToLocal(pos.clone());
-  const relative=camera.quaternion.clone().invert().multiply(instance.group.getWorldQuaternion(new T.Quaternion()));
+  const relative=camera.quaternion.clone().invert().multiply(instance.group.getWorldQuaternion(instance.group.quaternion.clone()));
   return {x:Math.max(-.92,Math.min(.92,screen.x)),y:Math.max(-.90,Math.min(.90,screen.y)),depth:Math.max(.8,-local.z),relative,scale:instance.group.scale.clone(),fov:camera.fov};
  }
  function whipComposite(p,source,dest,t,k){
@@ -181,7 +181,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   const hh=depth*Math.tan(morphCam.fov*Math.PI/360),hw=hh*W/H;
   const sx=lerp(from.x,to.x)*(1-lift*.75),sy=lerp(from.y,to.y)*(1-lift*.7);
   morph.group.position.set(sx*hw,sy*hh,-depth);
-  morph.group.quaternion.copy(from.relative).slerp(to.relative,p).slerp(new T.Quaternion(),lift*.8);
+  morph.group.quaternion.copy(from.relative).slerp(to.relative,p).slerp(from.relative.clone().set(0,0,0,1),lift*.8);
   morph.group.scale.copy(from.scale).lerp(to.scale,p);
   const extent=Math.max(.1,a.radius??1,b.radius??1);
   const maxScale=hw*.72/extent,baseScale=morph.group.scale.x;
