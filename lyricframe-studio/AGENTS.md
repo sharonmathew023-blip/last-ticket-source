@@ -100,3 +100,39 @@ See README for run commands and full notes.
 - A valid explicit prompt location, cast, shot type, lighting, camera and mood takes precedence over heuristic lyric attributes. Auto director remains available and backward-compatible. Keep the current rendering engine, original character/sets and deterministic audio export.
 - Persist mode and prompt in local storage/project JSON. Generate only after input validation; never silently run an old plan as the new prompt. Copy AI brief only on explicit user action, and never send user lyrics/audio to a third-party service automatically.
 - Run `npm test`, exercise UI mode switching, prompt persistence and project import, mobile layout, exact caption boundaries and actual offline export. Disclose untested physical devices or arbitrary generative visual instructions.
+
+## Experimental scene-plan importer
+
+- Continue on `scene-plan-importer`; do not merge to main without the user's explicit approval.
+- `dist/scene-plan.mjs` validates data only, renders box geometry and evaluates picture transitions from absolute time; `dist/scene-plan-page.mjs` is the separate prototype UI. Maintain strict versioned schema, limits and backwards compatibility. Never execute AI input or load URLs from it.
+- Treat the original Studio as the stable path until imported-plan preview, audio clock and export can share its frame pipeline. Preserve existing rigs, fonts, source assets and supported workflows.
+- Follow SCENE_SCHEMA.md, ROADMAP.md and CHANGELOG.md. Run all prior tests, importer regressions and actual browser tests (when available). Never call a silent prototype a completed audio-synced exporter.
+- Use original AI-authored test fixtures, not copyrighted or user-uploaded assets. Update docs and commit incrementally at each verified phase.
+
+- Version 2 normalizes reusable object definitions and stable instance placements in dist/scene-plan-v2.mjs; shared limits live in dist/scene-plan-schema.mjs. dist/scene-plan-objects.mjs uses only original bundled Three.js exports. dist/scene-plan-player-v2.mjs caches at most two scene groups and uses shared geometry/materials. Keep version 1 parser and sample compatible.
+- Transition targets are actual instance IDs in their departing shot; use stable definitions and deterministic absolute-time transforms. Do not treat new object names as existing templates.
+
+## Cinematic scene-plan extension
+
+- `dist/scene-plan-camera.mjs`: timestamp-only monotone camera tracks, aperture-space pose mapping, pose interpolation. The v2 player renders the destination through the outgoing object's local XY opening; the incoming camera must start at the same mapped pose. Keep captions separate from render target and clear/dispose it responsibly.
+- Optional v2 camera and lighting fields plus local procedural textures are strictly validated; older plans retain the original defaults. Do not copy the supplied film's song-specific scenes, replace the voxel models/fonts, add external dependencies or claim the source film's full HDR/character engine is integrated. Keep the stable Studio/audio/export untouched.
+- Run `test-scene-plan-cinema.mjs` plus the full suite and real browser portal sample tests. Validate the picture join and deterministic seeks, not just the math. Portal geometry can be obstructed by a poorly authored scene; inspect the preview.
+
+## Cinematic scene-plan editor
+
+- Keep the stable Studio intact. Scene-plan v2 now shares the actual deterministic offline encoder and a single timestamp-driven renderer between preview/export. The uploaded audio clock drives preview; silent samples use a silent clock. Never include user audio/reference uploads in Git or site deployment.
+- `scene-plan-actors.mjs` uses the original reference character geometry and timestamp-derived acting. `motion` tracks move actual roots; action/joint keys animate limbs independently. Preserve the original appearance and strict geometry/track limits.
+- `scene-plan-page.mjs` owns the audio decode, import validation, transport, aspect ratios, scene editing, project JSON and cancellation. Don't publish stale or partial exports. `scene-plan-player-v2.mjs` implements transition picture rendering from fresh current-time scenes, never prior lyric frames.
+- `npm test` includes `test-scene-plan-film.mjs`. Use real browser tests and actual encoded output for export evidence. Distinguish browser verification from device and MP4 compatibility; preserve the separate branch and do not merge main without explicit approval.
+
+## Film quality renderer
+- `scene-plan-cinema.mjs`: linear half-float color and depth, quarter-resolution world-space volume rays tested against the key shadow map, bright-pass bloom, depth AO/DOF, filmic output, 3D atmosphere and sky. Keep deterministic, locally bundled, and explicit about HDR fallback. Avoid changing the original rig/texture/font assets.
+- `scene-plan-physics.mjs`: pure absolute-time arc-length gait, two-bone contact solving and analytic jump/inertial response. `scene-plan-actors.mjs` attaches the original model geometry to these constraints; contacts are bounded by reach, not full-body dynamics. Keep exact seeks and export match.
+- `scene-plan-scatter.mjs` and `scene-plan-objects.mjs`: seeded reusable geometry with bounded instancing and keep-clear regions. No user shaders, scripts, URLs or unbounded AI object placement. Preserve old plans. Test all new fields and the actual browser output, not an unrelated FFmpeg reference clip.
+
+## Unified integration rules
+
+- Keep `dist/` the single canonical source directory; no duplicate root JavaScript uploads. Preserve both Classic and Scene Plan page routes, standalone book demo, original film, and bundled font licenses.
+- Load local Indic fonts before drawing; caption fitting includes per-word extrusion bounds, both placements and all four supported aspect ratios. Preserve the exact cue/gap semantics.
+- Recurring object match-cut joins must use a consistent prop-local camera anchor, not approximate screen position; nonuniform scale and mismatched definitions are not guaranteed exact.
+- The integrated browser tests exercise mobile control defaults, both editors and the book demo. Do not conflate CPU or canvas tests with full GPU or phone performance.

@@ -1,9 +1,11 @@
+import {preparePixelFonts} from './pixel-font.mjs';
 import {locationFor,LOCATIONS} from './staging.mjs';
 import {transitionAt,buildEditPlan,EDIT_LABELS} from './transitions.mjs';
 import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
 import {compilePrompt,promptBrief} from './prompt-director.mjs';
 import {createRenderer} from './renderer.mjs';
 import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
+await preparePixelFonts();
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
 const app={directorMode:'auto',generatedDirection:null,promptBlocks:[],style:'railway',duration:26,cues:[],scenes:[],audioFile:null,url:null,pcm:null,analysis:null,time:0,playing:false,dirty:false,active:-1,raf:0,lastFrame:0,clock:0,exporting:false,abort:false,downloadUrl:null,loading:false,muted:false};
 let toastTimer,loadToken=0,renderer;

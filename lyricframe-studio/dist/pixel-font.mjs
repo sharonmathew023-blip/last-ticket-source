@@ -29,6 +29,24 @@ const glyphs=Object.fromEntries(Object.entries(rows).map(([k,r])=>[k,r.split('/'
 const normalized=text=>text.toUpperCase().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-');
 const hasNonLatin=str=>/[^\x00-\x7F]/.test(str);
 const cache=new Map();
+const indicFonts=[
+ ['Lyric Malayalam','NotoSansMalayalam-Bold.ttf'],
+ ['Lyric Tamil','NotoSansTamil-Bold.ttf'],
+ ['Lyric Devanagari','NotoSansDevanagari-Bold.ttf']
+];
+const rasterFont='700 28px "Lyric Malayalam", "Lyric Tamil", "Lyric Devanagari", sans-serif';
+let fontsReady;
+export function preparePixelFonts(){
+ if(!fontsReady)fontsReady=(async()=>{
+  if(typeof FontFace==='undefined'||!document.fonts)return;
+  await Promise.allSettled(indicFonts.map(async([family,file])=>{
+   const face=new FontFace(family,'url('+new URL('./fonts/'+file,import.meta.url).href+')',{weight:'700'});
+   document.fonts.add(await face.load());
+  }));
+  cache.clear();measureCtx=undefined;
+ })();
+ return fontsReady;
+}
 const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c;};
 
 // Reference video dual-theme palettes:
@@ -59,11 +77,11 @@ function getMask(str,themeName='coral'){
   mask=makeCanvas(units,bodyH);const m=mask.getContext('2d');m.fillStyle='#fff';let x=0;
   for(const c of text){if(c===' '){x+=3;continue;}let g=glyphs[c];for(let y=0;y<7;y++)for(let i=0;i<g[y].length;i++)if(g[y][i]==='1')m.fillRect(x+i,y,1,1);x+=g[0].length+1;}
  }else{
-  const probe=makeCanvas(4,4).getContext('2d');probe.font='900 28px sans-serif';
+  const probe=makeCanvas(4,4).getContext('2d');probe.font=rasterFont;
   const measured=probe.measureText(str),ascent=Math.ceil(measured.actualBoundingBoxAscent||26),descent=Math.ceil(measured.actualBoundingBoxDescent||8),pad=2;
   bodyH=ascent+descent+pad*2;const width=Math.ceil(measured.width)+pad*2;
   units=width*7/bodyH;mask=makeCanvas(width,bodyH);
-  const m=mask.getContext('2d');m.font='900 28px sans-serif';m.textBaseline='alphabetic';m.fillStyle='#fff';m.fillText(str,pad,pad+ascent);
+  const m=mask.getContext('2d');m.font=rasterFont;m.textBaseline='alphabetic';m.fillStyle='#fff';m.fillText(str,pad,pad+ascent);
   const pixels=m.getImageData(0,0,mask.width,mask.height);for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=pixels.data[i]>115?255:0;m.putImageData(pixels,0,0);
  }
  const theme=THEMES[themeName]||THEMES.coral;
@@ -87,18 +105,20 @@ let measureCtx;
 export function measurePixelText(str){
  const text=normalized(str);
  if([...text].every(c=>c===' '||glyphs[c]))return Math.max(1,[...text].reduce((n,c)=>n+(c===' '?3:glyphs[c][0].length+1),0)-1);
- if(!measureCtx){measureCtx=makeCanvas(2,2).getContext('2d');measureCtx.font='900 28px sans-serif';}
+ if(!measureCtx){measureCtx=makeCanvas(2,2).getContext('2d');measureCtx.font=rasterFont;}
  const m=measureCtx.measureText(str),height=Math.ceil(m.actualBoundingBoxAscent||26)+Math.ceil(m.actualBoundingBoxDescent||8)+4;
  return (Math.ceil(m.width)+4)*7/height;
 }
 
+const charAnimated=row=>!hasNonLatin(row)&&[...normalized(row)].every(c=>c===' '||glyphs[c])&&normalized(row).length<=14;
+const rowUnits=row=>charAnimated(row)?measurePixelText(row):Math.max(measurePixelText(row),row.split(/\s+/).reduce((n,word)=>n+measurePixelText(word),0)+Math.max(0,row.split(/\s+/).length-1)*3);
 export function fitPixelLyrics(text,w,scene,t){
- const words=text.trim().split(/\s+/),maxWidth=w*.78,maxHeight=w*.134,minHeight=w*.078;
+ const words=text.trim().split(/\s+/),maxWidth=w*.70,maxHeight=w*.134,minHeight=w*.078;
  function fit(a){
-  const row=a.join(' ');let rs=[row],most=measurePixelText(row);
+  const row=a.join(' ');let rs=[row],most=rowUnits(row);
   if(most*maxHeight/7>maxWidth&&a.length>1){
    for(let j=1;j<a.length;j++){
-    const candidate=[a.slice(0,j).join(' '),a.slice(j).join(' ')],size=Math.max(...candidate.map(measurePixelText));
+    const candidate=[a.slice(0,j).join(' '),a.slice(j).join(' ')],size=Math.max(...candidate.map(rowUnits));
     if(size<most){rs=candidate;most=size;}
    }
   }
@@ -118,10 +138,10 @@ export function fitPixelLyrics(text,w,scene,t){
 
 // Deterministic spring overshoot curve for playful reference-style word/letter pop-in.
 function springPop(dt){
- if(dt<=0)return 0;
+ if(dt<=0)return .82;
  if(dt>=.30)return 1;
  const u=dt/.30;
- return 1-Math.exp(-8.5*u)*Math.cos(u*Math.PI*2.4);
+ return Math.max(.82,Math.min(1.06,1-Math.exp(-8.5*u)*Math.cos(u*Math.PI*2.4)));
 }
 
 function drawChunk3D(ctx,m,x,y,width,height,unit){
@@ -142,9 +162,12 @@ function drawChunk3D(ctx,m,x,y,width,height,unit){
  ctx.drawImage(m.layers.lit,x,y,width,height);
 }
 
-export function drawPixelLyrics(ctx,text,t,scene,w,h){
- if(!text)return;
- const f=fitPixelLyrics(text,w,scene,t),unit=f.height/7,top=h*.082,rowHeight=f.height+unit*2.9;
+export function drawPixelLyrics(ctx,text,t,scene,w,h,style){
+ if(!text?.trim())return;
+ // Preserve the kinetic Unicode font from main and the chosen caption
+ // placement/aspect-ratio fit from the scene-plan director.
+ const f=fitPixelLyrics(text,Math.min(w,h*.85),scene,t),unit=f.height/7,rowHeight=f.height+unit*2.9,
+  top=style?.placement==='bottom'?h*.90-f.rows.length*rowHeight:Math.max(h*.082,unit*3.6);
  const elapsed=Math.max(0,t-(scene?.start??0));
  ctx.save();
  ctx.imageSmoothingEnabled=false;
@@ -158,14 +181,13 @@ export function drawPixelLyrics(ctx,text,t,scene,w,h){
 
   // Animate per-word for multi-word rows, or per-character for short ASCII punchlines
   const normalizedRow=normalized(row);
-  const canCharAnim=!indic&&[...normalizedRow].every(c=>c===' '||glyphs[c])&&normalizedRow.length<=14;
+  const canCharAnim=charAnimated(row);
   if(canCharAnim){
    let cursorX=startX;
    [...normalizedRow].forEach((ch,idx)=>{
     if(ch===' '){cursorX+=3*unit;return;}
     const m=getMask(ch,themeName),cw=m.units*unit,chH=f.height;
-    const delay=rowIdx*.07+idx*.024,dt=elapsed-delay;
-    if(dt<=0){cursorX+=(m.units+1)*unit;return;}
+    const delay=rowIdx*.07+idx*.024,dt=Math.max(0,elapsed-delay);
     const sc=Math.max(.01,springPop(dt));
     const tumble=dt<.24?(1-dt/.24)*((idx%2?1:-1)*.22):0;
     const bob=Math.sin(t*4.6+idx*.55+rowIdx)*unit*.28;
@@ -187,8 +209,7 @@ export function drawPixelLyrics(ctx,text,t,scene,w,h){
    let cursorX=w*.5-totalW*.5;
    words.forEach((wd,idx)=>{
     const m=getMask(wd,themeName),ww=widths[idx],wh=f.height;
-    const delay=rowIdx*.08+idx*.045,dt=elapsed-delay;
-    if(dt<=0){cursorX+=ww+spaceW;return;}
+    const delay=rowIdx*.08+idx*.045,dt=Math.max(0,elapsed-delay);
     const sc=Math.max(.01,springPop(dt));
     const tilt=dt<.24?(1-dt/.24)*((idx%2?1:-1)*.12):0;
     const bob=Math.sin(t*4.2+idx*.7+rowIdx)*unit*.25;

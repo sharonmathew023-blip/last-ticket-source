@@ -1,0 +1,31 @@
+name: LyricFrame integration checks
+on:
+  pull_request:
+    paths:
+      - 'lyricframe-studio/**'
+      - '.github/workflows/lyricframe-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: lyricframe-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Portable regression checks
+        run: npm test
+      - name: Install optional QA dependencies
+        run: npm install --no-save --package-lock=false playwright@1.62.1 @napi-rs/canvas@0.1.100
+      - name: Render captions using bundled fonts
+        run: node test-integration-raster.mjs
+      - name: Install Chromium for software rendering
+        run: npx playwright install --with-deps chromium
+      - name: Integrated mobile-sized browser smoke test
+        run: node test-integration-browser.mjs

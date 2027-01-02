@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LyricFrame · Book transition</title>
+<link rel="stylesheet" href="./scene-plan-ui.css"><style>
+main{display:block;max-width:600px}.book-stage{display:grid;justify-items:center;gap:10px}canvas{display:block;width:min(100%,405px);height:auto;aspect-ratio:9/16;border-radius:12px;background:#151525}.controls{display:flex;align-items:center;gap:10px;width:100%}.controls input{flex:1;min-width:0}
+</style></head><body><header><a href="./index.html">Classic studio</a><strong>Book match transition</strong><a href="./scene-plan.html">Cinematic director</a></header>
+<main><section class="panel book-stage"><canvas width="540" height="960" aria-label="Silent voxel book transition"></canvas><p id="status" role="status">Loading preview…</p><div class="controls"><button id="play" disabled>Pause</button><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek transition" disabled><output id="clock">0.00s</output></div></section></main>
+<script src="./three.js"></script><script type="module">
+import {createBookTransition} from './book-transition.mjs';
+const canvas=document.querySelector('canvas'),status=document.querySelector('#status'),button=document.querySelector('#play'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock');
+if(matchMedia('(max-width:740px)').matches){canvas.width=360;canvas.height=640;}
+try{
+ const draw=createBookTransition(canvas);window.draw=draw;let playing=!window.TEST,t=0,start=performance.now(),frameId=0;
+ const render=()=>{draw(t);seek.value=t;clock.textContent=t.toFixed(2)+'s'};
+ const loop=n=>{if(playing){t=((n-start)/1000)%4;render()}frameId=requestAnimationFrame(loop)};
+ render();status.textContent='Silent four-second transition loop. The book stays in its own layer.';
+ button.disabled=seek.disabled=false;button.textContent=playing?'Pause':'Play';
+ button.onclick=()=>{playing=!playing;start=performance.now()-t*1000;button.textContent=playing?'Pause':'Play'};
+ seek.oninput=()=>{t=+seek.value;start=performance.now()-t*1000;render()};
+ frameId=requestAnimationFrame(loop);
+ addEventListener('pagehide',()=>{cancelAnimationFrame(frameId);draw.dispose?.()},{once:true});
+}catch(e){status.textContent='WebGL could not start. Try Chrome with hardware acceleration, or return to Classic studio.'}
+</script></body></html>
