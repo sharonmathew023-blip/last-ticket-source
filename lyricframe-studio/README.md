@@ -235,7 +235,7 @@ The checked-in root `index.html` is a generated compatibility entry for Pages in
 
 ## Storybook art direction
 
-The cinematic plan now chooses among 16 distinct original reusable sets (station, train deck, garden, sunflower meadow, forest, hill, room, library, cafe, courtyard, street, coast, riverside, rooftop, festival and floating sky). Named locations in Custom genuinely select distinct geometry. Auto uses explicit places and lyric context first, then balances recent locations with a deterministic lyric seed. A repeated line can retain its setting rather than forcing unrelated cuts. A train deck is only chosen for an explicit rail-related scene or prompt; the characters stand on the decorative deck, not on an unrelated train in every song. Original detailed cast geometry is unchanged.
+The cinematic plan now chooses among 37 distinct original reusable sets, including an enclosed train carriage, festival wheel, floating islands, paddy field, village street and veranda, classroom and flower-dressed room. Actual cast, geometry and palette change with song fingerprint and seed. Named locations select distinct geometry. Auto prioritizes explicit places and lyric context. Train rides seat actors inside the carriage with moving scenery; the station has a separate grounded platform.
 
 Transitions choose story-appropriate props, doors or foreground scenery rather than rotating a forced lantern through each scene. Same-object cuts retain their local matched camera anchor; morphs ease both worlds behind the physically interpolated object; foreground wipes feather the hidden seam. The brighter, crisp storybook look uses saturated grass/sky, warm highlights, block clouds, layered train geometry and clearer portrait framing; normal captions retain the two-line safe margin and now use gold/white when two lines are present.
 
@@ -260,3 +260,14 @@ In Custom, paste a timed prose storyboard (for example a 56-second festival shor
 
 ### Distinct architecture and surface profiles
 The building recipes now include enclosed bedroom, library and family interiors; road/sidewalk structure; actual temple courtyard, bus shelter, balcony facade, performance-stage backdrop, cafe/arcade, fortune stall, and scenery-only aerial city grid. Per-shot `floorStyle` selects wood planks, tile, stone, asphalt, sand, grass or snow and the world palette uses the appropriate material colors rather than a green floor everywhere. Story parsing prioritizes concrete environments and carries the same location through a multi-beat sequence when no new place is named. City establishing views can omit cast and companions entirely. Dedicated real-browser visual regression compares world renders outside the lyric area with the camera and performance held constant.
+
+
+### Unified cinematic repair
+
+- The existing Studio is the only editor: Auto, Custom timed direction (including descriptive action verbs and nested lighting), and imported AI JSON use the same preview, audio clock and offline export. **Generate advanced AI brief** carries the current lyrics and custom directions into AI JSON mode; no API key is needed.
+- Explicit timed directions preserve up to 60 shots; automatic grouping remains bounded. Caption times are independent. Unknown free-form concepts are approximated locally; an external AI can invent genuinely new geometry through the strict v2 scene-plan contract.
+- Train interiors contain a seated cast, planted feet, carriage windows and time-derived passing scenery. Walking/running translate on the ground; hand contact, gift transfer, shy peeking, reading, speaking, shrugging and secondary hair movement use deterministic rig poses and IK. These are procedural motions, not general-purpose rigid-body or cloth simulation.
+- Approaching portals and recurring objects align the two camera views; match cuts use localized reveals, mismatched supported objects morph, and a missing target uses an honest safe alternative. The storyboard notes adapted transitions. HDR film rendering keeps shadow, bloom, depth and atmospheric effects during ordinary transitions.
+- Emergency rendering is still available; live preview resolution adapts to slow frames, but offline export keeps the selected resolution and timestamps. Physical-device performance, AAC on supported platforms, and parity with the reference films remain to be verified.
+
+Run `npm test` for portable checks. With Playwright Chromium installed, `node test-unified-upgrade-browser.mjs` exercises the full 23-shot prompt in the existing editor, actual frames, seeking, and the local audio/export workflow. The generated root entry is checked by `node build-root-entry.mjs --check`.

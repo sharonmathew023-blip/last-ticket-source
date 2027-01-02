@@ -25,7 +25,7 @@ const transitionPrompt=compilePrompt('0-2 action: joy; location: garden; prop: h
 const transitionPlan=buildCinemaPlan(transitionPrompt.scenes,6,[{start:0,end:6,text:'A fictional journey'}]).plan;
 assert.deepEqual(transitionPlan.shots.slice(0,2).map(s=>s.transition.move),['whip_pan','cross_dissolve']);
 const unrelated=compilePrompt('0-3 action: joy; prop: heart\n3-6 action: waiting; prop: clock; transition: match cut',[{start:0,end:6,text:'Fictional scene'}],6);
-assert.equal(buildCinemaPlan(unrelated.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0].transition.move,'cross_dissolve','do not force mismatched props into a fake match');
+assert.equal(buildCinemaPlan(unrelated.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0].transition.move,'morph','different supported shapes morph instead of a false match');
 console.log('PASS: real whip and cross dissolve, safe unrelated-object match fallback.');
 
 const portalPrompt=compilePrompt('0-3 action: joy; location: train; cast: couple; prop: heart\n3-6 action: reading; location: library; transition: portal',[{start:0,end:6,text:'Fictional scene'}],6);

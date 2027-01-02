@@ -1,9 +1,9 @@
-import {createCompanion,EXTRA_RIGS,drawHeartBattery} from './cinematic-extras.mjs?v=story1';
+import {createCompanion,EXTRA_RIGS,drawHeartBattery} from './cinematic-extras.mjs?v=unified4';
 import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
 import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
-import {createActor} from './scene-plan-actors.mjs?v=story1';
+import {createActor} from './scene-plan-actors.mjs?v=unified4';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
 export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){
@@ -31,7 +31,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    const feather=Math.min(W*.028,limit*p,limit*(1-p)),r=p*(limit+W*.028);
    g=M.createRadialGradient(x,y,Math.max(0,r-feather),x,y,Math.max(.01,r+feather));g.addColorStop(0,'#fff');g.addColorStop(1,'#ffffff00');
   }else{
-   const feather=W*.16,edge=(W+2*feather)*p-feather;
+   const feather=W*.065,edge=(W+2*feather)*p-feather;
    g=M.createLinearGradient(edge-feather,0,edge+feather,H*.10);g.addColorStop(0,'#fff');g.addColorStop(1,'#ffffff00');
   }
   M.fillStyle=g;M.fillRect(0,0,W,H);M.restore();X.drawImage(mixCanvas,0,0);
@@ -148,13 +148,13 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   return v;
  }
  function releaseScene(v){v.light.shadow?.map?.dispose();if(v.sky){v.sky.geometry.dispose();v.sky.material.dispose();v.scene.remove(v.sky)}if(v.particles){v.scene.remove(v.particles.mesh);v.particles.dispose()}library.release(v.scene)}
- function renderWorld(v,camera,t,transition=0){
+ function renderWorld(v,camera,t,transition=0,portalDepth=false){
   R.shadowMap.enabled=v.shadows;
   const authored=v.spec.camera?sampleCamera(v.spec.camera,Math.max(v.spec.time,Math.min(v.spec.end,t))):null;
   const target=authored?new T.Vector3(...authored.target):targetPos;
   // In absence of explicit focus, keep the camera's intended subject in focus.
   const focus=v.settings?.focus??camera.position.distanceTo(target);
-  return film.render(v.scene,camera,v,v.settings,Math.max(.25,focus),transition);
+  return film.render(v.scene,camera,v,v.settings,Math.max(.25,focus),portalDepth?transition:0);
  }
  function poseCover(instance,e){
   if(!instance)return;
@@ -164,6 +164,11 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   const desired=instance.center.clone().lerp(goal,e);
   instance.group.position.copy(desired).addScaledVector(instance.offset,-factor);
   instance.group.scale.copy(instance.baseScale).multiplyScalar(factor);
+ }
+ function renderForeground(scene,camera){
+  const previous=R.toneMapping,exposure=R.toneMappingExposure;
+  try{R.toneMapping=T.ACESFilmicToneMapping??4;R.toneMappingExposure=.83;R.setClearColor(0,0);R.render(scene,camera)}
+  finally{R.toneMapping=previous;R.toneMappingExposure=exposure;}
  }
  function clearMorph(){if(!morph)return;for(const mesh of morph.meshes)mesh.material.dispose();morph.geometry.dispose();morph=null;}
  function drawMorph(a,b,p,door,from,to){
@@ -195,7 +200,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   const maxScale=hw*.72/extent,baseScale=morph.group.scale.x;
   const aim=Math.min(maxScale,baseScale*(1+lift*.55));
   morph.group.scale.multiplyScalar((baseScale+(aim-baseScale)*lift)/Math.max(.001,baseScale));
-  R.setClearColor(0,0);R.render(morph.scene,morphCam);X.drawImage(R.domElement,0,0);
+  renderForeground(morph.scene,morphCam);X.drawImage(R.domElement,0,0);
  }
  // Seeded, time-derived screen atmosphere; captions are composed afterwards.
  const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -243,12 +248,16 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
     R.setRenderTarget(portalTarget);
     try{R.shadowMap.enabled=destination.shadows;R.render(destination.scene,portalCam)}finally{R.setRenderTarget(null)}
     portalMesh.position.set(...p.offset);portalMesh.scale.set(...p.size,1);group.add(portalMesh);portalMesh.updateMatrixWorld(true);
-    try{renderWorld(source,cam,t,f.k)}finally{group.remove(portalMesh)}
+    try{renderWorld(source,cam,t,f.k,true)}finally{group.remove(portalMesh)}
+    X.drawImage(R.domElement,0,0);
+    // The aperture covers the lens near the join. Blend its raw render into
+    // the fully graded destination at the identical mapped camera pose.
+    const reveal=smooth((e-.80)/.20);
+    if(reveal>0){applyPose(cam,mapped);renderWorld(destination,cam,t,f.k);blendLayer(reveal);}
    }else{
     const join=throughOpening(T,opening,opening,p);applyPose(cam,blendPose(base,join,e));
-    renderWorld(destination,cam,t,f.k);
+    renderWorld(destination,cam,t,f.k);X.drawImage(R.domElement,0,0);
    }
-   X.drawImage(R.domElement,0,0);
   }else if(f.k>0&&['cross_dissolve','whip_pan'].includes(tr.move)){
    const source=getScene(door),destination=getScene(door+1),progress=progressOf(f);
    reset(source,t);reset(destination,t);
@@ -274,7 +283,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
     const factor=halfHeight*.9/Math.max(.15,it.radius??1.8);
     goal.copy(cam.position).addScaledVector(forward,distance).addScaledVector(right,screenX);
     it.group.position.copy(goal).addScaledVector(it.offset,-factor);it.group.scale.multiplyScalar(factor);it.group.updateMatrixWorld(true);
-    try{R.setClearColor(0,0);R.render(foreground,cam);X.save();X.globalAlpha=Math.min(1,Math.sin(Math.PI*progress)*3);X.filter='blur('+Math.max(1,W*.006)+'px)';X.drawImage(R.domElement,0,0);X.restore()}finally{parent.add(it.group)}
+    try{renderForeground(foreground,cam);X.save();X.globalAlpha=Math.min(1,Math.sin(Math.PI*progress)*3);X.filter='blur('+Math.max(1,W*.006)+'px)';X.drawImage(R.domElement,0,0);X.restore()}finally{parent.add(it.group)}
    }else{
     const size=Math.max(10,Math.round(W/(tr.move==='tile_reveal'?12:32)));
     for(let y=0;y<H;y+=size)for(let x=0;x<W;x+=size){
@@ -297,31 +306,55 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    b.group.visible=false;try{renderWorld(destination,cam,t,f.k);blendLayer(progress,'iris',[W*.5,H*.5])}finally{b.group.visible=bv}
    drawMorph(a,b,progress,door,from,to);
   }else if(f.k>0&&['match_cut','zoom_out'].includes(tr.move)){
-   const it=v.instances.get(outgoing?tr.target:tr.nextTarget),e=smooth(f.k);
-   if(it){
-    const from=plan.shots[door].objects.find(o=>o.id===tr.target),to=plan.shots[door+1]?.objects.find(o=>o.id===tr.nextTarget);
-    if(tr.move==='match_cut'&&from?.object===to?.object&&it.rig){
-     // Match the performer, not a blown-up prop. Keep near-original lens
-     // and full-body framing while matching the common actor across cuts.
-     const cast=v.spec.objects.filter(o=>['boy','girl'].includes(defs.get(o.object)?.rig));
-     const center=it.center.clone();
-     if(cast.length>1){for(const other of cast)if(other.id!==it.spec.id)center.add(v.instances.get(other.id).center);center.multiplyScalar(1/cast.length)}
-     const sourceShot=plan.shots[door],nextShot=plan.shots[door+1];
-     const wide=sourceShot.objects.filter(o=>defs.get(o.object)?.rig).length>1||nextShot.objects.filter(o=>defs.get(o.object)?.rig).length>1;
-     const distance=wide?12.1:10.2;
-     const pos=center.clone().add(new T.Vector3(0,1.1,distance));
+   const source=getScene(door),destination=getScene(door+1),progress=progressOf(f),e=smooth(f.k);
+   reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   // Render both backgrounds at their own current-time camera. For the same
+   // geometry, approach the same local-space camera anchor on BOTH sides.
+   // The extra distance keeps the motif compact instead of obscuring faces.
+   function matched(v,instance,time){
+    const authored=poseAt(v.spec,time);
+    if(instance?.rig&&['boy','girl'].includes(instance.spec.object)&&tr.move==='match_cut'){
+     const cast=v.spec.objects.filter(o=>['boy','girl'].includes(o.object));const center=instance.center.clone();
+     if(cast.length>1){for(const other of cast)if(other.id!==instance.spec.id)center.add(v.instances.get(other.id).center);center.multiplyScalar(1/cast.length)}
+     const distance=cast.length>1?12.1:10.2,pos=center.clone().add(new T.Vector3(0,1.1,distance));
      baseCam.position.copy(pos);baseCam.lookAt(center.clone().add(new T.Vector3(0,.62,0)));
-     applyPose(cam,blendPose(base,{position:pos,quaternion:baseCam.quaternion.clone(),fov:45},e));
-    }else if(tr.move==='match_cut'&&from?.object===to?.object&&it.matchCenter){
-     applyPose(cam,blendPose(base,recurringMatchPose(T,it,W/H),e));
-    }else{
-    const d=Math.max(.55,(it.radius??1.7)*(tr.move==='zoom_out'?1.0:2.25)),direction=new T.Vector3(0,0,1).applyQuaternion(base.quaternion);
-    const pos=it.center.clone().addScaledVector(direction,d);
-    baseCam.position.copy(pos);baseCam.lookAt(it.center);
-    applyPose(cam,blendPose(base,{position:pos,quaternion:baseCam.quaternion.clone(),fov:40},e));
+     return blendPose(authored,{position:pos,quaternion:baseCam.quaternion.clone(),fov:45},e);
     }
+    if(!instance?.matchCenter)return authored;
+    const anchor=recurringMatchPose(T,instance,W/H);
+    const center=instance.group.localToWorld(instance.matchCenter.clone());
+    anchor.position.sub(center).multiplyScalar(tr.move==='zoom_out'?1.30:1.60).add(center);
+    return blendPose(authored,anchor,e);
    }
-   renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0);
+   const a=source.instances.get(tr.target),b=destination.instances.get(tr.nextTarget);
+   applyPose(cam,matched(source,a,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
+   applyPose(cam,matched(destination,b,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);
+   // Even aligned objects may have a very different light or background.
+   // Blend picture-only, not captions, through the boundary.
+   blendLayer(progress,tr.move==='zoom_out'?'iris':'sweep');
+  }else if(f.k>0&&tr.move==='fill_screen'){
+   const source=getScene(door),destination=getScene(door+1),progress=progressOf(f),e=Math.sin(Math.PI*progress);
+   reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   const it=source.instances.get(tr.target),a=poseAt(source.spec,Math.min(t,source.spec.end)),b=poseAt(destination.spec,Math.max(t,destination.spec.time));
+   applyPose(cam,a);renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
+   let center=[W*.5,H*.5];
+   if(it?.matchCenter){const q=it.group.localToWorld(it.matchCenter.clone()).project(cam);center=[Math.max(W*.15,Math.min(W*.85,(1+q.x)*W*.5)),Math.max(H*.16,Math.min(H*.84,(1-q.y)*H*.5))];}
+   applyPose(cam,b);renderWorld(destination,cam,t,f.k);blendLayer(progress,'iris',center);
+   // Sweep the actual object in front of the lens. No flat white flash,
+   // and no dependency on the incoming scene having the same instance ID.
+   if(it?.matchCenter&&e>.04){
+    const parent=it.group.parent,foreground=new T.Scene();
+    foreground.add(new T.HemisphereLight('#f9eee0','#786b8a',1.4));
+    const light=new T.DirectionalLight('#fff2d7',1.3);light.position.set(2,5,6);foreground.add(light,it.group);
+    const distance=4,hh=distance*Math.tan(cam.fov*Math.PI/360),hw=hh*W/H;
+    const factor=Math.min(9,hh*(.55+e*.82)/Math.max(.15,it.matchRadius));
+    const local=new T.Vector3((center[0]/W*2-1)*hw*(1-e),(1-center[1]/H*2)*hh*(1-e),-distance);
+    const pos=cam.localToWorld(local);it.group.quaternion.copy(cam.quaternion);
+    it.group.scale.setScalar(factor);
+    it.group.position.copy(pos).sub(it.matchCenter.clone().multiplyScalar(factor).applyQuaternion(it.group.quaternion));
+    it.group.updateMatrixWorld(true);
+    try{renderForeground(foreground,cam);X.save();X.globalAlpha=smooth(Math.min(1,e*1.8));X.filter='blur('+Math.round(W*.003*e)+'px)';X.drawImage(R.domElement,0,0);X.restore()}finally{parent.add(it.group);}
+   }
   }else if(tr.move==='cut'||f.k===0){
    renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0);
   }else{

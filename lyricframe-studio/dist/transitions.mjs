@@ -1,5 +1,5 @@
 // Mood-aware editing. All camera/transition values are derived from absolute cue time.
-import {clamp,smooth} from './director.mjs?v=flex1';
+import {clamp,smooth} from './director.mjs?v=unified4';
 import {locationFor} from './staging.mjs';
 import {moodAt,moodProfile} from './mood.mjs';
 const MOTIFS={dark:'lantern',light:'lantern',love:'heart',letter:'letter',gift:'gift',journey:'suitcase',farewell:'suitcase',waiting:'clock',memory:'photo'};

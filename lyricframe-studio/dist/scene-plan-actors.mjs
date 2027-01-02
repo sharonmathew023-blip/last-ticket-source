@@ -1,9 +1,9 @@
 // Original reusable character models. All acting is a pure function of shot time.
-import {referenceModels} from './reference-models.mjs?v=story1';
-import {wardrobeColors,castAppearance} from './storybook-sets.mjs?v=world1';
+import {referenceModels} from './reference-models.mjs?v=unified4';
+import {wardrobeColors,castAppearance} from './storybook-sets.mjs?v=unified4';
 import {sampleTransform} from './scene-plan-camera.mjs';
 import {solveTwoBone,pathTrack,footfall,ballisticJump,secondaryResponse} from './scene-plan-physics.mjs';
-export const ACTIONS=['idle','walk','run','dance','jump','sit','wave','hold','point','reach','cry','ride','hug','talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway'];
+export const ACTIONS=['idle','walk','run','dance','jump','sit','wave','hold','point','reach','cry','ride','hug','talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway','shrug','peek'];
 export const FACES=['calm','smile','sad','shy','surprised','angry'];
 export function actorPose(action,t,face='calm',duration=3,absolute=t,side=0){
  const u=Math.max(0,Math.min(1,t/Math.max(.1,duration))),gesture=Math.sin(Math.PI*u),
@@ -11,7 +11,7 @@ export function actorPose(action,t,face='calm',duration=3,absolute=t,side=0){
  const swing=Math.sin(phase),step=Math.cos(phase),walking=action==='walk'||action==='run',dance=action==='dance';
  const flight=action==='jump'?ballisticJump(t):{height:0,crouch:0,stretch:0},jump=flight.height/.62;
  const bob=walking?.07*Math.abs(swing):dance?.17*Math.abs(swing):action==='sway'?.05*Math.abs(swing):.035*Math.sin(absolute*3);
- const hips=1.213+bob+flight.height-flight.crouch-(action==='sit'?.55:0);
+ const hips=1.213+bob+flight.height-flight.crouch-(action==='sit'?.29:0);
  const legs=[-1,1].map(s=>{const p=s*swing,amp=action==='run'?.84:.49;
   return {thigh:walking?amp*p:action==='sit'?-1.42:action==='ride'?-.52:dance?.20*p:-.38*jump,
    shin:walking?Math.max(0,-p)*(action==='run'?1.03:.64):action==='sit'?1.45:action==='ride'?.78:dance?.25*Math.abs(p):jump*.62};
@@ -35,14 +35,17 @@ export function actorPose(action,t,face='calm',duration=3,absolute=t,side=0){
   if(action==='sway'){x=-.28+.23*swing*s;z=s*(.31+.2*step);fore=-.38-.14*swing}
   if(action==='hug'){x=-.62-.45*gesture;z=s*(.65-.38*gesture);fore=-.6-.45*gesture}
 
+  if(action==='shrug'){x=-.5-.42*Math.sin(absolute*2.2);fore=-1.3;z=s*(.9+.35*step)}
+  if(action==='peek'){x=-.55;fore=-1.27;z=s*(s===1?.42:.09)}
+  if(action==='sit'){x=-.42+.07*Math.sin(absolute*2+s);fore=-.91;z=s*.10}
   if(jump){z=s*(.4+jump);x=-.42*jump}
   return {x,z,fore};
  });
- const conversational=['talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway','hug','wave','cry'].includes(action);
+ const conversational=['talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway','hug','wave','cry','peek','shrug','sit'].includes(action);
  const lean=walking?-.08:dance?.12*swing:action==='read'?.14+.08*gesture:action==='cry'?.20+.06*swing:conversational?.04+.10*gesture:0;
- const torsoRoll=dance?.16*swing:conversational?.055*Math.sin(absolute*3.8+side):0;
+ const torsoRoll=action==='peek'?.10*Math.sin(absolute*1.9):action==='shrug'?.065*Math.sin(absolute*2.2):dance?.16*swing:conversational?.055*Math.sin(absolute*3.8+side):0;
  const torsoYaw=dance?.18*swing:conversational?.12*Math.sin(absolute*2.2+side):0;
- const headPitch=action==='read'?.28+.05*swing:action==='wonder'?-.18-.16*gesture:action==='listen'?.11*Math.sin(absolute*4.2):face==='sad'?.18+.08*gesture:face==='shy'?.12+.16*gesture:.065*Math.sin(absolute*2);
+ const headPitch=action==='peek'?.16+.08*Math.sin(absolute*2):action==='read'?.28+.05*swing:action==='wonder'?-.18-.16*gesture:action==='listen'?.11*Math.sin(absolute*4.2):face==='sad'?.18+.08*gesture:face==='shy'?.12+.16*gesture:.065*Math.sin(absolute*2);
  return {hips,legs,arms,lean,torsoRoll,torsoYaw,headPitch,headYaw:action==='shy'?(side?-.33:.33)*gesture:action==='wonder'?.25*Math.sin(absolute*2.1):.075*Math.sin(absolute*2.4+side),headRoll:face==='shy'?-.12-.12*gesture:.07*Math.sin(absolute*2.1),blink:((absolute+1.7+side*.31)%3.9)<.105,gesture};
 }
 export function createActor(T,library,def,instance,shotEnd=instance.start+3){
@@ -100,7 +103,9 @@ export function createActor(T,library,def,instance,shotEnd=instance.start+3){
    root.updateMatrixWorld(true);
    if(travel){
     rig.legs.forEach(l=>{const q=footfall(path,absolute,l.s,instance.action==='run',authored);orient(l.thigh,l.shin,new T.Vector3(...q.position),.513,.501,[0,0,1],l.foot);});
-   }else if(['idle','wave','hold','point','reach','cry','hug','talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway'].includes(instance.action)){
+   }else if(instance.action==='sit'){
+    rig.legs.forEach(l=>{const goal=root.localToWorld(new T.Vector3(l.s*.23,.201,.57));orient(l.thigh,l.shin,goal,.513,.501,[0,0,1],l.foot);});
+   }else if(['idle','wave','hold','point','reach','cry','hug','talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway','shrug','peek'].includes(instance.action)){
     rig.legs.forEach(l=>{const goal=root.localToWorld(new T.Vector3(l.s*.23,.201,.035));orient(l.thigh,l.shin,goal,.513,.501,[0,0,1],l.foot);});
    }
    for(const [i,name] of ['leftHand','rightHand'].entries()){const link=physics[name],target=pointFor(link,context);if(!target)continue;const a=rig.arms[i],q=a.upper.quaternion.clone(),r=a.fore.quaternion.clone();orient(a.upper,a.fore,target,.487,.414,[a.s*.9,-.15,.65]);
@@ -108,7 +113,7 @@ export function createActor(T,library,def,instance,shotEnd=instance.start+3){
     a.upper.quaternion.copy(q.slerp(a.upper.quaternion,weight));a.fore.quaternion.copy(r.slerp(a.fore.quaternion,weight));}
    const gaze=pointFor(physics.gaze,context);
    if(gaze){const local=rig.head.parent.worldToLocal(gaze).sub(rig.head.position);rig.head.rotation.y=Math.max(-.73,Math.min(.73,Math.atan2(local.x,local.z)+p.headYaw*.45));rig.head.rotation.x=Math.max(-.42,Math.min(.42,-Math.atan2(local.y,Math.hypot(local.x,local.z))+p.headPitch*.32));}
-   rig.trails.forEach((braid,i)=>{const sign=i?1:-1;braid.rotation.set(.08*Math.sin(gait-.5)-response.z*.16,sign*.08*Math.sin(gait),sign*.07*Math.sin(gait-.7)-response.x*.16)});
+   rig.trails.forEach((braid,i)=>{const sign=i?1:-1;braid.rotation.set(.08*Math.sin(gait-.5)-response.z*.20-p.torsoRoll*.35,sign*.08*Math.sin(gait),sign*.07*Math.sin(gait-.7)-response.x*.16)});
    rig.bag.rotation.x=.07*Math.sin(gait-.7)-response.z*.15;
    // Explicit joint keyframes override just the requested joints.
 

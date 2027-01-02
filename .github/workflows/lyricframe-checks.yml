@@ -10,7 +10,7 @@ permissions:
 jobs:
   studio:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: lyricframe-studio
@@ -31,6 +31,10 @@ jobs:
         run: node test-integration-browser.mjs
       - name: Render storybook art direction contact sheet
         run: node test-art-direction-browser.mjs && node test-world-visual-browser.mjs
+      - name: Verify unified director and actual offline video
+        run: |
+          command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          SHOT_DIR=qa-art/unified node test-unified-upgrade-browser.mjs
       - name: Upload actual rendered shots
         if: always()
         uses: actions/upload-artifact@v4

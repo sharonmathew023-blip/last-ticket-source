@@ -1,5 +1,7 @@
 # AI scene-plan roadmap
 
+**Current checkpoint — unified cinematic repair:** Auto, Custom and imported v2 JSON now share the Studio. The 26 procedural locations, prop-led transitions, seeded cast, cameras, IK, film pipeline and deterministic exporter are integrated. Next: physical Android/iOS performance and memory testing, more expressive interaction/contact and world construction, reference-quality review of complete songs, and long 1080p export validation. Historical phase table below describes earlier checkpoints, not the current capability list.
+
 Primary branch: `scene-plan-importer`. Do not merge into main without Sharon's explicit approval.
 
 Architecture: external AI = creative planning; versioned JSON = communication; deterministic renderer = execution. No mandatory AI subscription, backend or arbitrary imported code. The existing Studio (Auto and Custom prompt modes, character models, local audio, export) remains unchanged until a new scene-plan mode is tested.
