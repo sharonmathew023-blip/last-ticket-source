@@ -32,7 +32,7 @@ const aliases={
 };
 // Additional cinematic controls have real v2 equivalents. The legacy renderer
 // still receives its supported transition/action vocabulary on GPU fallback.
-Object.assign(aliases.transition,{'match-cut':['match-cut','anchored match'],'fill-screen':['fill-screen','object zoom'],'zoom-out':['zoom-out'],'portal':['portal','doorway reveal'],'fly-through':['fly-through','through opening'],'morph':['morph','object morph'],'tile-reveal':['tile-reveal','voxel reveal'],'particle-dissolve':['particle-dissolve','particle reveal'],'cross-dissolve':['cross-dissolve','crossfade','fade','soft dissolve','dissolve','cross fade','fade transition']});
+Object.assign(aliases.transition,{'match-cut':['match-cut','anchored match'],'fill-screen':['fill-screen','object zoom'],'zoom-out':['zoom-out'],'portal':['portal','doorway reveal'],'fly-through':['fly-through','through opening'],'morph':['morph','object morph'],'tile-reveal':['tile-reveal','voxel reveal'],'particle-dissolve':['particle-dissolve','particle reveal'],'action-match':['action-match','motion match','match action','character match','cut on action','performance match'],'cross-dissolve':['cross-dissolve','crossfade','fade','soft dissolve','dissolve','cross fade','fade transition']});
 aliases.prop=Object.fromEntries(['lantern','heart','book','letter','flower','clock','umbrella','moon','gift','ring','bird','butterfly','vehicle','pump','none'].map(k=>[k,[k]]));
 aliases.atmosphere=Object.fromEntries(['petals','fireflies','rain','snow','dust','none'].map(k=>[k,[k]]));
 aliases.action.love.push('confess','confession','reach for each other','eye contact','hand holding','slow embrace','reconciliation');
@@ -98,7 +98,7 @@ aliases.shot.medium.push('mid','medium close up','mcu','waist up','ms');
 aliases.shot['close-up'].push('close','cu','ecu','insert shot','reaction shot');
 aliases.shot.tracking.push('follow','moving shot','side tracking shot');
 aliases.shot['over-shoulder'].push('shoulder shot','over shoulder','reverse shot');
-aliases.transition.prop.push('match','match on action','graphic match','match shot');
+aliases.transition.prop.push('match','graphic match','match shot');aliases.transition['action-match'].push('match on action');
 aliases.transition.occlusion.push('wipe','foreground pass','pass in front','mask wipe','screen wipe');
 aliases.transition.focus.push('rack-focus','defocus','focus shift','blur','blur dissolve');
 aliases.transition['particle-dissolve'].push('particle fade','particle wipe','dust dissolve');

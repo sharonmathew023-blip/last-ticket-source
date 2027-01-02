@@ -2,7 +2,7 @@ import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
 import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
-import {createActor} from './scene-plan-actors.mjs?v=flex1';
+import {createActor} from './scene-plan-actors.mjs?v=acting1';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
 export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){
@@ -80,6 +80,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   return {position:baseCam.position.clone(),quaternion:baseCam.quaternion.clone(),fov:authored?.fov??45};
  }
  function reset(v,t){
+  const performanceTime=t;
   t=Math.min(v.spec.end,Math.max(v.spec.time,t));
   for(const it of v.instances.values()){
    const o=it.spec,pose=o.motion?sampleTransform(o.motion,t):o;
@@ -89,7 +90,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    it.group.position.set(...pose.position);it.group.rotation.set(...pose.rotation);it.group.scale.set(...pose.scale);
    it.group.updateMatrixWorld(true);
   }
-  for(const it of v.instances.values())it.pose?.(t-v.spec.time,v.instances);
+  for(const it of v.instances.values())it.pose?.(performanceTime-v.spec.time,v.instances);
   for(const it of v.instances.values()){it.group.updateMatrixWorld(true);it.center.copy(it.localCenter).applyMatrix4(it.group.matrixWorld);it.offset.copy(it.center).sub(it.group.position);}
   for(const lamp of v.pointLights){lamp.owner.group.updateMatrixWorld(true);lamp.position.copy(lamp.localEmitter).applyMatrix4(lamp.owner.group.matrixWorld);}
   v.particles?.update(t);
@@ -224,7 +225,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   R.shadowMap.enabled=v.shadows;
   const base=poseAt(spec,t);reset(v,t);applyPose(cam,base);
   if(f.k>0&&['portal','fly_through'].includes(tr.move)){
-   const source=outgoing?v:getScene(door),destination=outgoing?getScene(door+1):v;reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   const source=outgoing?v:getScene(door),destination=outgoing?getScene(door+1):v;reset(source,t);reset(destination,t);
    const p=tr.portal,group=source.instances.get(tr.target).group;
    // The final departing pose is evaluated with the exact boundary FOV.
    const endFov=plan.shots[door].camera?sampleCamera(plan.shots[door].camera,plan.shots[door].end).fov:45;
@@ -246,7 +247,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    X.drawImage(R.domElement,0,0);
   }else if(f.k>0&&['cross_dissolve','whip_pan'].includes(tr.move)){
    const source=getScene(door),destination=getScene(door+1),progress=progressOf(f);
-   reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   reset(source,t);reset(destination,t);
    if(tr.move==='whip_pan')whipComposite(progress,source,destination,t,f.k);
    else{
     applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
@@ -254,7 +255,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    }
   }else if(f.k>0&&['tile_reveal','particle_dissolve','pass_in_front'].includes(tr.move)){
    const source=getScene(door),destination=getScene(door+1),progress=smooth(f.leaving?f.k*.5:1-f.k*.5);
-   reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   reset(source,t);reset(destination,t);
    applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
    applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);
    if(tr.move==='pass_in_front'){
@@ -280,7 +281,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    }
   }else if(f.k>0&&tr.move==='morph'){
    const source=getScene(door),destination=getScene(door+1),progress=smooth(f.leaving?f.k*.5:1-f.k*.5);
-   reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
+   reset(source,t);reset(destination,t);
    const a=source.instances.get(tr.target),b=destination.instances.get(tr.nextTarget);
    // Render the original worlds independently with the morphing props
    // hidden. Reveal the new background through a soft expanding aperture,
@@ -295,7 +296,19 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    const it=v.instances.get(outgoing?tr.target:tr.nextTarget),e=smooth(f.k);
    if(it){
     const from=plan.shots[door].objects.find(o=>o.id===tr.target),to=plan.shots[door+1]?.objects.find(o=>o.id===tr.nextTarget);
-    if(tr.move==='match_cut'&&from?.object===to?.object&&it.matchCenter){
+    if(tr.move==='match_cut'&&from?.object===to?.object&&it.rig){
+     // Match the performer, not a blown-up prop. Keep near-original lens
+     // and full-body framing while matching the common actor across cuts.
+     const cast=v.spec.objects.filter(o=>defs.get(o.object)?.rig);
+     const center=it.center.clone();
+     if(cast.length>1){for(const other of cast)if(other.id!==it.spec.id)center.add(v.instances.get(other.id).center);center.multiplyScalar(1/cast.length)}
+     const sourceShot=plan.shots[door],nextShot=plan.shots[door+1];
+     const wide=sourceShot.objects.filter(o=>defs.get(o.object)?.rig).length>1||nextShot.objects.filter(o=>defs.get(o.object)?.rig).length>1;
+     const distance=wide?12.1:10.2;
+     const pos=center.clone().add(new T.Vector3(0,1.1,distance));
+     baseCam.position.copy(pos);baseCam.lookAt(center.clone().add(new T.Vector3(0,.62,0)));
+     applyPose(cam,blendPose(base,{position:pos,quaternion:baseCam.quaternion.clone(),fov:45},e));
+    }else if(tr.move==='match_cut'&&from?.object===to?.object&&it.matchCenter){
      applyPose(cam,blendPose(base,recurringMatchPose(T,it,W/H),e));
     }else{
     const d=Math.max(.55,(it.radius??1.7)*(tr.move==='zoom_out'?1.0:2.25)),direction=new T.Vector3(0,0,1).applyQuaternion(base.quaternion);

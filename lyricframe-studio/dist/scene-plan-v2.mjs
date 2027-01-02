@@ -1,5 +1,5 @@
 import {PLAN_LIMITS,need,fields,num3,hex,finite,validTime,label,identifier} from './scene-plan-schema.mjs';
-import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=flex1';
+import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=acting1';
 import {WARDROBES} from './storybook-sets.mjs?v=flex1';
 export const MOVES=Object.freeze(['fill_screen','portal','fly_through','pass_in_front','match_cut','zoom_out','tile_reveal','particle_dissolve','morph','cross_dissolve','whip_pan','cut']);
 const JOINTS=['head','torso','left_arm','right_arm','left_forearm','right_forearm','left_leg','right_leg','left_shin','right_shin'];

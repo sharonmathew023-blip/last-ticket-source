@@ -80,6 +80,37 @@ try{
  assert.equal(new Set(castSeeds).size,3);assert.equal(new Set(songWorlds).size,3);
  assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
  await writeFile(resolve(output,'song-specific-cast.png'),castSheet.toBuffer('image/png'));
+ // Locked-camera proof: visible animation must come from character motion,
+ // not from camera interpolation or only changing the captions.
+ await page.locator('#customDirector').click();
+ await page.locator('#lyricInput').fill('0-3 A dance together\n3-6 Hand in hand\n6-9 A little gift\n9-12 A quiet story');
+ await page.locator('#directorPrompt').fill('0-3 action: dance; location: courtyard; lighting: gold; cast: couple; shot: full-shot; camera: static; prop: none; atmosphere: none\n3-6 action: hold hands; location: meadow; lighting: gold; cast: couple; shot: full-shot; camera: static; prop: none; atmosphere: none; transition: action-match\n6-9 action: gift; location: library; cast: couple; camera: static; prop: flower; atmosphere: none; transition: auto\n9-12 action: read; location: room; cast: girl; camera: static; prop: book; atmosphere: none; transition: auto');
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cinemaPlan?.shots.length===4&&!window.lyricFrame.app.dirty);
+ const performance=await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots);
+ assert.equal(performance[0].transition.move,'match_cut');assert.ok(['boy','girl'].includes(performance[0].transition.target));
+ assert.ok(performance.every(s=>JSON.stringify(s.camera[0].position)===JSON.stringify(s.camera.at(-1).position)));
+ const actingSheet=createCanvas(4*205,4*375),ac=actingSheet.getContext('2d');ac.fillStyle='#14141c';ac.fillRect(0,0,actingSheet.width,actingSheet.height);
+ for(let i=0;i<4;i++){
+  const labels=['Dance: matched footwork','Hold hands: approach','Gift: handover','Read: head and hand gesture'];let prev=null;
+  for(let j=0;j<4;j++){
+   const t=i*3+[.55,.95,1.35,1.85][j],f=await editFrame(t),im=await loadImage(f),x=j*205,y=i*375;
+   ac.drawImage(im,x+6,y+4,192,341);ac.font='bold 12px sans-serif';ac.fillStyle='#fff5d8';ac.fillText(j===0?labels[i]:t.toFixed(2)+'s',x+6,y+364);
+   const probe=createCanvas(90,160),pc=probe.getContext('2d');pc.drawImage(im,0,0,90,160);const pix=pc.getImageData(0,47,90,105).data;
+   if(prev){let diff=0;for(let k=0;k<pix.length;k+=4)diff+=Math.abs(pix[k]-prev[k])+Math.abs(pix[k+1]-prev[k+1])+Math.abs(pix[k+2]-prev[k+2]);assert.ok(diff/(pix.length/4*3)>.12,'actual character region must change with locked camera: '+labels[i]);}prev=pix;
+   if(j===2)assert.ok(f.equals(await editFrame(t)),'acting seek deterministic');
+  }
+ }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ await writeFile(resolve(output,'acting-motion-sheet.png'),actingSheet.toBuffer('image/png'));
+ if(process.env.ACTING_CLIP==='1'){
+  const clip=resolve(output,'acting-clip');await mkdir(clip,{recursive:true});
+  for(let i=0;i<60;i++){
+   const data=await page.evaluate(t=>{window.lyricFrame.renderFrame(t,270,true);return document.querySelector('#videoCanvas').toDataURL('image/png').split(',')[1]},i/10);
+   await writeFile(resolve(clip,'frame-'+String(i).padStart(3,'0')+'.png'),Buffer.from(data,'base64'));
+  }
+ }
+ console.log('PASS: animated character region with static camera, real performer match cut and deterministic acting.');
+
 
 
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');

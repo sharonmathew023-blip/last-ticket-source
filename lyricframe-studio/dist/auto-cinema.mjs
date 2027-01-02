@@ -2,7 +2,7 @@
 // the generated scene plan in preview and export. No network/LLM is required.
 import {SCENES} from './director.mjs?v=flex1';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=flex1';
+import {parsePlan} from './scene-plan.mjs?v=acting1';
 import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=flex1';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
@@ -38,7 +38,15 @@ export const CINEMA_PROPS=['lantern','heart','book','letter','flower','clock','u
 export const CINEMA_ATMOSPHERES=['petals','fireflies','rain','snow','dust','none'];
 const propWords={book:/\b(book|page|reading|reads|diary|vaasikkura|vaasikka|variyaakki|pusthakam|kavithai)\b|പുസ്തകം|புத்தகம்|पुस्तक/iu,letter:/\b(letter|message|vaarthaiyaa|vaarthai|vaakkulaye|vaakku|words|note|write|pesu)\b|കത്ത്|கடிதம்|चिट्ठी/iu,heart:/\b(heart|hearts|heartbeat|nenju|nenjil|punnaana|idhayam|dil)\b|ഹൃദയം|இதயம்|दिल/iu,moon:/\b(moon|stars|sky|vinnukkula|vaan|nilavu|chand)\b|നിലാവ്|நிலவு|चाँद/iu,clock:/\b(clock|time|neram|varushama|wait)\b|സമയം|நேரம்/iu,flower:/\b(flower|flowers|rose|poo|poove)\b|പൂവ്|பூ/iu,vehicle:/\b(car|bike|ride|vandi|vandila|bus)\b|വണ്ടി|வண்டி/iu,umbrella:/\b(umbrella|rain|mazhai|mazha|baarish)\b|മഴ|மழை/iu,ring:/\b(ring|marriage|wedding|kalyanam)\b|കല്യാണം|திருமணம்/iu,bird:/\b(bird|paravai|parava|fly|freedom)\b|പക്ഷി|பறவை/iu,butterfly:/\b(butterfly|butterflies|poochi)\b|ശലഭം/iu,lantern:/\b(light|lamp|led|candle|velicham)\b|വിളക്ക്|விளக்கு/iu,pump:/\b(petrol|fuel|oothita|pump)\b/iu};
 const defaults={dark:'lantern',light:'lantern',love:'heart',joy:'butterfly',sorrow:'heart',journey:'vehicle',fuel:'pump',rain:'umbrella',farewell:'letter',waiting:'clock',memory:'book',letter:'letter',gift:'flower',family:'ring',conflict:'letter',hope:'bird',shy:'flower',reflect:'moon',instrumental:'none'};
-const acts={dark:'walk',light:'hold',love:'hug',joy:'dance',sorrow:'sit',journey:'walk',fuel:'reach',rain:'hold',farewell:'wave',waiting:'sit',memory:'idle',letter:'hold',gift:'reach',family:'idle',conflict:'point',hope:'reach',shy:'idle',reflect:'idle',instrumental:'idle'};
+const acts={dark:'walk',light:'wonder',love:'hold-hands',joy:'dance',sorrow:'cry',journey:'walk',fuel:'work',rain:'hold',farewell:'wave',waiting:'listen',memory:'sway',letter:'read',gift:'offer',family:'talk',conflict:'point',hope:'wonder',shy:'shy',reflect:'sway',instrumental:'sway'};
+function actingFor(s){
+ const authored=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]||'';
+ const rules=[[/\b(hug|embrace|reunite|reunion)\b/i,'hug'],[/\b(hold hands|hand in hand|holding hands|hand holding|reach for each other)\b/i,'hold-hands'],[/\b(run|runs|running|sprint|chase)\b/i,'run'],[/\b(jump|leap|hop)\b/i,'jump'],[/\b(sing|singing|melody|music)\b/i,'sing'],[/\b(talk|conversation|speak|whisper|confess)\b/i,'talk'],[/\b(read|reading|page|book|diary)\b/i,'read'],[/\b(gift|give|offering|present|bouquet)\b/i,'offer'],[/\b(sit|seated|sitting)\b/i,'sit'],[/\b(cry|weeping|tears)\b/i,'cry'],[/\b(look around|search|explore|wander)\b/i,'walk'],[/\b(shy|blush|look away)\b/i,'shy'],[/\b(wave goodbye|farewell|goodbye)\b/i,'wave']];
+ const explicit=rules.find(([rx])=>rx.test(authored))?.[1];
+ if(explicit)return explicit;
+ const relevant={love:['hug','hold-hands','talk'],joy:['sing','jump'],journey:['run','walk'],letter:['read','talk'],gift:['offer'],waiting:['sit'],sorrow:['cry','sit'],farewell:['wave'],shy:['shy'],dark:['walk'],reflect:['talk','read']};
+ return rules.find(([rx,value])=>relevant[s.key]?.includes(value)&&rx.test(s.text||''))?.[1]||acts[s.key]||'sway';
+}
 const face={dark:'surprised',light:'smile',love:'smile',joy:'smile',sorrow:'sad',farewell:'sad',waiting:'sad',conflict:'angry',hope:'smile',shy:'shy',gift:'smile',memory:'smile',letter:'calm'};
 const propVariants={love:['heart','ring','flower'],joy:['butterfly','flower','bird'],sorrow:['heart','letter','moon'],waiting:['clock','letter','book'],memory:['book','letter','flower'],gift:['flower','gift','ring'],hope:['bird','flower','butterfly'],reflect:['moon','clock','book'],shy:['flower','butterfly','heart']};
 function pickProp(s,seed){const matched=/\b(vinnukkula|vaanathil|stars|moon|nilavu)\b/iu.test(s.text||'')?'moon':Object.keys(propWords).find(k=>propWords[k].test(s.text||''));const choices=propVariants[s.key];return s.cinemaProp||matched||(choices?choices[seed%choices.length]:defaults[s.key])||'lantern';}
@@ -81,18 +89,20 @@ function place(s,prior,style,seed,used){
  return [...options].sort((a,b)=>(used.get(a)||0)-(used.get(b)||0)+(a===prior?.location?.toString()?2:0)-(b===prior?.location?.toString()?2:0)||(storySeed(a+seed)%97)-(storySeed(b+seed)%97))[0];
 }
 const chooseCast=s=>s.promptCast&&s.promptCast!=='auto'?s.promptCast:['love','joy','rain','memory','letter','gift','family','conflict','shy','hope','farewell'].includes(s.key)?'couple':'boy';
-const moveMap={prop:'match_cut',whip:'whip_pan',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen','cross-dissolve':'cross_dissolve'};
+const moveMap={prop:'match_cut',whip:'whip_pan',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen','cross-dissolve':'cross_dissolve','action-match':'match_cut'};
 function motivatedMove(a,b,last=''){
  if(!a||!b)return 'cut';
- if(a.location===b.location&&a.prop===b.prop)return 'cut';
- if(a.prop!=='none'&&a.prop===b.prop)return 'match-cut';
- if(['room','library','cafe'].includes(a.location)!==['room','library','cafe'].includes(b.location))return last==='portal'?'occlusion':'portal';
- if(a.location==='sky'||b.location==='sky')return a.prop===b.prop&&a.prop!=='none'?'zoom-out':'cross-dissolve';
- if(a.key==='light'||b.key==='light')return 'fill-screen';
+ const sharedActor=a.cast===b.cast||a.cast==='couple'||b.cast==='couple';
+ if(a.location===b.location&&(a.key===b.key||a.prop===b.prop))return 'cut';
+ if(a.key===b.key&&sharedActor&&last!=='action-match')return 'action-match';
+ // Default editing follows the performance, not a prop. A recurring heart
+ // or flower is not a reason to fill the frame with it.
  if(['journey','joy','fuel'].includes(b.key)&&last!=='whip')return 'whip';
+ if(sharedActor&&last!=='action-match'&&['love','joy','journey','shy','gift','farewell','family','conflict'].includes(b.key))return 'action-match';
  if(['sorrow','waiting','memory','farewell','reflect'].includes(a.key)||['sorrow','waiting','memory','farewell','reflect'].includes(b.key))return 'cross-dissolve';
- if(a.prop!=='none'&&b.prop!=='none'&&a.prop!==b.prop&&last!=='morph'&&['book','heart','letter','flower','moon','butterfly'].includes(a.prop)&&['book','heart','letter','flower','moon','butterfly'].includes(b.prop))return 'morph';
- return last==='occlusion'?'cross-dissolve':'occlusion';
+ if(a.location===b.location)return 'cut';
+ if(sharedActor&&last!=='action-match')return 'action-match';
+ return last==='cross-dissolve'?'cut':'cross-dissolve';
 }
 export function visualGroups(scenes,duration,style='valley',audioSeed=0){
  const list=[],used=new Map(),songSeed=storySeed(audioSeed+'|'+scenes.map(s=>s.text||s.promptDescription||'').join('|'));
@@ -171,27 +181,77 @@ function themedPalette(s){const source=[...(palette[s.setting]||palette.day)];co
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
 function assets(s,n){
  const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
- const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?3.9:1.7);
- if(s.prop!=='none'){
-  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.1:s.prop==='book'?1:.83;
-  const prop=item('prop_'+s.prop,s.prop,[s.cast==='couple'?-.57:.24,y,s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.10:0]);
-  if(['bird','butterfly'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:s.end,position:[s.cast==='couple'?.5:1.35,y+.36,-.15]}];
-  out.push(prop);
- }
- if(['waiting','sorrow'].includes(s.key)&&!out.some(o=>o.object==='park_bench')&&!['train','sky'].includes(s.location))out.push(item('seat','park_bench',[0,deck,-.45],1));
- const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'];
+ const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
+ const action=actingFor(s),len=s.end-s.start,at=u=>s.start+len*u;
+ const movement=(coords)=>coords.map(([u,x,z,turn=0])=>({time:at(u),position:[x,deck,z],rotation:[0,turn,0]}));
+ const actorPositions=[];
  cast.forEach((who,i)=>{
-  const pair=cast.length>1,x=pair?(i===0?-1.23:1.23):-.45,action=acts[s.key]||'idle';
-  const actual=s.location==='train'&&action==='walk'?'ride':action;
-  let o={...item(who,who,[x,deck,0],1,[0,pair?(i===0?.10:-.10):.12,0]),action:actual,face:face[s.key]||'calm'};
-  if(actual==='walk'){o.motion=[{time:s.start,position:[x-.46,deck,-1.1]},{time:s.end,position:[x+.35,deck,.3]}];o.physics={facing:'authored'};}
-  if(s.key==='love'&&pair)o.motion=[{time:s.start,position:[x,deck,0]},{time:s.end,position:[x*.88,deck,0]}];
-  if(actual==='sit'&&out.some(q=>q.id==='seat')){o.position=[pair?x*.7:0,deck,-.15];}
-  const target='prop_'+s.prop;
-  if(['hold','reach','point'].includes(actual)&&i===0&&out.some(p=>p.id===target))o.physics={...o.physics,gaze:{target,offset:[0,.25,0]},rightHand:{target,offset:[0,.08,.09]}};
-  else if(pair&&['love','shy','farewell','letter','gift'].includes(s.key))o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.8,0]}};
-  out.push(o);
+  const side=i===0?-1:1,x=pair?side*1.38:0,turn=pair?-side*.48:0;
+  let actual=action,track=null;
+  if(pair&&action==='talk'&&i===1)actual='listen';
+  if(pair&&action==='offer'&&i===1)actual='receive';
+  if(pair&&action==='shy'&&i===0)actual='listen';
+  if(s.location==='train'&&['walk','run'].includes(actual))actual='sway';
+  if(['walk','run'].includes(actual)){
+   const distance=Math.min(s.location==='room'?1.05:2.2,Math.max(.45,len*(actual==='run'?1.2:.78)));
+   track=movement([[0,x-.15,-distance*.68,.10],[.42,x+.10,-distance*.1,.13],[1,x+.28,distance*.32,.10]]);
+  }else if(actual==='dance'){
+   // Two coordinated steps with independent mirrored root paths. Feet are
+   // solved along these paths while the upper bodies dance and turn.
+   const d=s.location==='train'?.24:.42;
+   track=movement([[0,x,0,turn*.5],[.25,x-side*d,.20,turn+.38*side],[.5,x+side*d*.55,-.05,-turn*.30],[.75,x-side*d,.20,turn+.30*side],[1,x,0,turn*.5]]);
+  }else if(['hug','hold-hands'].includes(actual)&&pair){
+   const endX=side*(actual==='hug'?.66:.89);
+   track=movement([[0,x,0,turn*.65],[.32,side*1.12,.08,turn],[.68,endX,.16,turn*1.3],[1,endX,.18,turn*1.3]]);
+  }else if(actual==='offer'||actual==='receive'){
+   track=movement([[0,x,0,turn*.45],[.38,x-side*(pair?.32:0),.07,turn],[.72,x-side*(pair?.38:0),.13,turn],[1,x-side*(pair?.20:0),.05,turn*.8]]);
+  }else if(actual==='shy'){
+   track=movement([[0,x,0,turn],[.34,x+side*.19,-.13,turn*.5],[.65,x+side*.20,-.16,-turn*.6],[1,x,.02,turn]]);
+  }else if(actual==='wave'){
+   track=movement([[0,x,0,turn],[.48,x+side*.18,-.20,turn*.50],[1,x+side*.38,-.45,turn*.15]]);
+  }else if(['talk','listen','sway'].includes(actual)){
+   const d=s.location==='train'?.12:.24;
+   track=movement([[0,x,0,turn],[.5,x-side*d,.12,turn*1.1],[1,x,.02,turn*.85]]);
+  }
+  const position=track?track[0].position:[x,deck,0],rotation=track?track[0].rotation:[0,turn,0];
+  // Wait seated only when the staging supports it; no seat or flying deck
+  // should not cause a hovering or floor-sitting character.
+  if(actual==='sit'&&!['train','sky','space','underwater'].includes(s.location)){
+   if(!out.some(o=>o.id==='seat'))out.push(item('seat','park_bench',[0,deck,-.45],1));
+   position[0]=pair?side*.62:0;position[2]=-.15;
+  }else if(actual==='sit')actual='listen';
+  const o={...item(who,who,position,1,rotation),action:actual,face:face[s.key]||'calm',...(track?{motion:track}:{})};
+  if(track)o.physics={facing:'authored'};
+  if(pair)o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.65,0]}};
+  actorPositions.push(o);out.push(o);
  });
+ const propId='prop_'+s.prop;
+ if(s.prop!=='none'){
+  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.1:s.prop==='book'?.71:s.prop==='flower'?.68:.83;
+  const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?3.9:1.7);
+  const held=['read','offer','receive','hold','work'].includes(action)&&!['vehicle','pump','moon','bird','butterfly'].includes(s.prop);
+  const prop=item(propId,s.prop,[pair?-.57:.24,y,s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.1:0]);
+  if(['bird','butterfly'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:at(.55),position:[.14,y+.5,.2]},{time:s.end,position:[pair?.5:1.35,y+.36,-.15]}];
+  if(held){
+   const x=pair?-1.05:0;
+   const keys=action==='offer'&&pair?[[0,x,1.40,.48],[.32,-.65,1.67,.70],[.57,0,1.78,.69],[.82,.70,1.65,.60],[1,1.04,1.47,.45]]:
+    [[0,x,1.47,.55],[.42,x+.12,1.77,.64],[.73,x+.14,1.71,.62],[1,x,1.52,.50]];
+   prop.motion=keys.map(([u,px,py,pz])=>({time:at(u),position:[px,deck+py,pz],rotation:[0,0,s.prop==='book'?-.10+.09*Math.sin(u*Math.PI*2):0]}));
+   prop.position=prop.motion[0].position;prop.rotation=prop.motion[0].rotation;
+  }
+  out.push(prop);
+  if(held||action==='work'||action==='wonder'){
+   const actor=actorPositions[0];
+   if(actor)actor.physics={...actor.physics,gaze:{target:propId,offset:[0,.16,0]},...(['read','offer','hold','work'].includes(action)?{rightHand:{target:propId,offset:[.12,0,.10]}}:{})};
+   if(action==='offer'&&pair)actorPositions[1].physics={...actorPositions[1].physics,gaze:{target:propId,offset:[0,.16,0]},leftHand:{target:propId,offset:[-.14,0,.1]}};
+  }
+ }
+ if(pair&&['hug','hold-hands'].includes(action)){
+  // Hand contact targets the partner's inside shoulder/hand space rather
+  // than an unrelated floating heart. Contact weights ease in and out.
+  actorPositions[0].physics={...actorPositions[0].physics,rightHand:{target:cast[1],offset:[-.55,1.64,.40]}};
+  actorPositions[1].physics={...actorPositions[1].physics,leftHand:{target:cast[0],offset:[.55,1.64,.40]}};
+ }
  return {out,scatter,deck};
 }
 export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0){
@@ -206,8 +266,9 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
-  let move=moveMap[requested]||moveMap[groups[i+1].chosenTransition]||'cut';
-  const desired=move==='whip_pan'?.7:move==='cross_dissolve'?1.25:1.75;
+  const effective=moveMap[requested]?requested:groups[i+1].chosenTransition;
+  let move=moveMap[effective]||'cut';
+  const desired=move==='whip_pan'?.6:move==='cross_dissolve'?.85:effective==='action-match'?.68:1.4;
   const seconds=Math.max(.2,Math.min(desired,(s.end-s.time)*.72,(n.end-n.time)*.72));
   const pi=s.objects.find(o=>o.id.startsWith('prop_')),ni=n.objects.find(o=>o.id.startsWith('prop_'));
   const shared=pi&&ni&&pi.object===ni.object;
@@ -215,7 +276,9 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   const fallback=foreground||s.objects.find(o=>!['boy','girl'].includes(o.object))||s.objects[0];
   let tr={move,seconds,target:(pi||fallback).id};
   if(['match_cut','zoom_out'].includes(move)){
-   if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
+   const performer=s.objects.find(o=>['boy','girl'].includes(o.object)&&n.objects.some(p=>p.id===o.id&&p.object===o.object));
+   if(effective==='action-match'&&performer){tr.target=performer.id;tr.nextTarget=performer.id}
+   else if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
    else{tr.move='cross_dissolve';tr.target=fallback.id;}
   }
   if(move==='morph'){

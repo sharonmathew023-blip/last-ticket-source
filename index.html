@@ -55,7 +55,7 @@
             <p>Use a plain description, a sequence separated by “then”, or one scene per timed line. A timed scene can change in the middle of a lyric. Untimed steps share the duration evenly.</p>
             <p><code>0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl</code></p>
             <p><code>3-6 action: journey; location: street; lighting: rain; camera: pan-right; transition: whip</code></p>
-            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. Free-form filmmaking language and valid inline JSON lighting are accepted. Full scene-plan JSON automatically opens JSON mode. 21 locations include desert, snow, space, castle and underwater. Unfamiliar creative terms get a best-effort interpretation; the status shows approximations. New camera keywords: tracking, truck-left/right, crane-up/down, pedestal-up/down, dolly-zoom, whip-pan, aerial, handheld. New shot keywords: low-angle, high-angle, overhead, full-shot, extreme-wide. Common synonyms such as slow tracking shot, drone shot, establishing shot, god rays, flower field, foreground wipe and crossfade are accepted. Copy AI brief for the full supported vocabulary.</p>
+            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. Free-form filmmaking language and valid inline JSON lighting are accepted. Full scene-plan JSON automatically opens JSON mode. 21 locations include desert, snow, space, castle and underwater. Unfamiliar creative terms get a best-effort interpretation; the status shows approximations. New camera keywords: tracking, truck-left/right, crane-up/down, pedestal-up/down, dolly-zoom, whip-pan, aerial, handheld. New shot keywords: low-angle, high-angle, overhead, full-shot, extreme-wide. Common synonyms such as slow tracking shot, drone shot, establishing shot, god rays, flower field, foreground wipe, crossfade and action-match are accepted. Copy AI brief for the full supported vocabulary.</p>
             <p>Auto uses local lyric analysis. Custom prompt lets you change the shot list. JSON plan supports original procedural geometry from an external AI. No paid API or key is needed.</p>
           </div>
         </div>
@@ -112,6 +112,6 @@
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script src="./three.js"></script>
-<script type="module" src="./app.mjs?v=flex1"></script>
+<script type="module" src="./app.mjs?v=acting1"></script>
 </body>
 </html>

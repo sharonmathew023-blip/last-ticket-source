@@ -32,3 +32,21 @@ const portalPrompt=compilePrompt('0-3 action: joy; location: train; cast: couple
 const portalShot=buildCinemaPlan(portalPrompt.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0];
 const portalDoor=portalShot.objects.find(o=>o.id==='visual_door'),portalActors=portalShot.objects.filter(o=>['boy','girl'].includes(o.object));
 assert.ok(portalActors.every(a=>portalDoor.position[2]>a.position[2]+2&&portalDoor.position[1]===a.position[1]),'portal must be in front of the cast, at their floor height');
+
+// Character movement, not lens movement, must drive the new default.
+const actionCues=[{start:0,end:12,text:'Original performance test'}];
+const actions=compilePrompt('0-3 action: dance; location: courtyard; cast: couple; camera: static\n3-6 action: hold hands; location: meadow; cast: couple; camera: static; transition: action-match\n6-9 action: gift; location: library; cast: couple; prop: flower; camera: static; transition: auto\n9-12 action: read; location: room; cast: girl; prop: book; camera: static; transition: auto',actionCues,12);
+const performance=buildCinemaPlan(actions.scenes,12,actionCues).plan;
+const [dance,hold,gift,read]=performance.shots;
+assert.ok(dance.objects.filter(o=>o.object==='boy'||o.object==='girl').every(o=>o.action==='dance'&&o.motion.length===5));
+assert.ok(hold.objects.filter(o=>o.object==='boy'||o.object==='girl').every(o=>o.action==='hold-hands'&&o.motion.length>=3&&o.physics.gaze));
+assert.equal(dance.transition.move,'match_cut');assert.ok(['boy','girl'].includes(dance.transition.target));assert.equal(dance.transition.nextTarget,dance.transition.target);
+const offering=gift.objects.find(o=>o.object==='flower');assert.equal(offering.motion.length,5);assert.ok(offering.motion[0].position[0]<0&&offering.motion.at(-1).position[0]>0);
+assert.equal(gift.objects.find(o=>o.object==='boy').action,'offer');assert.equal(gift.objects.find(o=>o.object==='girl').action,'receive');
+assert.equal(read.objects.find(o=>o.object==='girl').action,'read');
+for(const shot of performance.shots){assert.deepEqual(shot.camera[0].position,shot.camera.at(-1).position,'camera stays static even when cast performs')}
+const {actorPose}=await import('./dist/scene-plan-actors.mjs');
+for(const act of ['talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway','hug','wave','cry']){
+ const early=actorPose(act,.12,'calm',3),late=actorPose(act,1.15,'calm',3);assert.notDeepEqual(early,late,act+' has an actual animated pose');
+}
+console.log('PASS: character-driven blocking, hand contact, gift handover, acting and performer-based match cut with locked camera.');
