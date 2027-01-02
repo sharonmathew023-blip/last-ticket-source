@@ -1,13 +1,13 @@
 import {preparePixelFonts} from './pixel-font.mjs';
 import {locationFor,LOCATIONS} from './staging.mjs';
 import {transitionAt,buildEditPlan,EDIT_LABELS} from './transitions.mjs';
-import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
-import {compilePrompt,promptBrief} from './prompt-director.mjs';
-import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs';
-import {audioArtSeed} from './storybook-sets.mjs';
-import {createPlayer,parsePlan,duration as planDuration} from './scene-plan.mjs';
+import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs?v=cinema2';
+import {compilePrompt,promptBrief,readPromptJSON} from './prompt-director.mjs?v=cinema2';
+import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs?v=cinema2';
+import {audioArtSeed} from './storybook-sets.mjs?v=cinema2';
+import {createPlayer,parsePlan,duration as planDuration} from './scene-plan.mjs?v=cinema2';
+import {createRenderer} from './renderer.mjs?v=cinema2';
 import {integratedBrief} from './integrated-brief.mjs';
-import {createRenderer} from './renderer.mjs';
 import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
 await preparePixelFonts();
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
@@ -77,10 +77,14 @@ function renderStoryboard(){
 function generate({keepOverrides=true,notify=true,restoredOverrides=null,duration=null}={}){
  clearTimeout(autoTimer);pause();error();promptError();let promptFailure=false;
  try{
-  const mode=app.directorMode;
+  let mode=app.directorMode;
+  const pasted=mode==='prompt'?readPromptJSON($('directorPrompt').value):null;
+  if(pasted&&Array.isArray(pasted.shots)&&(pasted.version!==undefined||pasted.objects||pasted.shots[0]?.object)){
+   $('scenePlanInput').value=JSON.stringify(pasted,null,2);promptMode('json',{dirty:false});mode='json';
+  }
   let rawJson;if(mode==='json'){promptFailure=true;rawJson=jsonValue();if(!$('lyricInput').value.trim()&&typeof rawJson.lyrics==='string')$('lyricInput').value=rawJson.lyrics;}
   const parsed=parseLyrics($('lyricInput').value,duration||app.pcm?.duration||0);
-  let scenes,blocks=[],result;
+  let scenes,blocks=[],result,interpretations=[];
   const autoScenes=buildStoryboard(parsed.cues,parsed.duration,app.analysis);
   if(mode==='json'){
    const plan=parsePlan(JSON.stringify(rawJson),{cues:parsed.cues});if(Math.abs(planDuration(plan)-parsed.duration)>.075)throw Error('JSON plan duration must match the timed lyrics or uploaded audio ('+parsed.duration.toFixed(3)+'s).');
@@ -91,14 +95,14 @@ function generate({keepOverrides=true,notify=true,restoredOverrides=null,duratio
    promptFailure=true;
    if(mode==='auto')$('directorPrompt').value=autoPrompt(autoScenes,parsed.duration,app.style,cinemaSeed());
    const compiled=compilePrompt($('directorPrompt').value,parsed.cues,parsed.duration,app.style,app.analysis);
-   scenes=compiled.scenes;blocks=compiled.blocks;
+   scenes=compiled.scenes;blocks=compiled.blocks;interpretations=compiled.notes||[];
    const signature=promptSignature(),old=restoredOverrides??(keepOverrides&&app.generatedDirection===signature?app.scenes.filter(s=>s.confidence==='manual'):[]);
    for(const sc of scenes){const saved=old.find(o=>Math.abs(o.start-sc.start)<.001&&Math.abs(o.end-sc.end)<.001&&o.text===sc.text);if(saved&&SCENES[saved.key])scenes[sc.id]=overrideScene(sc,saved.key);}
    result=buildCinemaPlan(scenes,parsed.duration,parsed.cues,app.style,cinemaSeed());promptFailure=false;
   }
   app.cues=parsed.cues;app.duration=parsed.duration;app.scenes=scenes;app.promptBlocks=blocks;app.generatedDirection=promptSignature();app.dirty=false;app.time=0;
   setCinema(result.raw,result.plan,result.groups);
-  if(mode!=='json'){$('scenePlanInput').value=JSON.stringify({...result.raw,lyrics:$('lyricInput').value},null,2);$('promptStatus').textContent=result.plan.shots.length+' cinematic shots · '+parsed.cues.length+' exact lyric cues · '+(mode==='auto'?'auto-generated from lyrics':'prompt applied');}
+  if(mode!=='json'){const edits=result.groups.filter(g=>g.editAdaptation).map(g=>g.editAdaptation.requested+' → '+g.editAdaptation.used);$('scenePlanInput').value=JSON.stringify({...result.raw,lyrics:$('lyricInput').value},null,2);$('promptStatus').textContent=result.plan.shots.length+' cinematic shots · '+parsed.cues.length+' exact lyric cues · '+(mode==='auto'?'auto-generated from lyrics':'prompt applied')+(interpretations.length?' · '+interpretations.length+' creative terms interpreted: '+interpretations.slice(0,4).map(n=>n.requested+' → '+n.used).join('; ')+(interpretations.length>4?' …':''):'');$('promptStatus').textContent+=edits.length?' · '+edits.length+' transitions adapted to available objects':'';$('promptStatus').title=[...interpretations.map(n=>n.line+' '+n.field+': '+n.requested+' → '+n.used),...edits].join('\n');}
   if(app.audioFile)audio.currentTime=0;renderStoryboard();draw(true);updateButtons();paintWave();save();if(notify)toast('Cinematic storyboard generated · '+result.plan.shots.length+' shots');return true;
  }catch(e){(promptFailure?promptError:error)(e.message);app.dirty=true;updateButtons();return false}
 }
@@ -120,7 +124,7 @@ function drawFrame(time,width=450,instant=false){
    const h=Math.round(width*16/9);
    if(!cinemaDraw||cinemaWidth!==width){disposeCinema();canvas.width=width;canvas.height=h;cinemaDraw=createPlayer(canvas,app.cinemaPlan,app.cues,{look:app.look});cinemaWidth=width;}
    cinemaDraw(time);const mode=cinemaDraw.stats?.().film||'Cinematic';$('rendererBadge').textContent=mode.includes('HDR')?'HDR · Film':'Cinematic 3D';$('rendererBadge').title=mode;return;
-  }catch(e){disposeCinema();cinemaFailure=true;if(app.exporting)throw Error('Cinematic rendering unavailable: '+e.message);if(app.directorMode==='json'){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);promptError('Cinematic geometry needs WebGL. Try a GPU-capable browser.');pause();updateButtons();return;}$('rendererBadge').textContent='Classic fallback';$('rendererBadge').title='Cinematic rendering unavailable; using existing local renderer';promptError('Cinematic WebGL failed. Preview is legacy only. Choose Classic explicitly to export, or select Film/Balanced to retry.');updateButtons();}
+  }catch(e){disposeCinema();cinemaFailure=true;if(window.TEST)throw e;if(app.exporting)throw Error('Cinematic rendering unavailable: '+e.message);if(app.directorMode==='json'){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);promptError('Cinematic geometry needs WebGL. Try a GPU-capable browser.');pause();updateButtons();return;}$('rendererBadge').textContent='Classic fallback';$('rendererBadge').title='Cinematic rendering unavailable; using existing local renderer';promptError('Cinematic WebGL failed. Preview is legacy only. Choose Classic explicitly to export, or select Film/Balanced to retry.');updateButtons();}
  }
  if(app.directorMode==='json'){if(cinemaFailure){$('rendererBadge').textContent='WebGL required';$('rendererBadge').title='JSON geometry needs WebGL';return;}}
 
@@ -136,14 +140,14 @@ function drawFrame(time,width=450,instant=false){
 const PREVIEW_WIDTHS=[450,360,300,240];let previewIndex=matchMedia('(max-width: 740px)').matches?1:0,frameAvg=16.7,lastAdapt=0;
 function previewWidth(){return PREVIEW_WIDTHS[previewIndex]}
 function previewBadge(){const badge=$('rendererBadge');if(!badge)return;if(!badge.dataset.base)badge.dataset.base=badge.title||badge.textContent;badge.title=badge.dataset.base+' · preview '+previewWidth()+'p';}
-function adaptPreview(dt,now){if(!app.playing||app.exporting||dt>200)return;frameAvg=frameAvg*.88+dt*.12;if(now-lastAdapt<1200)return;if(frameAvg>24&&previewIndex<PREVIEW_WIDTHS.length-1){previewIndex++;lastAdapt=now;frameAvg=18;previewBadge();}else if(!cinemaDraw&&frameAvg<12&&previewIndex>0){previewIndex--;lastAdapt=now;frameAvg=15;previewBadge();}}
+function adaptPreview(dt,now){if(!app.playing||app.exporting)return;dt=Math.min(dt,500);frameAvg=frameAvg*.88+dt*.12;if(now-lastAdapt<1200)return;if(frameAvg>24&&previewIndex<PREVIEW_WIDTHS.length-1){previewIndex++;lastAdapt=now;frameAvg=18;previewBadge();}else if(!cinemaDraw&&frameAvg<12&&previewIndex>0){previewIndex--;lastAdapt=now;frameAvg=15;previewBadge();}}
 function draw(force=false,width=null){if(!renderer||app.exporting&&!force)return;const now=performance.now();if(!force&&now-app.lastFrame<1000/30)return;app.lastFrame=now;const auto=!force&&width===null,start=performance.now();drawFrame(app.time,width??previewWidth(),force);if(auto)adaptPreview(performance.now()-start,performance.now());syncUI();}
 function seek(time){if(app.exporting||app.dirty||app.loading)return;app.time=clamp(Number(time)||0,0,app.duration);if(app.audioFile&&Number.isFinite(audio.duration))audio.currentTime=Math.min(app.time,audio.duration);else if(app.playing)app.clock=performance.now()-app.time*1000;draw(true);}
-function pause(){if(!app.playing)return;app.playing=false;cancelAnimationFrame(app.raf);audio.pause();$('stage').classList.remove('playing');$('playBtn').textContent='▶';$('canvasPlay').textContent='▶';$('playBtn').setAttribute('aria-label','Play');$('canvasPlay').setAttribute('aria-label','Play preview');}
+function pause(){if(!app.playing)return;app.playing=false;cancelAnimationFrame(app.raf);audio.pause();if(app.audioFile&&Number.isFinite(audio.currentTime))app.time=clamp(audio.currentTime,0,app.duration);$('stage').classList.remove('playing');$('playBtn').textContent='▶';$('canvasPlay').textContent='▶';$('playBtn').setAttribute('aria-label','Play');$('canvasPlay').setAttribute('aria-label','Play preview');}
 function tick(){if(!app.playing)return;app.time=app.audioFile?audio.currentTime:(performance.now()-app.clock)/1000;if(app.time>=app.duration||app.audioFile&&audio.ended){app.time=app.duration;pause();draw(true);return;}draw();app.raf=requestAnimationFrame(tick);}
 async function play(){
  if(app.exporting||app.loading||app.dirty||!app.scenes.length)return;
- if(app.playing){pause();return}
+ if(app.playing){pause();draw(true);return}
  if(app.time>=app.duration-.04)seek(0);
  try{if(app.audioFile){audio.muted=app.muted;await audio.play()}else app.clock=performance.now()-app.time*1000;
  app.playing=true;$('stage').classList.add('playing');$('playBtn').textContent='Ⅱ';$('canvasPlay').textContent='Ⅱ';$('playBtn').setAttribute('aria-label','Pause');$('canvasPlay').setAttribute('aria-label','Pause preview');tick();
@@ -259,7 +263,14 @@ $('autoDirector').onclick=()=>{if(app.directorMode!=='auto')promptMode('auto');}
 $('customDirector').onclick=()=>{if(app.directorMode!=='prompt')promptMode('prompt');};
 $('jsonDirector').onclick=()=>{if(app.directorMode!=='json'){if(!$('aiDirection').value)$('aiDirection').value=$('directorPrompt').value;promptMode('json');}};$('scenePlanInput').oninput=markDirty;
 $('renderLook').onchange=()=>{app.look=$('renderLook').value;disposeCinema();cinemaFailure=false;promptError();draw(true);updateButtons();save();};
-$('directorPrompt').oninput=markDirty;$('clearPrompt').onclick=()=>{$('directorPrompt').value='';markDirty();$('directorPrompt').focus();};
+$('directorPrompt').oninput=markDirty;$('directorPrompt').addEventListener('paste',event=>{
+ const value=event.clipboardData?.getData('text/plain');if(!value)return;
+ const parsed=readPromptJSON(value);
+ if(parsed&&Array.isArray(parsed.shots)&&(parsed.version!==undefined||parsed.objects||parsed.shots[0]?.object)){
+  event.preventDefault();$('scenePlanInput').value=value;promptMode('json');
+  $('directorNotice').replaceChildren(document.createTextNode('Detected scene-plan JSON. Generate to validate and render it.'),node('small','','Local processing · no paid API required'));
+ }
+});$('clearPrompt').onclick=()=>{$('directorPrompt').value='';markDirty();$('directorPrompt').focus();};
 $('promptHelp').onclick=()=>{const hidden=$('promptDetails').hidden;$('promptDetails').hidden=!hidden;$('promptHelp').setAttribute('aria-expanded',String(hidden));};
 $('promptExample').onclick=()=>{
  let d=app.duration;try{d=parseLyrics($('lyricInput').value,app.pcm?.duration||0).duration}catch{}

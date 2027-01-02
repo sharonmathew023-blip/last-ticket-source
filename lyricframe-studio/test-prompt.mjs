@@ -44,8 +44,8 @@ assert.throws(()=>compilePrompt('',cues,duration),/Enter a director prompt/);
 assert.throws(()=>compilePrompt('0-5 action: joy\n4-6 action: waiting',cues,duration),/cannot overlap/);
 assert.throws(()=>compilePrompt('0-9 action: joy',cues,duration),/must fit/);
 assert.throws(()=>compilePrompt('0-2',cues,duration),/range and visual direction/);
-assert.throws(()=>compilePrompt('location: moon',cues,duration),/unknown location/);
-assert.throws(()=>compilePrompt('A purple octopus pilots a submarine',cues,duration),/no supported visual instructions/);
+assert.equal(compilePrompt('location: moon',cues,duration).blocks[0].cinemaLocation,'sky');
+assert.ok(compilePrompt('A purple octopus pilots a submarine',cues,duration).notes.length>0);
 assert.throws(()=>compilePrompt('x'.repeat(PROMPT_LIMIT+1),cues,duration),/under/);
 assert.deepEqual(compilePrompt(directions,cues,duration),compilePrompt(directions,cues,duration),'Pure timestamp deterministic compilation');
 const json=createProject({text:lyrics,cues,duration,scenes:plan.scenes,directorMode:'prompt',directorPrompt:directions});
@@ -53,3 +53,48 @@ const restored=parseProject(JSON.stringify(json));assert.equal(restored.director
 assert.equal(parseProject({text:lyrics}).directorMode,'auto');
 assert.ok(promptBrief(lyrics,duration).includes(lyrics));
 console.log('PASS: custom visual prompt ignores lyric semantics, plain-language and timed shot lists, independent caption timing/gaps, explicit camera/cast/mood/location/edit, continuous shot blocks, validation, deterministic compile, and project JSON persistence.');
+
+// Regression: the customer's ninth timed direction used camera: tracking.
+const nine=Array.from({length:9},(_,i)=>i+'-'+(i+1)+' action: journey; location: street; camera: '+(i===8?'tracking':'static')).join('\n');
+const nineCues=[{start:0,end:9,text:'A fictional journey'}];
+const ninePlan=compilePrompt(nine,nineCues,9);
+assert.equal(ninePlan.blocks[8].camera,'tracking');
+const {buildCinemaPlan}=await import('./dist/auto-cinema.mjs');
+const cinema=buildCinemaPlan(ninePlan.scenes,9,nineCues).plan;
+const follow=cinema.shots.at(-1),actor=follow.objects.find(o=>o.object==='boy');
+for(const i of [0,2]){
+ const d=actor.motion.at(-1).position[i]-actor.motion[0].position[i];
+ assert.ok(Math.abs(follow.camera.at(-1).position[i]-follow.camera[0].position[i]-d)<1e-8,'tracking camera follows the character motion');
+ assert.ok(Math.abs(follow.camera.at(-1).target[i]-follow.camera[0].target[i]-d)<1e-8);
+}
+const cameraTerms={'slow tracking shot':'tracking','slider left':'truck-left','dolly right':'truck-right','jib up':'crane-up','boom down':'crane-down','vertical rise':'pedestal-up','vertical drop':'pedestal-down','vertigo shot':'dolly-zoom','swish pan':'whip-pan','drone shot':'aerial','subtle handheld':'handheld'};
+const paths=new Set();
+for(const [alias,key] of Object.entries(cameraTerms)){
+ const p=compilePrompt('action: journey; location: meadow; camera: '+alias,nineCues,9);
+ assert.equal(p.blocks[0].camera,key);
+ const camera=buildCinemaPlan(p.scenes,9,nineCues).plan.shots[0].camera;
+ paths.add(JSON.stringify(camera));
+ assert.ok(camera.length>=2&&camera.every(k=>k.position.every(Number.isFinite)&&k.target.every(Number.isFinite)&&k.fov>=20&&k.fov<=85));
+}
+assert.equal(paths.size,Object.keys(cameraTerms).length,'new camera moves are actually distinct');
+for(const shot of ['low-angle','high-angle','overhead','full-shot','extreme-wide']){
+ const p=compilePrompt('action: reflect; shot: '+shot,nineCues,9);
+ assert.equal(p.blocks[0].shot,shot);assert.ok(buildCinemaPlan(p.scenes,9,nineCues).plan.shots[0].camera.length);
+}
+const aliasPlan=compilePrompt('action: smile; location: ocean shore; lighting: volumetric lighting; camera: slow tracking shot; shot: full body; atmosphere: falling petals; mood: playful; prop: rose; cast: two people; transition: foreground pass',nineCues,9);
+assert.deepEqual([aliasPlan.blocks[0].key,aliasPlan.blocks[0].cinemaLocation,aliasPlan.blocks[0].setting,aliasPlan.blocks[0].camera,aliasPlan.blocks[0].shot,aliasPlan.blocks[0].cinemaAtmosphere,aliasPlan.blocks[0].promptMood,aliasPlan.blocks[0].cinemaProp,aliasPlan.blocks[0].promptCast,aliasPlan.blocks[0].cinemaTransition],['joy','coast','gold','tracking','full-shot','petals','joy','flower','couple','occlusion']);
+assert.match(promptBrief('Original text',9),/camera: .*tracking.*dolly-zoom/);
+assert.equal(compilePrompt('camera: rocket teleport',nineCues,9).blocks[0].camera,'slow-pan');
+console.log('PASS: ninth-line tracking regression, 11 distinct motion paths, expanded shot framing and cinematic synonyms.');
+
+const customLighting=compilePrompt('lighting: {"key":{"color":"#ffd6a0","intensity":2.5,"position":[2,4,6]},"rim":{"color":"#99ccff"}}\n0-3 camera: gliding follow shot; location: underwater castle; character: man and woman; prop: unicorn\n3-6 camera: hyperlapse; action: heartfelt reunion',cues,duration);
+assert.equal(customLighting.blocks[0].camera,'tracking');assert.equal(customLighting.blocks[0].cinemaLocation,'underwater');assert.equal(customLighting.blocks[0].promptCast,'couple');
+const lights=buildCinemaPlan(customLighting.scenes,duration,cues).plan.shots[0].lighting;
+assert.deepEqual(lights.key,{color:'#ffd6a0',intensity:2.5,position:[2,4,6]});assert.equal(lights.rim.color,'#99ccff');
+assert.ok(customLighting.notes.some(n=>n.requested==='unicorn'&&n.approximate));
+assert.ok(customLighting.notes.some(n=>n.requested==='hyperlapse'));
+const structured=compilePrompt(JSON.stringify({shots:[{start:0,end:3,location:'a cathedral',camera:'crane up',lighting:{key:{color:'#ffd6a0',intensity:2}}},{start:3,end:6,action:'reunion',location:'forest'}]}),cues,duration);
+assert.equal(structured.blocks[0].camera,'crane-up');assert.equal(structured.blocks[0].cinemaLocation,'courtyard');assert.equal(structured.blocks[1].cinemaLocation,'forest');
+assert.equal(buildCinemaPlan(structured.scenes,duration,cues).plan.shots[0].lighting.key.color,'#ffd6a0');
+assert.throws(()=>compilePrompt('0-5 camera: hyperlapse\n4-6 action: waiting',cues,duration),/cannot overlap/,'malformed timings still rejected');
+console.log('PASS: unknown terms interpreted openly, nested JSON lighting retained and creative JSON shot list accepted.');

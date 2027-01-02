@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {resolve,extname} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {timedPrompt,lyrics} from './test-unified-upgrade.mjs';
 const root=resolve('dist'),mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.ttf':'font/ttf'};
@@ -9,7 +10,7 @@ const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+(new 
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:412,height:846},isMobile:true,hasTouch:true,acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>window.lyricFrame?.app?.cinemaPlan);
@@ -38,11 +39,11 @@ try{
  console.log('PASS: mobile root editor, all 23 shots, actual HDR frames, exact seeks and integrated AI handoff/import; no page errors.');
  // Short offline export through the same canvas & audio controls with a test signal.
  await page.locator('#customDirector').click();
- await page.locator('#lyricInput').fill('0-0.50 A new day');
- await page.locator('#directorPrompt').fill('0-0.50 action: joy; location: train; lighting: gold; cast: couple; prop: vehicle; transition: cut');
- const sr=48000,len=sr/2,buf=Buffer.alloc(44+2*len);
+ await page.locator('#lyricInput').fill('0-0.70 A new day\n0.8-1.48 The journey begins\n1.5-2.2 A bright horizon');
+ await page.locator('#directorPrompt').fill('0-0.8 action: joy; location: room; lighting: gold; cast: couple; prop: heart; transition: cut\n0.8-1.5 action: journey; location: train; lighting: sunset; cast: couple; prop: vehicle; transition: fly-through\n1.5-2.2 action: hope; location: sky; lighting: dream; cast: couple; prop: moon; transition: tile-reveal');
+ const sr=48000,len=Math.round(sr*2.2),buf=Buffer.alloc(44+2*len);
  buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(sr,24);buf.writeUInt32LE(sr*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(2*len,40);
- for(let i=0;i<800;i++)buf.writeInt16LE(Math.round(4500*Math.sin(i*.13)),44+2*i);
+ for(const t of [0,.8,1.5])for(let i=0;i<500;i++)buf.writeInt16LE(Math.round(6000*Math.sin(i*.37)*Math.exp(-i/150)),44+2*(Math.round(t*sr)+i));
  await page.locator('#audioFile').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:buf});
  await page.waitForFunction(()=>!document.querySelector('#exportBtn').disabled,{},{timeout:30000});
  await page.locator('#exportBtn').click();await page.locator('#quality').selectOption('720');await page.waitForFunction(()=>!document.querySelector('#startExport').disabled);
@@ -50,5 +51,18 @@ try{
  assert.match(await page.locator('#exportStatus').innerText(),/^Ready/);
  const filename=await page.locator('#downloadVideo').getAttribute('download'),bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await (await fetch(document.querySelector('#downloadVideo').href)).arrayBuffer())));
  await fs.writeFile(dir+'/'+filename,Buffer.from(bytes));console.log('Actual export',filename,bytes.length);
+ const probe=spawnSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',dir+'/'+filename],{encoding:'utf8'});
+ assert.equal(probe.status,0,probe.stderr||'ffprobe must be installed for this test');
+ const output=JSON.parse(probe.stdout),video=output.streams.find(s=>s.codec_type==='video'),audio=output.streams.find(s=>s.codec_type==='audio');
+ assert.ok(audio,'encoded audio must be present');assert.equal(video.width,720);assert.equal(video.height,1280);
+ assert.equal(Number(video.nb_read_frames),66);assert.equal(video.avg_frame_rate,'30/1');
+ assert.ok(Math.abs(Number(output.format.duration)-2.2)<.08);
+ const pcm=spawnSync('ffmpeg',['-v','error','-i',dir+'/'+filename,'-map','0:a:0','-f','s16le','-ac','1','-ar','48000','pipe:1'],{maxBuffer:4e6});
+ assert.equal(pcm.status,0,pcm.stderr?.toString());
+ for(const onset of [0,.8,1.5]){
+  let peak=0,at=0;for(let i=Math.max(0,Math.round((onset-.025)*48000));i<Math.min(pcm.stdout.length/2,Math.round((onset+.025)*48000));i++){const a=Math.abs(pcm.stdout.readInt16LE(i*2));if(a>peak){peak=a;at=i/48000}}
+  assert.ok(peak>1000&&Math.abs(at-onset)<.025,'missing or shifted audio impulse at '+onset);
+ }
+ console.log('PASS: actual offline movie contains 66 decoded frames and synchronized-duration audio',video.codec_name,audio.codec_name,output.format.duration);
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r))}

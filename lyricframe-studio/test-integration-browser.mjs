@@ -27,9 +27,19 @@ try{
  await page.waitForFunction(()=>window.lyricFrame.app.cues.length===2&&document.querySelector('#directorPrompt').value.includes('prop: book')&&!window.lyricFrame.app.dirty);
  const result=await page.evaluate(()=>{const c=document.querySelector('canvas'),snap=t=>{window.lyricFrame.seek(t);return c.toDataURL()};const a=snap(.4),b=snap(2.2);return {varied:a!==b,deterministic:a===snap(.4),mode:window.lyricFrame.cinema()?.film,fit:document.documentElement.scrollWidth<=innerWidth,prompt:document.querySelector('#directorPrompt').value}});
  assert(result.varied&&result.deterministic&&result.fit);assert.match(result.mode,/HDR depth \+ volumetric/);
- await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('0-1.5 action: reading; location: library; lighting: god rays; prop: book; atmosphere: fireflies; cast: boy\n1.5-3 action: shy glance; location: flower field; prop: butterfly; transition: morph; cast: couple');await page.locator('#generateBtn').click();
+ await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('0-1.5 action: reading; location: library; lighting: god rays; prop: book; atmosphere: fireflies; cast: boy; camera: tracking\n1.5-3 action: shy glance; location: flower field; prop: butterfly; transition: morph; cast: couple; camera: crane up; shot: high angle');await page.locator('#generateBtn').click();
  await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='prompt'&&!window.lyricFrame.app.dirty);
- assert(await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots[0].objects.some(o=>o.object==='book')&&window.lyricFrame.app.cinemaPlan.shots[0].transition.move==='morph'));
+ assert(await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots[0].objects.some(o=>o.object==='book')&&window.lyricFrame.app.cinemaPlan.shots[0].transition.move==='morph'&&window.lyricFrame.app.cinemaGroups[0].camera==='tracking'&&window.lyricFrame.app.cinemaGroups[1].camera==='crane-up'));
+ // Unknown creative terms and comma-containing nested lighting do not reject the prompt.
+ await page.locator('#directorPrompt').fill('lighting: {"key":{"color":"#ffd6a0","intensity":2}}\n0-1.5 action: joy; location: underwater castle; camera: super-smooth tracking; cast: couple\n1.5-3 action: wonder; location: celestial garden; camera: hyperlapse; prop: unicorn');
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>!window.lyricFrame.app.dirty);
+ assert.match(await page.locator('#promptStatus').innerText(),/creative terms interpreted/);
+ assert.equal(await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots[0].lighting.key.color),'#ffd6a0');
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ // Full valid versioned scene-plan JSON pasted into Custom automatically opens JSON mode.
+ const completeJSON=await page.locator('#scenePlanInput').inputValue();await page.locator('#directorPrompt').evaluate((el,value)=>{const data=new DataTransfer();data.setData('text/plain',value);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))},completeJSON);await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='json');await page.locator('#generateBtn').click();
+ await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='json'&&!window.lyricFrame.app.dirty);
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
  await page.locator('#jsonDirector').click();await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='json'&&!window.lyricFrame.app.dirty);
  assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
  const old=await page.locator('#scenePlanInput').inputValue();await page.locator('#scenePlanInput').fill('{"version":999}');await page.locator('#generateBtn').click();assert.match(await page.locator('#promptError').innerText(),/Unsupported|unknown/i);await page.locator('#scenePlanInput').fill(old);await page.locator('#generateBtn').click();await page.waitForFunction(()=>!window.lyricFrame.app.dirty);

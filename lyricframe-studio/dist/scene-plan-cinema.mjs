@@ -21,7 +21,7 @@ void main(){
  float depth=texture2D(depthTex,vUv).r;vec3 end=worldAt(vUv,min(depth,.9999));vec3 ray=normalize(end-eye);float distance=min(length(end-eye),38.);
  float stepSize=distance/steps,trans=1.;vec3 scattering=vec3(0.);
  // Forward-scattering lobe, plus diffuse skylight. Shadow test at every world-space sample.
- float mu=dot(ray,sunDir),phase=.23+.77*pow(max(mu,0.),5.);
+ float mu=dot(ray,sunDir),phase=.19+1.12*pow(max(mu,0.),6.);
  // Stable spatial dithering (no frame-dependent state).
  float jitter=fract(52.9829189*fract(dot(floor(vUv*noiseScale),vec2(.06711056,.00583715))));
  for(int i=0;i<24;i++){if(float(i)>=steps)break;
@@ -67,7 +67,7 @@ void main(){
  vec2 q=vUv-.5;c*=exposure*(1.-vignette*dot(q,q)*1.55);
  float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,saturation),0.);
  c*=mix(vec3(.95,.98,1.055),vec3(1.045,1.015,.96),smoothstep(.06,.95,l));
- c=aces(c);
+ c=aces(c);c=mix(c,smoothstep(vec3(0.),vec3(1.),c),.13);
  // Deterministic grain, before the output colorspace conversion.
  c=max(c+(hash(floor(vUv*res))-.5)*grain*.26,0.);
  gl_FragColor=vec4(c,1.);

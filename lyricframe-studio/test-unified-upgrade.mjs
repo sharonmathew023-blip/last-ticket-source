@@ -55,3 +55,28 @@ assert.deepEqual(plan.raw,buildCinemaPlan(compilePrompt(timedPrompt,cues,duratio
 const brief=integratedBrief(lyrics,timedPrompt,duration);
 assert.ok(brief.includes(timedPrompt)&&brief.includes('45.010000')&&brief.includes('previous shot’s outgoing transition'));
 console.log('PASS: all 23 requested shot boundaries; enclosed sets, seated train rides, moving scenery, sky and fair objects; deterministic plans and integrated AI JSON brief.');
+
+// Authored regional set and acting regression: do not turn unfamiliar verbs into idle.
+const regionalActions=[
+ ['proud-walk','paddy-field','walk'],['chase-butterfly','paddy-field','run'],
+ ['hide-and-peek','village-door','peek'],['flip-book','classroom','read'],
+ ['head-scratch','flower-room','shrug'],['talk','village-street','talk']
+];
+const regionalLyrics=[{start:0,end:12,text:'Original regional scene'}];
+const regionalPrompt=regionalActions.map(([action,location],i)=>`${i*2}-${i*2+2} action: ${action}; location: ${location}; cast: boy; camera: tracking; prop: none`).join('\n');
+const region=buildCinemaPlan(compilePrompt(regionalPrompt,regionalLyrics,12).scenes,12,regionalLyrics);
+assert.deepEqual(region.groups.map(s=>s.location),regionalActions.map(s=>s[1]));
+assert.deepEqual(region.plan.shots.map(s=>s.objects.find(o=>o.object==='boy').action),regionalActions.map(s=>s[2]));
+assert.ok(region.plan.shots[1].objects.find(o=>o.object==='boy').motion.length>=2);
+assert.ok(region.plan.objects.some(o=>o.id==='rice_terraces'));
+assert.ok(region.plan.objects.some(o=>o.id==='classroom_board'));
+assert.ok(region.plan.shots[4].objects.some(o=>o.object==='flower_garland'));
+assert.equal(plan.plan.shots[20].transition.move,'match_cut');
+assert.equal(plan.plan.shots[20].transition.target,plan.plan.shots[20].transition.nextTarget);
+assert.equal(plan.plan.shots[18].transition.move,'morph');
+const manyLyrics=[{start:0,end:34,text:'Original test'}];
+const manyPrompt=Array.from({length:34},(_,i)=>`${i}-${i+1} action: walk; location: sky; cast: girl; prop: none; transition: cut`).join('\n');
+const many=buildCinemaPlan(compilePrompt(manyPrompt,manyLyrics,34).scenes,34,manyLyrics);
+assert.equal(many.plan.shots.length,34);
+assert.deepEqual(many.plan.shots.map(s=>s.time),Array.from({length:34},(_,i)=>i));
+console.log('PASS: regional locations, six literal action verbs, grounded motion, matching and morphing prop IDs, more than 32 explicit shots preserved.');
