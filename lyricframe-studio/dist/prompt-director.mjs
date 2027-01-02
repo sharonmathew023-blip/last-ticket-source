@@ -29,16 +29,37 @@ const aliases={
  cast:{auto:['auto','default'],boy:['boy','man','male','boy alone','man alone','solo boy'],girl:['girl','woman','female','girl alone','woman alone','solo girl'],couple:['couple','pair','both','two characters','lovers']},
  mood:{dark:['dark','fearful','scary'],light:['bright','discovery'],love:['love','romantic','romance','loving'],joy:['joy','happy','cheerful','excited','joyful'],sorrow:['sad','sorrow','sadness','heartbroken','melancholy','lonely'],journey:['adventure','determined','journey'],fuel:['effort','struggle'],rain:['rain','stormy'],farewell:['farewell','bittersweet'],waiting:['longing','waiting'],memory:['memory','nostalgic','dreamy'],letter:['letter','tender'],gift:['gift','surprise'],family:['family'],conflict:['conflict','angry','tense'],hope:['hope','hopeful','uplifting'],shy:['shy','bashful'],reflect:['reflect','calm','quiet','peaceful']}
 };
+// Additional cinematic controls have real v2 equivalents. The legacy renderer
+// still receives its supported transition/action vocabulary on GPU fallback.
+Object.assign(aliases.transition,{'match-cut':['match-cut','anchored match'],'fill-screen':['fill-screen','object zoom'],'zoom-out':['zoom-out'],'portal':['portal','doorway reveal'],'fly-through':['fly-through','through opening'],'morph':['morph','object morph'],'tile-reveal':['tile-reveal','voxel reveal'],'particle-dissolve':['particle-dissolve','particle reveal']});
+aliases.prop=Object.fromEntries(['lantern','heart','book','letter','flower','clock','umbrella','moon','gift','ring','bird','butterfly','vehicle','pump','none'].map(k=>[k,[k]]));
+aliases.atmosphere=Object.fromEntries(['petals','fireflies','rain','snow','dust','none'].map(k=>[k,[k]]));
+aliases.action.love.push('confess','confession','reach for each other','eye contact','hand holding','slow embrace','reconciliation');
+aliases.action.letter.push('read','reading','reading a book','turn pages','whisper','conversation','recite');
+aliases.action.shy.push('glance','shy glance','look away','blushing');
+aliases.action.journey.push('stroll','run toward','wander','approach','walk away');
+aliases.action.hope.push('dream','dreaming','stargaze','look up');
+aliases.location.garden.push('meadow','flower field','sunflower field','woodland','forest path','park bench');
+aliases.location.room.push('library','cafe','café','reading room','bedroom window');
+aliases.location.hill.push('rooftop','cliff','mountain','open sky','hilltop viewpoint');
+aliases.location.street.push('city lane','neon alley','rainy road','town square');
+aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
+aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
+aliases.lighting.night.push('starlight','moonlit','low key');
+aliases.camera['push-in'].push('dolly forward','slow dolly');
+aliases.camera['pull-out'].push('crane out','reveal shot');
+aliases.camera.orbit.push('arc shot','360 orbit');
+aliases.shot['close-up'].push('extreme close-up','detail shot','macro');
 const normal=value=>String(value).toLowerCase().normalize('NFKC').replace(/[-_]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const contains=(source,phrase)=>(' '+source+' ').includes(' '+normal(phrase)+' ');
 const options=key=>Object.keys(aliases[key]);
-function resolve(field,value){const n=normal(value);for(const [key,words] of Object.entries(aliases[field]))if(normal(key)===n||words.some(w=>normal(w)===n))return key;return null;}
+function resolve(field,value){const n=normal(value);if(Object.hasOwn(aliases[field],value.trim().toLowerCase()))return value.trim().toLowerCase();for(const [key,words] of Object.entries(aliases[field]))if(normal(key)===n||words.some(w=>normal(w)===n))return key;return null;}
 function find(field,source){
  let best=null,score=0;
  for(const [key,words] of Object.entries(aliases[field]))for(const word of words){const n=normal(word);if(contains(source,n)&&n.length>score){score=n.length;best=key;}}
  return best;
 }
-const fieldRx=/(?:^|[;,\s])\b(action|location|lighting|setting|shot|camera|transition|cast|mood)\s*[:=]\s*/gi;
+const fieldRx=/(?:^|[;,\s])\b(action|location|lighting|setting|shot|camera|transition|cast|mood|prop|atmosphere)\s*[:=]\s*/gi;
 const stamp=String.raw`(?:\d+:\d{2}(?::\d{2})?(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`;
 const timed=new RegExp(String.raw`^\s*(?:\[|\*)?\s*(${stamp})\s*(?:-->|[-–—]|to)\s*(${stamp})\s*(?:\]|\*)?\s*[:|]?\s+(.+)$`,'i');
 const clock=s=>{const p=s.replace(',','.').split(':').map(Number);return p.slice(1).some(n=>n>=60)?NaN:p.reduce((a,b)=>a*60+b,0);};
@@ -67,7 +88,7 @@ function parseDirection(value,label){
  const impliedCast=/\b(?:couple|pair|both|two characters|lovers|boy and girl|girl and boy)\b/.test(n)?'couple':
   /\b(?:a |the )?(?:boy|man)\b/.test(n)&&!/\b(?:girl|woman)\b/.test(n)?'boy':
   /\b(?:a |the )?(?:girl|woman)\b/.test(n)&&!/\b(?:boy|man)\b/.test(n)?'girl':null;
- const guessed={action,location:find('location',n),lighting:find('lighting',n),shot:find('shot',n),camera:find('camera',n),
+ const guessed={action,prop:null,atmosphere:null,location:find('location',n),lighting:find('lighting',n),shot:find('shot',n),camera:find('camera',n),
   // "rain" by itself is not a transition command; nor is "light".
   transition:/\b(?:transition|cut|wipe|sweep|whip pan|focus pull|rack focus|light reveal)\b/.test(n)?find('transition',n):null,
   cast:impliedCast, mood:find('mood',n)};
@@ -81,7 +102,7 @@ function normalizeDirection(d,style,previous=null){
  const key=d.action||'reflect',v=SCENES[key]||SCENES.reflect,base={key,motion:v.motion,setting:d.lighting||v.setting,face:d.mood?SCENES[d.mood].face:v.face,camera:d.camera||v.camera,thread:v.thread,desc:v.desc};
  const promptLocation=d.location||locationFor({...base,text:''},style,previous);
  const shot=d.shot||shotFor(base);
- return {...base,shot,promptLocation,promptShot:d.shot||null,promptTransition:d.transition||'auto',promptCast:d.cast||'auto',promptMood:d.mood||key,emotionShift:null,
+ return {...base,shot,promptLocation,promptShot:d.shot||null,promptTransition:Object.hasOwn(EDIT_LABELS,d.transition)?d.transition:'auto',cinemaTransition:d.transition||'auto',cinemaProp:d.prop||null,cinemaAtmosphere:d.atmosphere||null,promptCast:d.cast||'auto',promptMood:d.mood||key,emotionShift:null,
   confidence:'prompt',matched:[],negated:[],metaphors:[]};
 }
 export function compilePrompt(prompt,cues,duration,style='railway',analysis=null){

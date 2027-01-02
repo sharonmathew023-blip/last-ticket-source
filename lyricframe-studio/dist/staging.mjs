@@ -4,7 +4,7 @@ import {clamp,mix,smooth} from './director.mjs';
 const PI=Math.PI,TAU=PI*2;
 export const LOCATIONS={room:'Room',station:'Station platform',street:'Street',garden:'Garden path',hill:'Hill overlook',courtyard:'Courtyard'};
 const rail=/\b(train|railway|railroad|station|ticket|platform|rail|locomotive)\b|ട്രെയിൻ|റെയിൽ|ரயில்|स्टेशन/i;
-const indoors=/\b(room|bedroom|house|home|parents|door|inside|classroom)\b|വീട്|മുറി|வீடு|घर/i;
+const indoors=/\b(room|bedroom|house|home|parents|door|window|inside|classroom)\b|വീട്|മുറി|வீடு|घर/i;
 const road=/\b(road|street|bike|car|bus|petrol|fuel|vehicle|vandi|vandila|theru|theruvellam)\b|തെരുവ്|റോഡ്|சாலை|सड़क/i;
 const school=/\b(school|classroom|childhood|college)\b|പള്ളിക്കൂടം|பள்ளி|स्कूल/i;
 const outside=/\b(garden|park|tree|flowers|forest|hill|valley|river)\b|മല|தோட்டம்/i;

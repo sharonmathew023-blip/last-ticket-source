@@ -3,35 +3,48 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
-const dist=fileURLToPath(new URL('./dist/',import.meta.url)),mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.ttf':'font/ttf'};
+const root=fileURLToPath(new URL('../_site/',import.meta.url)),mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.ttf':'font/ttf'};
+execFileSync(process.execPath,[fileURLToPath(new URL('./build-pages.mjs',import.meta.url))]);
 const server=createServer(async(req,res)=>{
- try{const url=new URL(req.url,'http://localhost');const f=resolve(dist,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!f.startsWith(dist.replace(/\/$/,'')+sep))throw Error('invalid path');const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]??'application/octet-stream'});res.end(data)}
+ try{const url=new URL(req.url,'http://localhost');const request=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;const f=resolve(root,'.'+request);if(!f.startsWith(root.replace(/\/$/,'')+sep))throw Error('invalid path');const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]??'application/octet-stream'});res.end(data)}
  catch{res.writeHead(404);res.end()}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
- const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
+ const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  const base='http://127.0.0.1:'+server.address().port;
- await page.goto(base);await page.waitForFunction(()=>window.lyricFrame);
- const fonts=await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family.replace(/["']/g,''),status:f.status})));
- assert.equal(fonts.filter(f=>f.family.startsWith('Lyric')&&f.status==='loaded').length,3,JSON.stringify(fonts));
- assert(await page.locator('#autoDirector').isVisible());
- await page.locator('#lyricInput').fill('0-1 A little light\n1.5-3 മഴയിൽ ഒരു പുഞ്ചിരി');
- await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cues.length===2);await page.evaluate(()=>window.lyricFrame.seek(1.25));
- await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('A couple waits at the station at sunset; shot: close-up; camera: push-in');await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='prompt'&&window.lyricFrame.app.promptBlocks.length>0);
- await page.getByRole('link',{name:'Open AI cinematic director'}).click();
- await page.waitForFunction(()=>document.querySelector('#renderLook').value==='balanced');
- await page.locator('#cinemaDemo').click();await page.waitForFunction(()=>window.draw&&document.querySelector('#msg').textContent.startsWith('Playing 6 shots'),{},{timeout:120000});
- const result=await page.evaluate(()=>{
-  const c=document.querySelector('canvas'),snap=t=>{window.draw(t);return c.toDataURL()};const a=snap(1.1),b=snap(4.1),d=snap(7.1);return {varied:a!==b&&b!==d,deterministic:a===snap(1.1),mode:window.draw.stats().film,fit:document.documentElement.scrollWidth<=innerWidth}
- });
- assert(result.varied&&result.deterministic&&result.fit);assert.match(result.mode,/HDR|Classic/);
- await page.getByRole('link',{name:'Book transition demo'}).click();await page.waitForFunction(()=>typeof window.draw==='function');
- const book=await page.evaluate(()=>{const c=document.querySelector('canvas'),snap=t=>{window.draw(t);return c.toDataURL()};const a=snap(.8),b=snap(2.8);return a!==b&&a===snap(.8)});
- assert(book);assert.deepEqual(errors,[]);
- console.log('PASS: combined routes, mobile defaults, bundled fonts, Auto/Custom, six-shot scene-plan rendering and deterministic book demo. Renderer:',result.mode);
+ await page.goto(base);await page.waitForFunction(()=>window.lyricFrame&&window.lyricFrame.app.cinemaPlan);
+ assert(!await page.getByText('Visual world',{exact:true}).count());assert(!await page.getByText('Open AI cinematic director',{exact:true}).count());assert(!await page.getByText('Try book match transition',{exact:true}).count());
+ const fonts=await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family.replace(/["']/g,''),status:f.status})));assert.equal(fonts.filter(f=>f.family.startsWith('Lyric')&&f.status==='loaded').length,3,JSON.stringify(fonts));
+ assert.equal(await page.locator('#renderLook').inputValue(),'balanced');
+ await page.locator('#lyricInput').fill('0-1 Read a book by the window\n1.5-3 A new dawn gives us hope');
+ await page.waitForFunction(()=>window.lyricFrame.app.cues.length===2&&document.querySelector('#directorPrompt').value.includes('prop: book')&&!window.lyricFrame.app.dirty);
+ const result=await page.evaluate(()=>{const c=document.querySelector('canvas'),snap=t=>{window.lyricFrame.seek(t);return c.toDataURL()};const a=snap(.4),b=snap(2.2);return {varied:a!==b,deterministic:a===snap(.4),mode:window.lyricFrame.cinema()?.film,fit:document.documentElement.scrollWidth<=innerWidth,prompt:document.querySelector('#directorPrompt').value}});
+ assert(result.varied&&result.deterministic&&result.fit);assert.match(result.mode,/HDR depth \+ volumetric/);
+ await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('0-1.5 action: reading; location: library; lighting: god rays; prop: book; atmosphere: fireflies; cast: boy\n1.5-3 action: shy glance; location: flower field; prop: butterfly; transition: morph; cast: couple');await page.locator('#generateBtn').click();
+ await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='prompt'&&!window.lyricFrame.app.dirty);
+ assert(await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots[0].objects.some(o=>o.object==='book')&&window.lyricFrame.app.cinemaPlan.shots[0].transition.move==='morph'));
+ await page.locator('#jsonDirector').click();await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.directorMode==='json'&&!window.lyricFrame.app.dirty);
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ const old=await page.locator('#scenePlanInput').inputValue();await page.locator('#scenePlanInput').fill('{"version":999}');await page.locator('#generateBtn').click();assert.match(await page.locator('#promptError').innerText(),/Unsupported|unknown/i);await page.locator('#scenePlanInput').fill(old);await page.locator('#generateBtn').click();await page.waitForFunction(()=>!window.lyricFrame.app.dirty);
+ assert.equal(new URL(page.url()).pathname,'/');
+ const short=await page.request.get(base+'/lyricframe-studio/dist/index.html');assert.match(await short.text(),/url=..\/..\//);
+ const redirect=await page.request.get(base+'/scene-plan.html');assert.match(await redirect.text(),/director=json/);
+ // Short two-shot real export uses synthetic test impulses, not any song.
+ await page.locator('#autoDirector').click();
+ await page.locator('#lyricInput').fill('0-0.4 A light appears\n0.6-1 A new dawn');
+ const sr=44100,len=sr,fixture=Buffer.alloc(44+len*2);
+ fixture.write('RIFF',0);fixture.writeUInt32LE(fixture.length-8,4);fixture.write('WAVEfmt ',8);fixture.writeUInt32LE(16,16);fixture.writeUInt16LE(1,20);fixture.writeUInt16LE(1,22);fixture.writeUInt32LE(sr,24);fixture.writeUInt32LE(sr*2,28);fixture.writeUInt16LE(2,32);fixture.writeUInt16LE(16,34);fixture.write('data',36);fixture.writeUInt32LE(len*2,40);
+ for(let i=0;i<len;i++)if(i<1000)fixture.writeInt16LE(Math.round(6000*Math.sin(i*.15)),44+i*2);
+ await page.locator('#audioFile').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:fixture});await page.waitForFunction(()=>!document.getElementById('exportBtn').disabled);
+ await page.locator('#exportBtn').click();await page.locator('#quality').selectOption('720');await page.waitForFunction(()=>!document.getElementById('startExport').disabled);
+ await page.locator('#startExport').click();await page.waitForFunction(()=>!document.getElementById('downloadVideo').hidden||document.getElementById('exportStatus').textContent.startsWith('Export failed'),{},{timeout:180000});
+ assert.match(await page.locator('#exportStatus').innerText(),/^Ready/);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: root Studio, removed launcher/theme controls, automatic lyric prompt, real HDR render, custom keywords, integrated JSON validation, old-link redirect and real short 720p export. Renderer:',result.mode);
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

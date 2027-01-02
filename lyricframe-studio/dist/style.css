@@ -19,3 +19,8 @@
 @media(max-width:620px){#directorPrompt{font-size:16px;height:190px}.mode-button{font-size:14px;min-height:41px}.prompt-tools .inline-btn{min-height:36px}.prompt-status{font-size:13px}}
 /* Keep the picture in view while the larger director form scrolls. */
 @media(min-width:961px) and (min-height:760px){.preview-panel{position:sticky;top:86px}}
+.director-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#scenePlanInput{width:100%;min-height:148px;resize:vertical;color:var(--text);background:#111318;border:1px solid #39404d;border-radius:9px;padding:10px;font:14px/1.4 ui-monospace,monospace}
+#renderLook{width:100%;margin-top:5px;padding:10px;color:var(--text);background:#111318;border:1px solid #39404d;border-radius:9px}
+#directorPrompt[readonly]{opacity:.94}
+.prompt-tools{flex-wrap:wrap}

@@ -38,6 +38,16 @@ const data={
  reflect:{label:'Reflective moment',icon:'◌',color:'#7d8298',desc:'The pair share a quiet cinematic moment; motion follows the beat.',setting:'day',motion:'reflect',words:[]},
  instrumental:{label:'Instrumental',icon:'♫',color:'#555c70',desc:'The visual world continues with rhythm and no lyric text.',setting:'day',motion:'dance',words:[]}
 };
+// Additional phrase vocabulary for transliterated and native-script romance.
+const CONTEXT_WORDS={letter:['vaarthai','vaarthaiyaa','vaasikkura','vaasikka','variyaakki','vaakkulaye','vaakku','pesikkura','വാക്കുകൾ','വായിക്കുന്നു','வார்த்தை','வாசிக்கிறாய்','शब्द'],
+ love:['unnoda','un kooda','unakkaga','unnai paarkka','konja venum','konjam','കൂടെ','ഒപ്പം','உன்னோட','உன்னுடன்','तुम्हारे साथ'],
+ sorrow:['punnaana','punnaana nenju','vaattura','vaadura','nenju valikkudhu','heart aches','വേദനിക്കുന്നു','வாடுகிறேன்','வலி','दिल दुखता'],
+ shy:['vizhi','vizhigal','veekura','paakkaiy','paakkaiyil','kan paarvai','നോട്ടം','கண்ணோட்டம்','नज़र'],
+ waiting:['konja neram','neram','kaathirunthen','കുറച്ചു നേരം','நேரம்','थोड़ी देर'],
+ hope:['vinnukkula','vaanathil','new sky','look to the sky','ആകാശം','வானம்','आसमान'],
+ journey:['vazhi maathi','vazhi maatha','change course','new path','വഴി മാറി','வழி மாறி','रास्ता बदल']
+};
+for(const [key,words] of Object.entries(CONTEXT_WORDS))data[key].words.push(...words);
 export const SCENES=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{...v,key:k}]));
 // Phase 2: sentence-level direction, context, metaphors, negation and story flow.
 const DIRECTION={
@@ -74,6 +84,7 @@ const normalize=s=>s.toLowerCase().normalize('NFKC').replace(/[’']/g,'').repla
 const NEGATOR_TOKENS=new Set(['no','not','never','none','nobody','nothing','nowhere','neither','nor','without','dont','doesnt','didnt','cant','cannot','wont','wouldnt','shouldnt','isnt','arent','wasnt','werent','aint','couldnt','havent','hasnt','hadnt','hardly','barely','nahi','nahin','na','mat','bin','bina','binaa','illa','illai','illay','alla','vendam','venda','illathai','illathe','ഇല്ല','അല്ല','വേണ്ട','ഇല്ലാതെ','ഇല്ലാത്ത','ഒരിക്കലും','இல்லை','இல்ல','வேண்டாம்','இன்றி','ஒருபோதும்','नहीं','मत','ना','बिना','कभी']);
 const INVERT={sorrow:'hope',dark:'light',conflict:'love',rain:'light',joy:'sorrow',love:'conflict',hope:'sorrow',light:'dark',farewell:'love',waiting:'love',family:'conflict',gift:'conflict',letter:'conflict',memory:'sorrow',journey:'conflict',fuel:'sorrow',shy:'conflict',reflect:'sorrow',instrumental:'reflect'};
 const METAPHORS=[
+ {key:'love',phrases:['unnoda konja neram','un kooda konja neram','spend some time together','a little time with you','നിന്നോടൊപ്പം കുറച്ചു നേരം','உன்னோட கொஞ்ச நேரம்']},
  {key:'sorrow',phrases:['rain in my eyes','rain in my heart','raining in my heart','tears like rain','tears are falling like rain','drowning in tears','ocean of tears','river of tears','cried a river','kannir mazha','kanneer mazhai','kannir thulikal','broken inside','heart in pieces','shattered heart','paper heart','without you','you are gone','not here anymore','empty inside','lost my heart','heart cries','heart weeps','soul cries','my heart is crying']},
  {key:'love',phrases:['you are my light','my sunshine','light of my life','you are my moon','moon of my life','jewel of my eyes','apple of my eye','piece of my heart','my heartbeat','my everything','my world','beautiful soul','en uyire','en jeevan','nee en velicham','nila nee','chand nee','dont leave me','dont go','do not leave','do not go','never leave me','never leave you','never go', 'dont want to leave you','dont want to leave','do not want to leave','not want to leave','please stay','stay with me','காதலிக்கிறேன்','காதலிக்கிறோம்','காதலிக்கிறான்','காதலிக்கிறாள்','ഗാതലിക്കുന്നു','പ്രണയിക്കുന്നു','സ്നേഹിക്കുന്നു','സ്നേഹിക്കുന്ന','kadhalikkiren','kadhalikkiren','premikkunnu','snehikkunnu','എൻറെ വെളിച്ചം','എൻറെ ലോകം','என் வெளிச்சம்','என் உலகம்','मेरी रोशनी','मेरी दुनिया']},
  {key:'journey',phrases:['heart is a train','train of life','life is a journey','road of life','on the road again','miles to go','crossing oceans','unknown road','far from home']},
@@ -191,7 +202,7 @@ export function analyseAudio(buf){
  return {duration,energy,peaks,bpm:Math.round(60/beat),beat,offset:phase*step};
 }
 const PROJECT_STYLES=['railway','city','valley'];
-export function createProject({name='Untitled music video',text='',style='railway',duration=0,audio=null,bpm=null,cues=[],scenes=[],directorMode='auto',directorPrompt=''}={}){
+export function createProject({name='Untitled music video',text='',style='railway',duration=0,audio=null,bpm=null,cues=[],scenes=[],directorMode='auto',directorPrompt='',scenePlan=null,look=null}={}){
  const cleanName=String(name||'').trim().slice(0,64)||'Untitled music video';
  return {
   format:'lyricframe-project',version:1,name:cleanName,
@@ -200,7 +211,7 @@ export function createProject({name='Untitled music video',text='',style='railwa
   audio:typeof audio==='string'?audio:null,
   bpm:Number.isFinite(+bpm)?+bpm:null,
   text:String(text??''),
-  directorMode:directorMode==='prompt'?'prompt':'auto',directorPrompt:String(directorPrompt??'').slice(0,16000),
+  directorMode:['prompt','json'].includes(directorMode)?directorMode:'auto',...(scenePlan?{scenePlan}:{}),...(['balanced','film','classic'].includes(look)?{look}:{}),directorPrompt:String(directorPrompt??'').slice(0,16000),
   cues:(Array.isArray(cues)?cues:[]).filter(c=>c&&typeof c.text==='string'&&Number.isFinite(+c.start)&&Number.isFinite(+c.end)&&+c.end>+c.start).map(c=>({start:+c.start,end:+c.end,text:c.text})),
   overrides:(Array.isArray(scenes)?scenes:[]).filter(s=>s&&s.confidence==='manual'&&SCENES[s.key]&&Number.isFinite(+s.start)&&Number.isFinite(+s.end)&&+s.end>+s.start).map(s=>({start:+s.start,end:+s.end,text:typeof s.text==='string'?s.text:'',key:s.key}))
  };
@@ -224,7 +235,7 @@ export function parseProject(input){
   duration:Number.isFinite(+raw.duration)&&+raw.duration>0?+raw.duration:0,
   audio:typeof raw.audio==='string'?raw.audio:null,
   bpm:Number.isFinite(+raw.bpm)?+raw.bpm:null,
-  text,overrides,directorMode:raw.directorMode==='prompt'?'prompt':'auto',directorPrompt:typeof raw.directorPrompt==='string'?raw.directorPrompt.slice(0,16000):''
+  text,overrides,directorMode:['prompt','json'].includes(raw.directorMode)?raw.directorMode:'auto',...(raw.scenePlan?{scenePlan:raw.scenePlan}:{}),...(['balanced','film','classic'].includes(raw.look)?{look:raw.look}:{}),directorPrompt:typeof raw.directorPrompt==='string'?raw.directorPrompt.slice(0,16000):''
  };
 }
 export const DEMO_TEXT=`0-3 The quiet city sleeps beneath the rain
