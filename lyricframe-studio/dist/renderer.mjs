@@ -794,7 +794,7 @@ function create3D(){
   }
 
   // Elevated 9:16 Hero Diorama Camera (shows circular plaza + bridge + temple + mountains + sky simultaneously!)
-  const move=scene?.camera||'static',e=smooth(stage.u),intensity=(scene?.cameraIntensity??1)*(mood?.motion||1),close=shot==='close-up',wideShot=shot==='wide',tracking=shot==='tracking';
+  const move=scene?.camera||'static',e=smooth(stage.u),intensity=(scene?.cameraIntensity??1)*(mood?.motion||1),close=shot==='close-up',wideShot=['wide','extreme-wide','overhead','full-shot'].includes(shot),tracking=shot==='tracking';
   let angle=(diorama?stage.angle*.45:stage.angle)+.04*sin(t*.42);
   let dist=wideShot?13.2:close?7.8:tracking?11.2:10.4;
   let lookY=close?1.95:wideShot?2.05:1.95;
@@ -807,6 +807,12 @@ function create3D(){
   else if(move==='tilt-down')lookY-=.12*intensity*e;
   else if(move==='handheld')angle+=.012*sin(t*3);
   else if(move==='slow-pan')angle+=.06*sin(t*.5);
+  else if(move==='tracking')angle+=(e-.5)*.12;
+  else if(move==='truck-left')angle-=.26*e;
+  else if(move==='truck-right')angle+=.26*e;
+  else if(move==='whip-pan')angle+=(e-.5)*.46;
+  else if(move==='dolly-zoom')dist+=.65*e;
+  if(shot==='extreme-wide')dist+=2.5;
   const visible=stage.actors.filter(a=>a.visible);
   const span=visible.length>1?Math.abs((visible[1].x-visible[0].x)*cos(angle)-(visible[1].z-visible[0].z)*sin(angle)):0;
   dist=Math.max(dist,(span+1.65)/(.91*2*Math.tan(21*Math.PI/180)*(w/h)));
@@ -815,6 +821,12 @@ function create3D(){
   const center=stage.center;
   // Slightly higher diorama crane angle in outdoor temple plaza scenes (rises gently in twilight climax!)
   let camY=(diorama?(wideShot?5.2:close?3.4:4.35):(wideShot?3.8:close?2.8:3.1))+(twilight&&diorama?.65*e:0);
+  if(shot==='low-angle')camY=1.45;
+  if(shot==='high-angle')camY=6;
+  if(shot==='overhead')camY=10.5;
+  if(move==='crane-up'||move==='pedestal-up')camY+=e*(move==='crane-up'?3.2:1.3);
+  if(move==='crane-down'||move==='pedestal-down')camY+=(1-e)*(move==='crane-down'?3.2:1.3);
+  if(move==='aerial')camY+=4.5;
   const edit=stage.edit,p=edit?.strength||0,dir=edit?.direction||1,signOfEdit=edit?.side==='out'?1:-1;
   let roll=0,lateral=0;
   if(edit&&p>0){
@@ -872,7 +884,13 @@ function create3D(){
 // Emergency 2.5D fallback updated to vibrant reference palette
 function drawFallback(ctx,w,h,t,scene,style,b,stage){
  const setting=scene?.setting||'day',palette=scenePalette(setting),action=scene?.motion||'reflect',scale=w/540;ctx.save();ctx.scale(scale,scale);const W=540,H=h/scale;
- const edit=stage.edit,p=edit?.strength||0,dir=edit?.direction||1,side=edit?.side==='out'?1:-1;
+ if(shot==='low-angle')camY=1.45;
+  if(shot==='high-angle')camY=6;
+  if(shot==='overhead')camY=10.5;
+  if(move==='crane-up'||move==='pedestal-up')camY+=e*(move==='crane-up'?3.2:1.3);
+  if(move==='crane-down'||move==='pedestal-down')camY+=(1-e)*(move==='crane-down'?3.2:1.3);
+  if(move==='aerial')camY+=4.5;
+  const edit=stage.edit,p=edit?.strength||0,dir=edit?.direction||1,side=edit?.side==='out'?1:-1;
  if(edit){ctx.translate(W*.5,H*.5);ctx.rotate(dir*p*(edit.kind==='whip'?.15:edit.kind==='overhead'?.10:.02));ctx.scale(1+p*(edit.kind==='focus'?.28:.12),1+p*.16);ctx.translate(-W*.5-dir*side*p*W*(edit.kind==='whip'?.36:.06),-H*.5-(edit.kind==='overhead'?H*.15*p:0));}
  for(let i=0;i<9;i++){let x=i*79-40,y=H*.46+sin(i*2.1)*40;ctx.fillStyle=i%2?'#7ab8db':'#b8e3fa';ctx.beginPath();ctx.moveTo(x-60,H*.76);ctx.lineTo(x+35,y);ctx.lineTo(x+120,H*.76);ctx.closePath();ctx.fill();}
  ctx.fillStyle=isTwilight(setting)?'#291a70':stage.location==='room'?'#cfa072':stage.location==='street'?'#647080':'#58c426';ctx.fillRect(0,H*.68,W,H*.32);

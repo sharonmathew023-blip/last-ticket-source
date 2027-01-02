@@ -34,6 +34,7 @@ try{
   c.drawImage(im,x+6,y+6,308,548);c.fillStyle='#fff5d8';c.font='bold 17px sans-serif';c.fillText(labels[i],x+12,y+580);
  }
  assert.ok(!frames[0].equals(frames[1])&&!frames[1].equals(frames[2])&&!frames[2].equals(frames[3]));
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'transition must not silently fall back to Classic');
  assert.ok(frames[0].equals(await frame(moments[0])),'seek must reproduce identical actual pixels');
  await page.locator('#autoDirector').click();
  await page.locator('#lyricInput').fill('0-2 A coffee shop waits by the rain\n2-4 Farewell beside the ocean\n4-6 Festival lights brighten the street');
@@ -41,5 +42,31 @@ try{
  const other=await frame(1.1);assert.ok(!other.equals(frames[0]));await writeFile(resolve(output,'different-auto-song.png'),other);
  const beforeTake=await page.evaluate(()=>JSON.stringify(window.lyricFrame.app.cinemaRaw));await page.locator('#newTake').click();await page.waitForFunction(()=>window.lyricFrame.app.take===1&&!window.lyricFrame.app.dirty);assert.notEqual(await page.evaluate(()=>JSON.stringify(window.lyricFrame.app.cinemaRaw)),beforeTake);
  await writeFile(resolve(output,'contact-sheet.png'),sheet.toBuffer('image/png'));
+ // Sample actual motion on both sides of four edits, rather than only
+ // inspecting two frozen frames adjacent to a cut. Synthetic captions only.
+ await page.locator('#customDirector').click();
+ await page.locator('#lyricInput').fill('0-2.5 A bright day\n2.5-5 A new place\n5-7.5 The road opens\n7.5-10 The story ends\n10-12.5 Light returns');
+ await page.locator('#directorPrompt').fill('0-2.5 action: joy; location: train; lighting: day; cast: couple; shot: wide; prop: heart; transition: cut\n2.5-5 action: love; location: meadow; lighting: gold; cast: couple; prop: flower; transition: morph\n5-7.5 action: journey; location: street; lighting: day; prop: vehicle; transition: whip\n7.5-10 action: reflect; location: coast; lighting: sunset; prop: moon; transition: crossfade\n10-12.5 action: reading; location: library; lighting: day; prop: book; transition: portal');
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cinemaPlan?.shots.length===5&&!window.lyricFrame.app.dirty);
+ assert.deepEqual(await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots.slice(0,4).map(s=>s.transition.move)),['morph','whip_pan','cross_dissolve','portal']);
+ const editSheet=createCanvas(5*205,4*375),ec=editSheet.getContext('2d');
+ ec.fillStyle='#14141c';ec.fillRect(0,0,editSheet.width,editSheet.height);
+ const editFrame=async t=>Buffer.from(await page.evaluate(t=>{window.lyricFrame.renderFrame(t,360,true);return document.querySelector('#videoCanvas').toDataURL('image/png').split(',')[1]},t),'base64');
+ for(let i=0;i<4;i++){
+  const center=(i+1)*2.5,label=['Morph: compact voxel','Whip: motion smear','Dissolve: soft blend','Portal: continuous space'][i];
+  const offsets=[-.48,-.24,-.012,.24,.48];let last=null;
+  for(let j=0;j<offsets.length;j++){
+   const t=center+offsets[j],f=await editFrame(t),im=await loadImage(f),x=j*205,y=i*375;
+   ec.drawImage(im,x+6,y+4,192,341);ec.fillStyle='#fff5d8';ec.font='bold 12px sans-serif';ec.fillText(j===0?label:offsets[j].toFixed(2)+'s',x+6,y+364);
+   const probe=createCanvas(40,72),pc=probe.getContext('2d');pc.drawImage(im,0,0,40,72);const pix=pc.getImageData(0,20,40,52).data;
+   let sum=0,sq=0;for(let k=0;k<pix.length;k+=4){const v=(pix[k]+pix[k+1]+pix[k+2])/3;sum+=v;sq+=v*v}
+   const count=pix.length/4;assert.ok(sq/count-(sum/count)**2>45,'transition must not become a blank solid screen');
+   if(last)assert.ok(!f.equals(last),'transition must animate across sampled times');last=f;
+   if(j===2){const replay=await editFrame(t);if(!f.equals(replay)){await writeFile(resolve(output,'nondeterministic-'+i+'-first.png'),f);await writeFile(resolve(output,'nondeterministic-'+i+'-replay.png'),replay)}assert.ok(f.equals(replay),label+' transition seeking is deterministic');}
+  }
+ }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'all four edited transition families must remain on actual HDR');
+ await writeFile(resolve(output,'transition-motion-sheet.png'),editSheet.toBuffer('image/png'));
+
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
