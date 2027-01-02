@@ -4,6 +4,8 @@ const $=s=>document.querySelector(s);
 const say=(m,error=false)=>{$('#msg').textContent=m;$('#msg').dataset.error=String(error)};
 let draw,plan,cues=[],rawPlan,playing=false,time=0,origin=0,lastDraw=0,selected=0,pcm=null,audioUrl='',downloadUrl='',exporting=false,cancelled=false,audioLoad=0,dirty=false;
 const audio=new Audio();audio.preload='auto';
+// Mobile starts with a smaller preview canvas; the selected export resolution is independent.
+if(matchMedia('(max-width: 740px)').matches)$('#previewQuality').value='360';
 const stamp=t=>Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');
 const dimensions=(quality,ratio)=>{
  const [a,b]=ratio.split(':').map(Number);return a>b?[Math.round(quality*a/b/2)*2,quality]:[quality,Math.round(quality*b/a/2)*2];
@@ -12,7 +14,7 @@ const length=()=>plan?duration(plan):0;
 function update(){
  $('#seek').disabled=!plan||exporting;$('#toggle').disabled=!plan||exporting;$('#toggle').textContent=playing?'Pause':'Play';
  $('#savePlan').disabled=!plan||exporting||dirty;$('#export').disabled=!plan||!pcm||exporting||dirty;
- $('#ratio').disabled=exporting;$('#previewQuality').disabled=exporting;$('#removeAudio').disabled=exporting||!pcm;$('#clock').textContent=stamp(time)+'.'+Math.floor(time%1*10)+' / '+stamp(length());$('#seek').value=time;
+ $('#ratio').disabled=exporting;$('#previewQuality').disabled=exporting;$('#renderLook').disabled=exporting;$('#removeAudio').disabled=exporting||!pcm;$('#clock').textContent=stamp(time)+'.'+Math.floor(time%1*10)+' / '+stamp(length());$('#seek').value=time;
  for(const selector of ['#audio','#lyrics','#json','#creative','#play','#loadPlan','#quality','#cinemaDemo','#sample','#proceduralSample','#portalSample','#shotEdit','#applyShot'])$(selector).disabled=exporting||((selector==='#shotEdit'||selector==='#applyShot')&&!plan);
 }
 function pause(){if(playing&&pcm)time=Math.min(length(),audio.currentTime);playing=false;audio.pause();update();}
@@ -25,7 +27,7 @@ function highlight(){if(!plan)return;const active=frameState(plan,time).i;$('#ti
 function chooseShot(i){selected=i;const shot=rawPlan.shots[i];$('#shotInfo').textContent='Shot '+(i+1)+' · '+shot.time+'–'+(shot.end??plan.shots[i].end)+'s';$('#shotEdit').value=JSON.stringify(shot,null,2);$('#shotEdit').disabled=false;$('#applyShot').disabled=false;}
 function timeline(){
  const container=$('#timeline');container.replaceChildren();
- plan.shots.forEach((s,i)=>{const b=document.createElement('button');b.textContent=stamp(s.time)+' · '+(s.transition.move??'scene').replaceAll('_',' ');b.onclick=()=>{pause();seek(s.time);chooseShot(i)};container.append(b)});
+ plan.shots.forEach((s,i)=>{const b=document.createElement('button');b.textContent=stamp(s.time)+' · '+(s.transition.move??'scene').replaceAll('_',' ');b.title=b.textContent;b.onclick=()=>{pause();seek(s.time);chooseShot(i)};container.append(b)});
  chooseShot(Math.min(selected,plan.shots.length-1));highlight();
 }
 function validateDuration(p){if(pcm&&Math.abs(duration(p)-pcm.duration)>.075)throw Error('Scene plan must end at '+pcm.duration.toFixed(3)+'s (uploaded audio duration). Edit the last shot end or regenerate the AI prompt.')}
@@ -36,9 +38,9 @@ function importPlan({autoplay=true,keepTime=false}={}){
    nextRaw=JSON.parse(clean),next=parsePlan($('#json').value,{cues:nextCues});
   validateDuration(next);
   const old=$('canvas'),c=old.cloneNode();[c.width,c.height]=dimensions(+$('select#previewQuality').value,$('#ratio').value);
-  candidate=createPlayer(c,next,nextCues);const at=keepTime?Math.min(time,duration(next)):0;candidate(at);
+  candidate=createPlayer(c,next,nextCues,{look:$('#renderLook').value});const at=keepTime?Math.min(time,duration(next)):0;candidate(at);
   pause();old.replaceWith(c);draw?.dispose();draw=candidate;plan=next;cues=nextCues;rawPlan=nextRaw;dirty=false;time=at;window.draw=draw;$('#seek').max=duration(plan);timeline();update();
-  say('Playing '+plan.shots.length+' shots. '+plan.warnings.join('. '));if(autoplay)resume();return true;
+  $('#renderMode').textContent=draw.stats?.().film??'Legacy renderer';say('Playing '+plan.shots.length+' shots. '+plan.warnings.join('. '));if(autoplay)resume();return true;
  }catch(e){candidate?.dispose();pause();say(e.message+(draw?' · Previous preview paused.':''),true);return false}
 }
 async function loadSample(path){
@@ -77,7 +79,7 @@ $('#copy').onclick=async()=>{
 $('#play').onclick=()=>importPlan();
 $('#toggle').onclick=()=>playing?pause():resume();
 $('#seek').oninput=()=>{const destination=+$('input#seek').value;pause();seek(destination)};
-for(const id of ['#ratio','#previewQuality'])$(id).onchange=()=>{if(plan&&!dirty)importPlan({autoplay:false,keepTime:true})};
+for(const id of ['#ratio','#previewQuality','#renderLook'])$(id).onchange=()=>{if(plan&&!dirty)importPlan({autoplay:false,keepTime:true})};
 $('#applyShot').onclick=()=>{
  if(dirty){say('Import your other changes before editing a shot.',true);return}
  const old=$('#json').value;
@@ -97,7 +99,7 @@ $('#export').onclick=async()=>{
   validateDuration(plan);const [w,h]=dimensions(+$('select#quality').value,$('#ratio').value),mode=await detectOfflineMode(w,pcm,h);
   if(!mode)throw Error('No supported offline video/audio codec pair. Try another browser; the classic Studio has a real-time fallback.');
   $('#exportFormat').textContent=mode.label+' · '+w+'×'+h;$('#exportStatus').textContent='Preparing render…';
-  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;renderer=createPlayer(canvas,plan,cues);
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;renderer=createPlayer(canvas,plan,cues,{look:$('#renderLook').value});
   const blob=await exportOffline({mode,pcm,duration:Math.min(duration(plan),pcm.duration),canvas,renderFrame:t=>renderer(t),isCancelled:()=>cancelled,onProgress:p=>{$('#progress').value=p.completed/p.total;$('#exportStatus').textContent=p.finalizing?'Finalizing audio and video…':p.completed+'/'+p.total+' frames · '+Math.ceil(p.eta)+'s left'}});
   if(cancelled)throw new DOMException('Export cancelled.','AbortError');
   downloadUrl=URL.createObjectURL(blob);$('#download').href=downloadUrl;$('#download').download='lyricframe-film.'+mode.ext;$('#download').textContent='Download '+mode.ext.toUpperCase();$('#download').hidden=false;$('#exportStatus').textContent='Ready · '+(blob.size/1048576).toFixed(1)+' MB';

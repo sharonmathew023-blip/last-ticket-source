@@ -92,8 +92,8 @@ Colors are 6-digit hex. Each dimension is a positive number (0.01 to 50). Each o
 Lyrics:
 ${lyrics}`;
 export const buildPrompt=buildV2Prompt;
-export function createPlayer(canvas,plan,cues=[]){
- if(plan.version===SCENE_PLAN_V2)return createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration});
+export function createPlayer(canvas,plan,cues=[],options={}){
+ if(plan.version===SCENE_PLAN_V2)return createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look:options.look??'film'});
  const T=window.THREE,W=canvas.width,H=canvas.height,X=canvas.getContext('2d');
  need(X,'Canvas 2D is unavailable');need(T,'3D engine is unavailable');
  const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H,false);

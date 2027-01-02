@@ -34,3 +34,9 @@ Verification: all eight npm test scripts passed. Cloud Chromium at 393×852 rend
 - Expanded transitions and validation while preserving legacy plans and classic Studio.
 - Integrated local audio decode and master playback timeline, scene editing, creative-direction prompt, project JSON, four ratios, preview resolution selection, and existing offline audio/video muxer.
 - Added pure schema/acting regression tests. Browser/device and codec verification results are reported separately.
+
+### Scene-plan film quality upgrade
+- HDR render targets, depth-aware cinematic focus and contact AO, real shadow-tested volumetric lights, softened multi-scale bloom, ACES-style color, 3D sky and atmosphere.
+- Physical-material variations, beveled voxel surfaces, seeded instanced scenery with object budgets; redesigned original six-shot sample.
+- Distance-driven planted-foot gait, two-bone arms/legs, gaze, contact targets, ballistic jumps and deterministic secondary response.
+- Film/Balanced/Classic GPU modes, unchanged audio-master timeline and offline export; stricter optional fields plus physics/scatter regressions.

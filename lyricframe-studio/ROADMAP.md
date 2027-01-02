@@ -27,3 +27,6 @@ Next: implement pass_in_front, morph and fly_through transitions against the v2 
 ### Cinematic film integration
 
 Implemented: original actor rigs + absolute motion/joints, expanded transition engine, directional shadows and procedural atmosphere, upgraded separate Studio workflow with audio, exact timeline, shot JSON editing, project saves, four ratios and deterministic exporter. Remaining: physical contact/IK and rig customization, more realistic volumetric lighting and real 3D word placement, mobile profiling and device codec QA, real-time fallback in the new editor, richer graphical timeline and object manipulation.
+
+### Film quality checkpoint
+Implemented: real HDR/depth film pipeline, world-space shadowed volumetric illumination, deterministic IK/contact/secondary-motion primitives, seeded shader-safe geometry scatter, quality modes. Next: improve authoring of hand-off/collision interactions and environment-specific blocking, more detailed facial/rhythm choreography, physically simulated cloth/collisions if needed, richer textures, and hardware/mobile performance measurements. Existing art direction is preserved; full external reference fidelity still depends on the AI-authored scene plan and hardware.

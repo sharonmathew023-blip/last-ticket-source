@@ -1,20 +1,22 @@
 import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
+import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
 import {createActor} from './scene-plan-actors.mjs';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
-export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration}){
+export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){
  const T=window.THREE,W=canvas.width,H=canvas.height,X=canvas.getContext('2d');
  need(T&&X,'3D/2D canvas is unavailable');
- const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});R.setSize(W,H,false);
- const cam=new T.PerspectiveCamera(45,W/H,.01,320),portalCam=new T.PerspectiveCamera(45,W/H,.01,320),baseCam=new T.PerspectiveCamera(45,W/H,.01,320),library=createBoxLibrary(T),defs=new Map(plan.objects.map(o=>[o.id,o]));
+ const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});R.setSize(W,H,false);R.shadowMap.type=T.PCFShadowMap??1;R.toneMapping=T.NoToneMapping??0;
+ const film=createFilmPipeline(T,R,W,H,look);
+ const cam=new T.PerspectiveCamera(45,W/H,.01,320),portalCam=new T.PerspectiveCamera(45,W/H,.01,320),baseCam=new T.PerspectiveCamera(45,W/H,.01,320),library=createBoxLibrary(T,{film:look!=='classic'}),defs=new Map(plan.objects.map(o=>[o.id,o]));
  const cache=new Map(),targetPos=new T.Vector3(0,3.4,0),forward=new T.Vector3(),goal=new T.Vector3();
  let morph=null;
  let disposed=false,portalTarget=null,portalMesh=null,portalMaterial=null,portalGeometry=null;
  function portalResources(){
   if(portalTarget)return;
-  portalTarget=new T.WebGLRenderTarget(W,H,{depthBuffer:true});
+  portalTarget=new T.WebGLRenderTarget(W,H,{depthBuffer:true,...(film.hdr?{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter}:{})});
   portalGeometry=new T.PlaneGeometry(1,1);
   portalMaterial=new T.ShaderMaterial({
    uniforms:{picture:{value:portalTarget.texture},resolution:{value:new T.Vector2(W,H)}},
@@ -39,9 +41,13 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   for(const it of v.instances.values()){
    const o=it.spec,pose=o.motion?sampleTransform(o.motion,t):o;
    it.group.position.set(...pose.position);it.group.rotation.set(...pose.rotation);it.group.scale.set(...pose.scale);
-   it.pose?.(t-v.spec.time);it.group.updateMatrixWorld(true);
-   it.center.copy(it.localCenter).applyMatrix4(it.group.matrixWorld);it.offset.copy(it.center).sub(it.group.position);
+   it.group.updateMatrixWorld(true);
   }
+  for(const it of v.instances.values())it.pose?.(t-v.spec.time,v.instances);
+  for(const it of v.instances.values()){it.group.updateMatrixWorld(true);it.center.copy(it.localCenter).applyMatrix4(it.group.matrixWorld);it.offset.copy(it.center).sub(it.group.position);}
+  for(const lamp of v.pointLights){lamp.owner.group.updateMatrixWorld(true);lamp.position.copy(lamp.localEmitter).applyMatrix4(lamp.owner.group.matrixWorld);}
+  v.particles?.update(t);
+
  }
 
  const cover=plan.shots.map(shot=>{
@@ -51,24 +57,53 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
  function getScene(i){
   if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}
   const spec=plan.shots[i],scene=new T.Scene();scene.background=new T.Color(spec.background);
-  const lighting=spec.lighting;
+  const lighting=spec.lighting,settings=filmSettings(spec,look),shadows=settings?lighting?.shadows!==false:!!lighting?.shadows;
+  const sky=settings&&T.SphereGeometry?addFilmSky(T,scene,spec):null;
+  const pointLights=[];
+
   scene.add(new T.HemisphereLight(lighting?.ambient?.color??'#ffffff','#8a6a7a',lighting?.ambient?.intensity??2));
   const light=new T.DirectionalLight(lighting?.key?.color??'#ffe0a8',lighting?.key?.intensity??1.6);light.position.set(...(lighting?.key?.position??[4,8,9]));scene.add(light);
-  if(lighting?.shadows){light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.1,far:50});light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.001;light.shadow.normalBias=.04;}
+  if(shadows){light.castShadow=true;const size=settings&&look==='film'?2048:1024;light.shadow.mapSize.set(size,size);
+   // Shadow frustum covers the physical stage; move the source along its authored direction.
+   light.position.normalize().multiplyScalar(23);light.target.position.set(0,0,-1);scene.add(light.target);
+   Object.assign(light.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:60});light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.0006;light.shadow.normalBias=.025;light.shadow.radius=2.8;
+  }
   if(lighting?.rim){const l=new T.DirectionalLight(lighting.rim.color,lighting.rim.intensity);l.position.set(...lighting.rim.position);scene.add(l)}
   if(lighting?.fog){const f=lighting.fog;scene.fog=new T.Fog(f.color,f.near,f.far)}
 
   const instances=new Map();
   if(spec.ground!==null){
    const ground=new T.Group(),tiles=[],alternate='#'+new T.Color(spec.ground).multiplyScalar(.88).getHexString();
-   for(let x=-10;x<=10;x+=2)for(let z=-16;z<=8;z+=2)tiles.push({size:[2,.5,2],position:[x,-.25,z],color:(x+z)%4?spec.ground:alternate,material:'matte'});
-   library.populate(ground,tiles);scene.add(ground);
+   if(settings){
+    const palette=[.75,.84,.92,1,1.06,1.12].map(n=>'#'+new T.Color(spec.ground).multiplyScalar(n).getHexString());
+    // Ground occupies the far background too; no abrupt checkerboard edge.
+    tiles.push({size:[72,.55,72],position:[0,-.54,-10],color:palette[1],material:'matte',texture:'clay'});
+    for(let x=-14;x<=14;x+=1.4)for(let z=-22;z<=10;z+=1.4){
+     const k=Math.abs(Math.floor(Math.sin(x*46.12+z*92.7)*13751))%palette.length;
+     tiles.push({size:[1.399,.5,1.399],position:[x,-.25,z],color:palette[k],material:'matte',texture:'pixel'});
+    }
+   }else for(let x=-10;x<=10;x+=2)for(let z=-16;z<=8;z+=2)tiles.push({size:[2,.5,2],position:[x,-.25,z],color:(x+z)%4?spec.ground:alternate,material:'matte'});
+   library.populate(ground,tiles,false);scene.add(ground);
   }
-  for(const o of spec.objects){const def=defs.get(o.object),instance=def.rig?createActor(T,library,def,{...o,start:spec.time}):library.build(def,o);instance.spec=o;scene.add(instance.group);instances.set(o.id,instance)}
-  if(lighting?.shadows)scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  const v={scene,instances,spec,light};cache.set(i,v);
-  while(cache.size>2){const key=cache.keys().next().value;const old=cache.get(key);old.light.shadow?.map?.dispose();library.release(old.scene);cache.delete(key)}
+  for(const o of spec.objects){const def=defs.get(o.object),instance=def.rig?createActor(T,library,def,{...o,start:spec.time},spec.end):library.build(def,o);instance.spec=o;scene.add(instance.group);instances.set(o.id,instance);
+   if(settings&&T.PointLight&&pointLights.length<3){const b=def.boxes.find(b=>b.material==='emissive');if(b){const lamp=new T.PointLight(b.color,Math.min(10,2+b.size.reduce((a,x)=>a+x,0)*1.3),8,2);lamp.owner=instance;lamp.localEmitter=new T.Vector3(...b.position);pointLights.push(lamp);scene.add(lamp);}}
+  }
+  let scattered=0;for(const q of spec.scatter??[]){const g=new T.Group();scattered+=library.scatter(g,defs.get(q.object),q);scene.add(g);}
+  const particles=settings?createWorldParticles(T,spec.atmosphere):null;if(particles)scene.add(particles.mesh);
+
+  if(shadows)scene.traverse(o=>{if(o.isMesh&&o!==sky&&o!==particles?.mesh){o.castShadow=true;o.receiveShadow=true}});
+  const v={scene,instances,spec,light,settings,shadows,sky,pointLights,particles,scattered};cache.set(i,v);
+  while(cache.size>2){const key=cache.keys().next().value;const old=cache.get(key);releaseScene(old);cache.delete(key)}
   return v;
+ }
+ function releaseScene(v){v.light.shadow?.map?.dispose();if(v.sky){v.sky.geometry.dispose();v.sky.material.dispose();v.scene.remove(v.sky)}if(v.particles){v.scene.remove(v.particles.mesh);v.particles.dispose()}library.release(v.scene)}
+ function renderWorld(v,camera,t,transition=0){
+  R.shadowMap.enabled=v.shadows;
+  const authored=v.spec.camera?sampleCamera(v.spec.camera,Math.max(v.spec.time,Math.min(v.spec.end,t))):null;
+  const target=authored?new T.Vector3(...authored.target):targetPos;
+  // In absence of explicit focus, keep the camera's intended subject in focus.
+  const focus=v.settings?.focus??camera.position.distanceTo(target);
+  return film.render(v.scene,camera,v,v.settings,Math.max(.25,focus),transition);
  }
  function poseCover(instance,e){
   if(!instance)return;
@@ -132,7 +167,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   need(!disposed,'Player has been disposed');need(finite(t),'Frame time must be finite');t=Math.max(0,Math.min(duration(plan),t));
   const f=frameState(plan,t),v=getScene(f.i),spec=plan.shots[f.i],door=f.k>0?f.door:f.i,tr=plan.shots[door].transition;
   const outgoing=f.k===0||f.leaving;
-  R.shadowMap.enabled=!!spec.lighting?.shadows;
+  R.shadowMap.enabled=v.shadows;
   const base=poseAt(spec,t);reset(v,t);applyPose(cam,base);
   if(f.k>0&&['portal','fly_through'].includes(tr.move)){
    const source=outgoing?v:getScene(door),destination=outgoing?getScene(door+1):v;reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
@@ -147,19 +182,19 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
     portalResources();
     // Render the live destination from the corresponding camera BEFORE the current world.
     R.setRenderTarget(portalTarget);
-    try{R.render(destination.scene,portalCam)}finally{R.setRenderTarget(null)}
+    try{R.shadowMap.enabled=destination.shadows;R.render(destination.scene,portalCam)}finally{R.setRenderTarget(null)}
     portalMesh.position.set(...p.offset);portalMesh.scale.set(...p.size,1);group.add(portalMesh);portalMesh.updateMatrixWorld(true);
-    try{R.render(source.scene,cam)}finally{group.remove(portalMesh)}
+    try{renderWorld(source,cam,t,f.k)}finally{group.remove(portalMesh)}
    }else{
     const join=throughOpening(T,opening,opening,p);applyPose(cam,blendPose(base,join,e));
-    R.render(destination.scene,cam);
+    renderWorld(destination,cam,t,f.k);
    }
    X.drawImage(R.domElement,0,0);
   }else if(f.k>0&&['tile_reveal','particle_dissolve','pass_in_front'].includes(tr.move)){
    const source=getScene(door),destination=getScene(door+1),progress=smooth(f.leaving?f.k*.5:1-f.k*.5);
    reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
-   applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));R.render(source.scene,cam);X.drawImage(R.domElement,0,0);
-   applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));R.render(destination.scene,cam);
+   applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
+   applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);
    if(tr.move==='pass_in_front'){
     const edge=Math.round(progress*W);if(edge>0)X.drawImage(R.domElement,0,0,edge,H,0,0,edge,H);
     // The named physical prop moves in front of the lens, hiding the seam.
@@ -183,7 +218,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
    const a=source.instances.get(tr.target),b=destination.instances.get(tr.nextTarget);
    const current=outgoing?a:b;current.group.visible=false;
-   try{R.render(v.scene,cam);X.drawImage(R.domElement,0,0)}finally{current.group.visible=true}
+   try{renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0)}finally{current.group.visible=true}
    drawMorph(a,b,progress,door);
   }else if(f.k>0&&['match_cut','zoom_out'].includes(tr.move)){
    const it=v.instances.get(outgoing?tr.target:tr.nextTarget),e=smooth(f.k);
@@ -193,22 +228,22 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
     baseCam.position.copy(pos);baseCam.lookAt(it.center);
     applyPose(cam,blendPose(base,{position:pos,quaternion:baseCam.quaternion.clone(),fov:40},e));
    }
-   R.render(v.scene,cam);X.drawImage(R.domElement,0,0);
+   renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0);
   }else if(tr.move==='cut'||f.k===0){
-   R.render(v.scene,cam);X.drawImage(R.domElement,0,0);
+   renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0);
   }else{
    if(f.k>0)poseCover(v.instances.get(tr.target),smooth(f.k));
-   R.render(v.scene,cam);X.drawImage(R.domElement,0,0);
+   renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0);
    X.globalAlpha=smooth((f.k-.5)/.45);X.fillStyle=cover[f.door];X.fillRect(0,0,W,H);X.globalAlpha=1;
   }
-  if(spec.lighting?.shadows&&f.k<1)cinematicFinish(v,1-smooth(f.k));
-  if(spec.atmosphere)atmosphere(spec.atmosphere,t);
+  if(!v.settings&&spec.lighting?.shadows&&f.k<1)cinematicFinish(v,1-smooth(f.k));
+  if(!v.particles&&spec.atmosphere)atmosphere(spec.atmosphere,t);
   const cue=captionAt(cues,t);if(cue)drawPixelLyrics(X,cue.text,t,cue,W,H,spec.caption);
  };
  draw.dispose=()=>{
   if(disposed)return;disposed=true;
-  for(const v of cache.values()){v.light.shadow?.map?.dispose();library.release(v.scene)}cache.clear();clearMorph();library.dispose();portalTarget?.dispose();portalGeometry?.dispose();portalMaterial?.dispose();R.dispose();R.forceContextLoss();
+  for(const v of cache.values())releaseScene(v);cache.clear();clearMorph();library.dispose();film.dispose();portalTarget?.dispose();portalGeometry?.dispose();portalMaterial?.dispose();R.dispose();R.forceContextLoss();
  };
- draw.stats=()=>({cachedScenes:cache.size});
+ draw.stats=()=>({cachedScenes:cache.size,film:film.status,scattered:[...cache.values()].reduce((n,v)=>n+v.scattered,0),shadowMap:look==='film'?2048:1024});
  return draw;
 }

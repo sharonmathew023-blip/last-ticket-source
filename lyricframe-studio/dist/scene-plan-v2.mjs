@@ -54,6 +54,41 @@ function normalizeLighting(value,at){
  }
  return result;
 }
+function normalizeCinema(c,at){
+ if(c===false)return false;
+ fields(c,['exposure','bloom','aperture','volume','ambientOcclusion','saturation','grain','vignette','focus','sky'],at);
+ const out={};
+ for(const [key,min,max] of [['exposure',.3,2.5],['bloom',0,1.5],['aperture',0,2],['volume',0,1.5],['ambientOcclusion',0,1],['saturation',.5,1.6],['grain',0,.15],['vignette',0,.8],['focus',.25,100]]){
+  if(c[key]!==undefined)out[key]=range(c[key],min,max,at+key+' ');
+ }
+ if(c.sky!==undefined){need(hex(c.sky),at+'sky must be six-digit hex');out.sky=c.sky;}
+ return out;
+}
+const region=(a,at)=>{need(Array.isArray(a)&&a.length===4&&a.every(x=>finite(x)&&x>=-60&&x<=60)&&a[0]<a[2]&&a[1]<a[3],at+'must be [minX,minZ,maxX,maxZ], within -60..60');return [...a]};
+function normalizeScatter(s,defs,at){
+ need(Array.isArray(s)&&s.length<=5,at+'scatter must contain at most 5 specs');let budget=0;
+ return s.map((q,i)=>{
+  const where=at+'scatter '+(i+1)+': ';fields(q,['object','count','region','avoid','scale','seed','y'],where);identifier(q.object,where+'object ');
+  const def=defs.get(q.object);need(def&&!def.rig,where+'scatter needs a box definition');
+  need(Number.isInteger(q.count)&&q.count>=1&&q.count<=350,where+'count must be 1..350');
+  budget+=def.boxes.length*q.count;need(budget<=15000,at+'scatter budget exceeds 15000 boxes');
+  const area=region(q.region,where+'region '),avoid=q.avoid===undefined?null:region(q.avoid,where+'avoid ');
+  need(!avoid||avoid[0]>area[0]||avoid[1]>area[1]||avoid[2]<area[2]||avoid[3]<area[3],where+'avoid cannot cover the whole region');
+  const scale=q.scale??[.8,1.2];need(Array.isArray(scale)&&scale.length===2&&scale.every(v=>finite(v)&&v>=.05&&v<=6)&&scale[1]>=scale[0],where+'scale must be [min,max] within .05..6');
+  const seed=q.seed??7717+i;need(Number.isInteger(seed)&&seed>=0&&seed<=4294967295,where+'seed must be an unsigned integer');
+  return {object:q.object,count:q.count,region:area,avoid,scale:[...scale],seed,y:range(q.y??0,-20,20,where+'y ')};
+ });
+}
+function normalizePhysics(p,at){
+ fields(p,['facing','leftHand','rightHand','gaze'],at);
+ const out={};
+ if(p.facing!==undefined){need(['path','authored'].includes(p.facing),at+'facing must be path or authored');out.facing=p.facing}
+ for(const key of ['leftHand','rightHand','gaze'])if(p[key]!==undefined){
+  const q=p[key];fields(q,['target','offset'],at+key+' ');identifier(q.target,at+'target ');
+  out[key]={target:q.target,offset:vector(q.offset,-20,20,at+'offset ',[0,0,0])};
+ }
+ return out;
+}
 function normalizePortal(v,at){
  fields(v,['size','offset','entry','scale','yaw'],at);
  need(Array.isArray(v.size)&&v.size.length===2&&v.size.every(x=>finite(x)&&x>=.5&&x<=20),at+'size must be two numbers 0.5–20');
@@ -90,7 +125,7 @@ export function normalizeV2(raw,cues=[]){
  const warnings=[],identities=new Map();let expandedTotal=0;
  const shots=raw.shots.map((s,i)=>{
   const at='Shot '+(i+1)+': ';
-  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption'],at);
+  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption','cinema','scatter'],at);
   need(validTime(s.time)&&validTime(s.end)&&s.end>s.time,at+'time and end must be numeric, increasing and within 0 to 900 seconds');
   need(i!==0||s.time===0,at+'first shot must start at 0');
   if(i){
@@ -105,7 +140,7 @@ export function normalizeV2(raw,cues=[]){
   const ids=new Set();let shotBoxes=0;
   const objects=s.objects.map((o,j)=>{
    const where=at+'instance '+(j+1)+': ';
-   fields(o,['id','object','position','rotation','scale','motion','action','face','joints'],where);identifier(o.id,where);
+   fields(o,['id','object','position','rotation','scale','motion','action','face','joints','physics'],where);identifier(o.id,where);
    need(!ids.has(o.id),where+'duplicate instance id '+o.id);ids.add(o.id);
    const object=o.object===undefined?o.id:o.object;identifier(object,where+'object ');
    const definition=definitions.get(object);need(definition,where+'unknown object definition '+object);
@@ -116,10 +151,17 @@ export function normalizeV2(raw,cues=[]){
    if(definition.rig){
     item.action=o.action??'idle';item.face=o.face??'calm';
     need(ACTIONS.includes(item.action),where+'unknown action');need(FACES.includes(item.face),where+'unknown face');
+    if(o.physics!==undefined)item.physics=normalizePhysics(o.physics,where+'physics: ');
     if(o.joints!==undefined){fields(o.joints,JOINTS,where+'joints: ');item.joints=Object.fromEntries(Object.entries(o.joints).map(([name,keys])=>[name,normalizeKeys(keys,s,where+name+': ',null,true)]));}
-   }else need(o.action===undefined&&o.face===undefined&&o.joints===undefined,where+'acting requires a rig');
+   }else need(o.action===undefined&&o.face===undefined&&o.joints===undefined&&o.physics===undefined,where+'acting requires a rig');
    return item;
   });
+  for(const o of objects)for(const name of ['leftHand','rightHand','gaze']){
+   const target=o.physics?.[name]?.target;
+   if(target)need(ids.has(target)&&target!==o.id,at+o.id+' '+name+' must target another object in this shot');
+  }
+  const cinema=s.cinema===undefined?undefined:normalizeCinema(s.cinema,at+'cinema: ');
+  const scatter=s.scatter===undefined?[]:normalizeScatter(s.scatter,definitions,at);
   expandedTotal+=shotBoxes;need(expandedTotal<=PLAN_LIMITS.expandedBoxesTotal,'Plan: expanded box budget exceeds 24000');
   const tr=s.transition===undefined?{move:MOVE,seconds:.6,target:objects[0].id}:s.transition;
   fields(tr,['move','seconds','target','portal','nextTarget'],at+'transition: ');
@@ -148,7 +190,7 @@ export function normalizeV2(raw,cues=[]){
   if(s.caption!==undefined){fields(s.caption,['placement'],at+'caption: ');need(['top','bottom'].includes(s.caption.placement),at+'caption placement must be top or bottom');caption={placement:s.caption.placement};}
   const atmosphere=s.atmosphere===undefined?null:normalizeAtmosphere(s.atmosphere,at+'atmosphere: ');
   const camera=normalizeCamera(s.camera,s,at),lighting=normalizeLighting(s.lighting,at+'lighting: ');
-  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{})};
+  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{}),...(cinema!==undefined?{cinema}:{}),...(scatter.length?{scatter}:{})};
  });
  need((cues.at(-1)?.end??0)<=shots.at(-1).end+.000001,'Last lyric exceeds scene plan duration');
  return {version:SCENE_PLAN_V2,objects:[...definitions.values()],shots,warnings};
@@ -163,6 +205,9 @@ Rules:
 - Optional shot camera is an array of 1–24 keys {"time":0,"position":[0,3.4,12],"target":[0,3.4,0],"fov":45}. Absolute seconds, first key at shot time, increasing within shot. Position and target range -100 to 100, FOV 20–85. Smooth interpolation. Keep the camera outside solids. Frame expressive details and varied shot sizes.
 - Optional shot lighting: {"key":{"color":"#ffd6a0","intensity":2,"position":[4,8,9]},"rim":{"color":"#91c8ff","intensity":1.5,"position":[-4,7,-6]},"ambient":{"color":"#bdcfff","intensity":1},"fog":{"color":"#425779","near":8,"far":30}}. Optional shadows:true for richer GPU lighting. Intensity 0–5; fog near < far <=160. Match warmth and atmosphere to lyric mood.
 - Use original reusable character definitions {"id":"hero","rig":"boy","boxes":[]} and {"id":"partner","rig":"girl","boxes":[]}. Rig counts as 240 boxes; use at most two in detailed scenes. For a rig instance set action to one of idle,walk,run,dance,jump,sit,wave,hold,point,reach,cry,ride,hug and face to calm,smile,sad,shy,surprised,angry. Walk/run need actual shot-time motion keys with position values (feet on ground); do not leave people standing on vehicles or nodding in place. Any instance may have "motion":[{"time":0,"position":[-2,0,0]},{"time":3,"position":[2,0,0]}], optional rotation and scale per key; absolute times, first at shot start. For detailed acting, optional joints map named head,torso,left_arm,right_arm,left_forearm,right_forearm,left_leg,right_leg,left_shin,right_shin to up to 24 {"time":0,"rotation":[0,0,0]} keys. Joint values in radians, absolute shot time. Character faces look toward +Z.
+- Cinematic optics: optional "cinema":{"exposure":1.05,"bloom":0.42,"aperture":0.4,"volume":0.35,"ambientOcclusion":0.65,"saturation":1.12,"focus":9,"sky":"#83bbf8"}. Film look uses HDR, shadowed light scattering and depth-based focus; focus is distance in world units (omit for autofocus), exposure .3–2.5, aperture 0–2, volume 0–1.5, bloom 0–1.5. Default film look without this field. cinema:false disables effects.
+- For rich natural scenery, use procedural scatter of a reusable small box definition, e.g. "scatter":[{"object":"wildflower","count":130,"region":[-8,-14,8,3],"avoid":[-2,-4,2,4],"seed":15,"scale":[0.7,1.3],"y":0}]. Each region is [minX,minZ,maxX,maxZ], count 1–350, at most five specs per shot and 15000 scattered boxes. Do not fill paths or block faces. Combine layers of near foreground, detailed middle ground, distant scenery, and sky.
+- For grounded motion and actual interactions, walk/run actors face their motion path and lock feet during stance. Optional per-actor "physics":{"facing":"authored","rightHand":{"target":"lantern","offset":[0,1,0]},"gaze":{"target":"partner","offset":[0,2.8,0]}}. leftHand/rightHand/gaze targets are other instance IDs in the same shot; offsets are target-local; keep targets within physically reachable arm length. Set facing:"path" (default) to turn with travel trajectory. For actions let eye contact, body, props and hands tell the story, not idle movements.
 - Optional caption {"placement":"bottom"} (default top). Choose safe space away from faces.
 - Optional atmosphere {"kind":"petals","color":"#ffb7a2","density":0.6}, also dust, rain, snow, fireflies. Plan light/color/atmosphere distinctly across emotional beats.
 - A transition leads OUT of its shot. Supported moves: fill_screen, portal, fly_through, pass_in_front, match_cut, zoom_out, tile_reveal, particle_dissolve, morph, cut. morph requires nextTarget and two non-rig objects with at most 120 boxes; their ordered boxes interpolate. match_cut/zoom_out require nextTarget (instance ID in next shot). fly_through uses the same portal geometry contract. Use match cuts for meaningful recurring shapes, a motivated foreground prop for occlusion, tile/particles for magical transformations, and occasional clean cuts, not one effect on every boundary. Target is an instance in the departing shot; seconds 0.2–2. For a true portal, build a hollow original box frame with clear opening in its local XY plane facing +Z. Use {"move":"portal","seconds":1.4,"target":"doorway","portal":{"size":[3,4],"offset":[0,0,0.4],"entry":[0,3,10],"scale":1,"yaw":0}}. Size is local width/height 0.5–20; offset is local aperture center; entry is the corresponding world position in the next scene; scale is camera travel multiplier .25–4; yaw is destination orientation in radians. Keep the source camera in front of the open frame, target the opening, and destination geometry beyond the entry in the viewing direction. Do not use solid boxes over the aperture. Portal requires adjacent shots and is not the last transition. Vary transitions and let objects tell the story.
