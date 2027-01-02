@@ -1,5 +1,17 @@
 # Changelog
 
+## HDR artifact hotfix
+
+- Reproduced a deterministic black rectangle in the 0.9 s train shot, in raw HDR frames and the actual VP8 export. Non-finite half-float color samples propagated through the bloom blur. Guard HDR radiance, recover isolated invalid source texels, and bound transmittance before the film passes. Keep normal HDR lighting, depth of field and glow.
+- Check the exact defective region in the browser canvas and in frame 27 of the actual offline export; version the render dependency chain together.
+
+## Unified cinematic repair
+
+- Reconciled the flexible-director update with the integrated Studio cinematic upgrade. Added five regional environments, train interior staging, seeded dressing, literal action verbs, role-specific gesture/IK, and an integrated external AI brief.
+- Preserved all explicitly timed shots up to the schema limit. Improved portal alignment, local object reveals, prop morphs and honest transition fallback notes. Refined HDR grade and volumetric lighting; restored slow-preview adaptation and exact audio pause.
+- Added regression checks for the full 23-shot example, six distinct physical actions, train seating, morph/match target validity, regional geometry, 34 authored shots and AI brief handoff.
+
+
 ## Scene-plan importer — checkpoint 1
 
 - Audited actual branch head `e2f64b6` (successor to `8630c32`), verified Studio source blob hashes, ran original test suite.

@@ -1,10 +1,10 @@
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
-import {SCENES,shotFor,clamp} from './director.mjs?v=flex1';
+import {SCENES,shotFor,clamp} from './director.mjs?v=cinema2';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=flex1';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=cinema2';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -42,7 +42,8 @@ aliases.action.journey.push('stroll','run toward','wander','approach','walk away
 aliases.action.hope.push('dream','dreaming','stargaze','look up');
 aliases.location.garden=aliases.location.garden.filter(s=>s!=='forest');
 aliases.location.garden.push('park bench');
-aliases.location.room.push('bedroom window');
+aliases.location.room=aliases.location.room.filter(v=>v!=='classroom');
+ aliases.location.room.push('bedroom window');
 aliases.location.hill.push('cliff','mountain','hilltop viewpoint');
 aliases.location.street.push('city lane','neon alley','rainy road','town square');
 Object.assign(aliases.location,{
@@ -55,7 +56,12 @@ Object.assign(aliases.location,{
  fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
  sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef']
 });
-aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
+Object.assign(aliases.location,{'paddy-field':['paddy field','rice field','paddy farm','rice paddies'],'village-street':['village street','village road','rural lane','village lane','village'],'village-door':['village door','veranda','porch','doorway','pillar'],classroom:['classroom','classroom dream','school classroom','schoolroom'],'flower-room':['flower room','flower decorated room','wedding room','ceremony room']});
+ Object.assign(aliases.prop,{kite:['kite','paper kite'],milk:['milk','milk glass','glass of milk'],fruit:['fruit','fruit basket','banana','fruit plate'],suitcase:['suitcase','luggage','travel bag']});
+ aliases.cast.couple.push('adult groom and bride','groom and bride','bride and groom','husband and wife');
+ aliases.cast.boy.push('groom','husband');aliases.cast.girl.push('bride','wife');
+ aliases.lighting.gold.push('lamp','lamplight','morning');
+ aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
 aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
 aliases.lighting.night.push('starlight','moonlit','low key');
 aliases.camera['push-in'].push('dolly forward','slow dolly');
@@ -131,7 +137,7 @@ aliases.prop.gift.push('present','gift box');
 aliases.prop.moon.push('glowing moon','crescent moon');
 aliases.location.room.push('living room','hallway','studio','bedroom interior');
 aliases.location.station.push('rail platform','bus station','bus stop','railway platform');
-aliases.location.street.push('highway','urban street','cityscape','village road','street corner');
+aliases.location.street.push('highway','urban street','cityscape','street corner');
 aliases.location.garden.push('botanical garden','park path','flower park');
 aliases.location.hill.push('mountains','mountain top','tea hills','hill station');
 aliases.location.cafe.push('coffeehouse','restaurant','cafeteria');
@@ -185,7 +191,7 @@ const approxRules={
  shot:[[/macro|detail|close|portrait|tight/,'close-up'],[/aerial|overhead|top down/,'overhead'],[/wide|long|landscape|establish/,'wide'],[/medium|waist|mid/,'medium']],
  camera:[[/follow|track|chase|gimbal|steadicam/,'tracking'],[/zoom in|approach|push|forward/,'push-in'],[/zoom out|reverse|retreat|pull/,'pull-out'],[/drone|aerial|flyover/,'aerial'],[/orbit|rotate|spin|arc/,'orbit'],[/rise|crane|boom|lift/,'crane-up'],[/drop|descend|lower/,'crane-down'],[/handheld|shake|shaky/,'handheld'],[/left/,'pan-left'],[/right/,'pan-right'],[/pan|sweep/,'slow-pan']],
  transition:[[/fade|dissolv|blend/,'cross-dissolve'],[/door|portal|tunnel/,'portal'],[/spin|whip|swish/,'whip'],[/morph|transform|shape/,'morph'],[/wipe|mask|reveal/,'occlusion'],[/pixel|block|tile/,'tile-reveal'],[/match/,'match-cut'],[/flash|light/,'light']],
- cast:[[/solo|man|male|boy/,'boy'],[/woman|female|girl/,'girl'],[/pair|couple|friends|duo|two/,'couple']],
+ cast:[[/groom.*bride|bride.*groom|husband.*wife|wife.*husband/,'couple'],[/solo|man|male|boy|groom/,'boy'],[/woman|female|girl|bride/,'girl'],[/pair|couple|friends|duo|two/,'couple']],
  mood:[[/sad|pain|grief|tragic|lonel/,'sorrow'],[/romant|affection|tender/,'love'],[/fun|joy|happy|energy|excit/,'joy'],[/quiet|pensive|relax|calm/,'reflect'],[/dream|nostalg/,'memory'],[/tense|anger|fear/,'conflict']],
  prop:[[/letter|envelope|message|note/,'letter'],[/flower|rose|blossom/,'flower'],[/book|page|diary/,'book'],[/light|lamp|bulb|fire|candle/,'lantern'],[/car|bus|transport|motor|bike/,'vehicle'],[/star|planet|moon/,'moon'],[/heart|love/,'heart'],[/gift|present/,'gift']],
  atmosphere:[[/spark|glow|star|bokeh/,'fireflies'],[/fog|haze|smoke|dust|mist/,'dust'],[/flower|petal|blossom/,'petals'],[/rain|drizzl|water/,'rain'],[/snow|ice/,'snow']]

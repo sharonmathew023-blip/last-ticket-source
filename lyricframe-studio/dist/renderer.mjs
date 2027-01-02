@@ -1,9 +1,9 @@
-import {SCENES,clamp,mix,smooth} from './director.mjs?v=flex1';
+import {SCENES,clamp,mix,smooth} from './director.mjs?v=cinema2';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {stagingAt} from './staging.mjs';
 import {moodAt} from './mood.mjs';
 import {MOTIF_WIDTH} from './transitions.mjs';
-import {referenceModels} from './reference-models.mjs?v=flex1';
+import {referenceModels} from './reference-models.mjs?v=cinema2';
 const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos;
 
 // Reference-style hyper-vibrant voxel sky & atmosphere palettes (sunny turquoise day + magenta-gold magical dusk)
@@ -884,12 +884,6 @@ function create3D(){
 // Emergency 2.5D fallback updated to vibrant reference palette
 function drawFallback(ctx,w,h,t,scene,style,b,stage){
  const setting=scene?.setting||'day',palette=scenePalette(setting),action=scene?.motion||'reflect',scale=w/540;ctx.save();ctx.scale(scale,scale);const W=540,H=h/scale;
- if(shot==='low-angle')camY=1.45;
-  if(shot==='high-angle')camY=6;
-  if(shot==='overhead')camY=10.5;
-  if(move==='crane-up'||move==='pedestal-up')camY+=e*(move==='crane-up'?3.2:1.3);
-  if(move==='crane-down'||move==='pedestal-down')camY+=(1-e)*(move==='crane-down'?3.2:1.3);
-  if(move==='aerial')camY+=4.5;
   const edit=stage.edit,p=edit?.strength||0,dir=edit?.direction||1,side=edit?.side==='out'?1:-1;
  if(edit){ctx.translate(W*.5,H*.5);ctx.rotate(dir*p*(edit.kind==='whip'?.15:edit.kind==='overhead'?.10:.02));ctx.scale(1+p*(edit.kind==='focus'?.28:.12),1+p*.16);ctx.translate(-W*.5-dir*side*p*W*(edit.kind==='whip'?.36:.06),-H*.5-(edit.kind==='overhead'?H*.15*p:0));}
  for(let i=0;i<9;i++){let x=i*79-40,y=H*.46+sin(i*2.1)*40;ctx.fillStyle=i%2?'#7ab8db':'#b8e3fa';ctx.beginPath();ctx.moveTo(x-60,H*.76);ctx.lineTo(x+35,y);ctx.lineTo(x+120,H*.76);ctx.closePath();ctx.fill();}
