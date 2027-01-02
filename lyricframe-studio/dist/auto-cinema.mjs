@@ -73,16 +73,18 @@ function place(s,prior,style,seed,used){
  return [...options].sort((a,b)=>(used.get(a)||0)-(used.get(b)||0)+(a===prior?.location?.toString()?2:0)-(b===prior?.location?.toString()?2:0)||(storySeed(a+seed)%97)-(storySeed(b+seed)%97))[0];
 }
 const chooseCast=s=>s.promptCast&&s.promptCast!=='auto'?s.promptCast:['love','joy','rain','memory','letter','gift','family','conflict','shy','hope','farewell'].includes(s.key)?'couple':'boy';
-const moveMap={prop:'match_cut',whip:'pass_in_front',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen'};
+const moveMap={prop:'match_cut',whip:'whip_pan',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen','cross-dissolve':'cross_dissolve'};
 function motivatedMove(a,b,last=''){
  if(!a||!b)return 'cut';
  if(a.location===b.location&&a.prop===b.prop)return 'cut';
  if(a.prop!=='none'&&a.prop===b.prop)return 'match-cut';
  if(['room','library','cafe'].includes(a.location)!==['room','library','cafe'].includes(b.location))return last==='portal'?'occlusion':'portal';
- if(a.location==='sky'||b.location==='sky')return 'zoom-out';
+ if(a.location==='sky'||b.location==='sky')return a.prop===b.prop&&a.prop!=='none'?'zoom-out':'cross-dissolve';
  if(a.key==='light'||b.key==='light')return 'fill-screen';
+ if(['journey','joy','fuel'].includes(b.key)&&last!=='whip')return 'whip';
+ if(['sorrow','waiting','memory','farewell','reflect'].includes(a.key)||['sorrow','waiting','memory','farewell','reflect'].includes(b.key))return 'cross-dissolve';
  if(a.prop!=='none'&&b.prop!=='none'&&a.prop!==b.prop&&last!=='morph'&&['book','heart','letter','flower','moon','butterfly'].includes(a.prop)&&['book','heart','letter','flower','moon','butterfly'].includes(b.prop))return 'morph';
- return last==='occlusion'?'cut':'occlusion';
+ return last==='occlusion'?'cross-dissolve':'occlusion';
 }
 export function visualGroups(scenes,duration,style='valley',audioSeed=0){
  const list=[],used=new Map(),songSeed=storySeed(audioSeed+'|'+scenes.map(s=>s.text||s.promptDescription||'').join('|'));
@@ -193,7 +195,8 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
   let move=moveMap[requested]||moveMap[groups[i+1].chosenTransition]||'cut';
-  const seconds=Math.max(.2,Math.min(1.55,(s.end-s.time)*.50,(n.end-n.time)*.50));
+  const desired=move==='whip_pan'?.7:move==='cross_dissolve'?1.25:1.75;
+  const seconds=Math.max(.2,Math.min(desired,(s.end-s.time)*.72,(n.end-n.time)*.72));
   const pi=s.objects.find(o=>o.id.startsWith('prop_')),ni=n.objects.find(o=>o.id.startsWith('prop_'));
   const shared=pi&&ni&&pi.object===ni.object;
   const foreground=s.objects.find(o=>['storybook_tree','sunflower','market_stall','storybook_frame','townhouse','palm','teal_train','arched_window','festival_arch'].includes(o.object));
@@ -201,8 +204,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   let tr={move,seconds,target:(pi||fallback).id};
   if(['match_cut','zoom_out'].includes(move)){
    if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
-   else if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}
-   else{tr.move='pass_in_front';tr.target=fallback.id;}
+   else{tr.move='cross_dissolve';tr.target=fallback.id;}
   }
   if(move==='morph'){
    if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}

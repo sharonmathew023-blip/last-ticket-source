@@ -245,3 +245,6 @@ Different songs now get their own deterministic art direction. A local audio sam
 
 ### Expanded director vocabulary
 Custom prompts accept the following actual camera paths: tracking (follows moving cast), truck-left/right, crane-up/down, pedestal-up/down, dolly-zoom, whip-pan, aerial and deterministic handheld. Shot framing also includes low-angle, high-angle, overhead, full-shot, and extreme-wide. Common filmmaking alternative spellings map to available procedural controls; they are not new assets. The copied AI brief lists canonical supported values, and genuinely unsupported fields still give a specific error.
+
+### Cinematic edits
+Automatic edits use an actual tracking/pan-style whip for lively movement and softer dissolves for reflection or farewell. A same-object match uses its registered camera anchor; mismatched props fall back to a dissolve instead of being enlarged into unrelated solid panels. Morphs interpolate individual voxels in camera space while a soft aperture reveals the next scene. Foreground wipes retain a bounded real prop with local blur. The browser QA samples motion throughout morph, whip, dissolve and portal edits, checks non-blank frames and deterministic seeking, and saves a contact sheet. These are real-time procedural edits, not a generative film-rendering model.

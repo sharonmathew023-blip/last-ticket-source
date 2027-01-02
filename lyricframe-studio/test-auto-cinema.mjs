@@ -20,3 +20,10 @@ const dp=autoPrompt(ds,d.duration),dc=compilePrompt(dp,d.cues,d.duration),dr=bui
 assert.ok(dr.plan.shots.length<=32);assert.equal(dr.plan.shots.at(-1).end,220);assert.equal(d.cues.length,220);
 const stored=createProject({text:timed,duration,directorMode:'json',scenePlan:result.raw,look:'film',cues});const restored=parseProject(JSON.stringify(stored));assert.equal(restored.directorMode,'json');assert.equal(restored.look,'film');assert.deepEqual(parsePlan(JSON.stringify(restored.scenePlan),{cues}),result.plan);
 console.log('PASS: automatic semantic shot plan, real props and lighting, expanded custom keywords, independent captions and gaps, shot limits, imported JSON persistence.');
+
+const transitionPrompt=compilePrompt('0-2 action: joy; location: garden; prop: heart\n2-4 action: journey; location: street; prop: vehicle; transition: whip pan\n4-6 action: reflect; location: coast; prop: moon; transition: crossfade', [{start:0,end:6,text:'A fictional journey'}],6);
+const transitionPlan=buildCinemaPlan(transitionPrompt.scenes,6,[{start:0,end:6,text:'A fictional journey'}]).plan;
+assert.deepEqual(transitionPlan.shots.slice(0,2).map(s=>s.transition.move),['whip_pan','cross_dissolve']);
+const unrelated=compilePrompt('0-3 action: joy; prop: heart\n3-6 action: waiting; prop: clock; transition: match cut',[{start:0,end:6,text:'Fictional scene'}],6);
+assert.equal(buildCinemaPlan(unrelated.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0].transition.move,'cross_dissolve','do not force mismatched props into a fake match');
+console.log('PASS: real whip and cross dissolve, safe unrelated-object match fallback.');
