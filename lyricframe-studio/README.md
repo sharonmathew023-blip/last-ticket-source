@@ -177,3 +177,48 @@ The visual shot boundaries are independent of the lyric intervals. The compiler 
 **Copy AI brief** copies a plain text request with the supported fields and the user's current timed lyrics. Paste it into a separate AI chat if you want that AI to act as the creative director. Paste the returned timed shot list back into the prompt field. Nothing is sent to an AI service automatically. **Example** creates a timed example fitted to your project duration.
 
 Project JSON and local project storage retain the mode and prompt; older JSON defaults to Auto. Audio remains on the user's device. Run `npm test` to verify prompt parsing, action/location/lighting/camera/casting, independent lyric timing, explicit transition selection, invalid input, and backward-compatible project handling.
+
+## Experimental AI scene-plan importer (development branch)
+
+Open `dist/scene-plan.html` from the static server; the stable Studio is still `dist/index.html`. Paste timed lyrics, click **Copy AI prompt**, paste the request into an AI chat of your choice, then paste the returned JSON into **Scene plan JSON** and choose **Import and play**. **Load sample** runs a four-shot demo. The site never sends your lyrics or audio to an external AI. The AI output is data only.
+
+The importer validates both a versioned, bounded v1 format and the newer v2 reusable-object format and accepts older unversioned plans. See [SCENE_SCHEMA.md](SCENE_SCHEMA.md) for the actual contract, [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md) for progress. `fixtures/ai-scene-plan-v1.json` is an independently authored AI scene plan using original captions and a paper boat, lighthouse and floral arch (not prebuilt templates). Copy its lyrics and JSON to exercise the importer.
+
+Run `npm test` for the legacy Studio and scene-plan tests. Optional browser QA: `node test-scene-plan-browser.mjs` with Playwright/Chromium installed. The v1 sample renders one arbitrary hero object per shot; **Load procedural story** demonstrates v2 with many reusable scene objects, independent instance transforms, matte/metal/emissive/glass materials, floor/sky, pixel textures/captions, default dolly and targeted fill-screen covers. Copy AI prompt now generates v2. It does **not** yet use audio as the master clock or export imported plans; the existing main Studio's audio/export functionality remains intact.
+
+
+**Cinematic upgrade from the supplied song-film engine:** Load cinematic portal story for two original box-built worlds linked by a live, camera-mapped aperture. The v2 AI prompt supports optional camera keyframes (position, target, FOV), color/intensity for key, rim and ambient lights, distance fog and pixel/clay/weave/wood textures. The renderer keeps the original local Three.js bundle and pixel captions; the portal view renders the next scene to a reusable render target. The incoming view starts from the mapped aperture pose rather than blending a previous frame. These options are data-only and old v1/v2 plans still load. That initial upgrade preceded the film and HDR additions documented below; temporal accumulation and new sculpted rigs remain future work.
+
+## AI cinematic film workflow (scene-plan-importer branch)
+
+Open `dist/scene-plan.html` on the same static server as the classic Studio. Try the original six-shot **Try cinematic demo** for authored acting, layered voxel landscapes, lighting, camera motion and object-led edits. This is a data-driven renderer, not a paid AI or automatic video-generation service.
+
+1. Upload your audio and enter timestamped lyrics. Decode and rendering happen locally.
+2. Add creative direction (character, mood, story, environment, composition).
+3. Generate the AI prompt and paste it into your preferred chat. Import the returned version 2 JSON; the last shot must cover the actual audio duration.
+4. Play, pause, seek, click shot blocks, edit selected shot JSON and revalidate, or save/reopen project JSON (audio is never embedded). Choose 9:16, 16:9, 1:1 or 4:5 and a lower preview resolution on slower devices.
+5. Export using the same scene-plan renderer and the existing deterministic 30 FPS WebCodecs muxer. MP4 requires both H.264 and AAC support; otherwise VP8/VP9 + Opus WebM is probed. If no pair is supported this editor reports the error; the classic Studio still has its labeled real-time recording fallback.
+
+New v2 fields include reusable original boy/girl rigs, 13 acting primitives, facial states, per-instance absolute motion and explicit joint keys, placement of extruded pixel captions, optional directional shadows and deterministic atmosphere. Transitions include true aperture portal/fly-through, foreground pass, match cut, zoom out, tile reveal, particle reveal, box morph, fill-screen and cut. The box morph pairs arrays of original box shapes and performs a foreground transformation; it is not arbitrary topology retargeting. Particle transitions are screen-space, while atmospheric particles now live in 3D. Match cuts use paired framing rather than guaranteeing pixel-perfect matching. The HDR and contact IK extensions below supersede the original lighting and motion limitations; movement keys are still needed for translation. Rich scenes and shadows can be costly on mobile. No phoneme sync, full physics simulation or real-device guarantee is implied.
+
+## Film quality and grounded acting
+
+The scene-plan editor now defaults to **Film quality**, a real WebGL HDR pipeline (requires renderable half-float color targets). Its lighting includes directional and local emissive illumination, shadow-tested world-space volumetric scattering, multi-scale bloom, depth-texture ambient contact shading and depth-dependent focus, then ACES-style filmic tone mapping. Procedural pixel/clay/weave/wood surfaces add detail and subtle beveled edges without replacing the original rigs or pixel captions. The cinematic demo now uses hundreds of seeded, instanced flowers, grasses, trees and other objects in each set.
+
+Actor tracks drive two-bone leg constraints and distance-based stance/swing foot targets, body lean and inertial secondary movement, ballistic jumps with anticipation and landing, gaze and optional hand constraints to actual named scene instances. No animation simulation depends on the prior frame. Use movement tracks for moving characters, place contact targets within reach, and inspect shot relationships. This is deterministic kinematic IK, not a general rigid-body collision or cloth solver.
+
+Preview offers Film, Balanced (smaller shadows and fewer volumetric samples) and Classic GPU. Choose a lower preview resolution on slower devices. Export uses the selected look at the requested output resolution. Unsupported HDR targets fall back to classic lighting, not a claimed HDR render. Software WebGL is substantially slower than a hardware GPU; real-device performance and exact reference-film fidelity are not guaranteed. See SCENE_SCHEMA.md for optional `cinema`, `scatter`, and actor `physics` fields, and QA-SCENE-PLAN-05.json for observed QA.
+
+## Unified branch integration
+
+The project now has one canonical browser directory, `dist/`, containing the classic editor, AI scene-plan director and book transition demo. The duplicate identical JavaScript uploads directly under the Studio directory were removed; their real source remains in `dist/`. The original Last Ticket HTML is unchanged.
+
+- `dist/index.html`: existing Auto/Custom editor and offline video export.
+- `dist/scene-plan.html`: external-AI JSON importer/director, HDR/volumetrics, graded bloom/DOF, character contact IK, procedural voxel objects, audio clock and offline export. Phone preview starts in Balanced at 360p; Film is selectable. The chosen look applies to export.
+- `dist/book.html`: original silent book match demo, now linked from both editors with play/seek controls.
+- Recurring same-definition match cuts align the camera to the prop's local coordinates (exact for uniform scale changes); different shapes use the existing approximate match or morph.
+- Both editors share the kinetic extruded font. Bundled, OFL-licensed Noto Sans Malayalam, Tamil and Devanagari fonts remove dependence on unavailable device fonts; top/bottom placement and landscape fitting survive the merge.
+
+Run `npm test` for all portable tests. Optional: `npm install --no-save playwright @napi-rs/canvas`, `npx playwright install chromium`, then `node test-integration-raster.mjs` and `node test-integration-browser.mjs`. No installation or paid API is required to run the actual static app.
+
+The book demo is still a self-contained test, not an automatically selected story template. Imported plans can create an original recurring book using box geometry and a match cut. Reference-level visual quality is an artistic target, not a proven equivalence. Current character physics is deterministic IK/kinematics, not a full rigid-body physics engine; successful cloud tests do not establish real Android/iOS playback or full-length 1080p exports.

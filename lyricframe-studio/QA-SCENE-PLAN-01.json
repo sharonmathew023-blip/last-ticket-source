@@ -1,0 +1,19 @@
+{
+  "baseline":"e2f64b6d74efdb54350bb27c4f4e725ca726e42b",
+  "baselineStudioFilesHashVerified":37,
+  "npmTestScriptsPassed":8,
+  "browser":"Cloud Chromium, 393x852 mobile-sized viewport",
+  "browserChecks":{
+    "originalFourShotSample":true,
+    "independentThreeShotAIPlan":true,
+    "firstCutCoverRGBBefore":[143,211,255],
+    "firstCutCoverRGBAtBoundary":[143,211,255],
+    "fullCanvasRepeatAfterSeek":true,
+    "invalidImportRetainsPreviousPreview":true,
+    "priorPlayerDisposed":true,
+    "promptCopyPreservesJSON":true,
+    "noOverflow":true,
+    "pageErrors":[]
+  },
+  "notVerified":["physical mobile GPU","scene-plan audio or export (not integrated)","AAC MP4","public development deployment"]
+}

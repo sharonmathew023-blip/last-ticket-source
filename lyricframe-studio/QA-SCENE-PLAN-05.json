@@ -1,0 +1,9 @@
+{
+  "scope":"HDR/depth film pipeline, procedural scenery and deterministic rig constraints",
+  "validation":"12 npm test scripts passed; no previous scripts removed",
+  "browser":"Linux Chromium cloud software WebGL (hardware GPU unavailable)",
+  "preview":{"size":"360x640","sixShotFilmFrames":[1.2,4.2,7.2,10.2,13.4,16.4],"exactRepeatFrameAt1.2":true,"drawAndCanvasReadbackMs":[479,748,621,846,663,551],"errors":[],"observed":"Actual output inspected: gold flower field, twilight city, cool night, gift, partnered shots and final jump. HDR lighting, shadowing, bloom and depth visible."},
+  "mobileViewport":{"width":412,"height":846,"quality":"Balanced 270p","HDR":true,"shadowMap":1024,"horizontalDocumentOverflow":false,"transitionsSampled":[2.52,2.99,3,5.75,5.999,6,8.66,11.7,14.6,16],"deterministicReturnToFrame":true,"errors":[],"drawAndReadbackMsRange":[376,1243]},
+  "actualBrowserExport":{"fixture":"original small single-shot scene, 0.5-second synthetic test signal uploaded via UI","container":"WebM","videoCodec":"vp8","audioCodec":"opus","audioSampleRate":48000,"audioDecodedFrames":26,"width":1080,"height":1920,"decodedVideoFrames":15,"frameRate":"30/1","durationSeconds":0.5,"errors":[]},
+  "limitations":["Software WebGL timings are not hardware/mobile performance estimates.","Short export tested before minor stance-scale anchoring and final portal edge tightening; final versions rechecked in Node and browser timeline.","No real Android or iOS device test, long film export, AAC/MP4 verification or physical cloth/collision simulation.","The reference visual style is the goal; exact artistic fidelity is not proven."]
+}

@@ -54592,6 +54592,6 @@ if ( typeof window !== 'undefined' ) {
 }
 
 
-return {CanvasTexture,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,DirectionalLight,HemisphereLight,Fog,WebGLRenderer,Scene,OrthographicCamera,PerspectiveCamera,Group,Mesh,Vector2,Vector3,Vector4,Color,Matrix4,BoxGeometry,PlaneGeometry,ShaderMaterial,InstancedMesh,WebGLRenderTarget,DepthTexture,NearestFilter,DoubleSide,BackSide,DynamicDrawUsage};})();
+return {PointLight,SphereGeometry,HalfFloatType,UnsignedIntType,LinearFilter,LinearSRGBColorSpace,SRGBColorSpace,PCFShadowMap,NoToneMapping,NoBlending,CanvasTexture,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,DirectionalLight,HemisphereLight,Fog,WebGLRenderer,Scene,OrthographicCamera,PerspectiveCamera,Group,Mesh,Vector2,Vector3,Vector4,Color,Matrix4,BoxGeometry,PlaneGeometry,ShaderMaterial,InstancedMesh,WebGLRenderTarget,DepthTexture,NearestFilter,DoubleSide,BackSide,DynamicDrawUsage};})();
 
 window.THREE=T;

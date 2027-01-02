@@ -1,0 +1,40 @@
+{
+  "version":1,
+  "lyrics":"0-3 A paper boat carries my wish\n3-6 A lighthouse answers from the mist\n7-10 A garden opens in the dawn",
+  "shots":[
+    {"time":0,"end":3,"background":"#1d4263","object":{"name":"Folded paper boat","boxes":[
+      {"size":[3.2,0.4,1.3],"pos":[0,2,0],"color":"#fff3ca"},
+      {"size":[2.6,0.45,0.9],"pos":[0,2.4,0],"color":"#e4d5aa"},
+      {"size":[0.6,0.45,1],"pos":[-1.55,2.4,0],"color":"#fff3ca"},
+      {"size":[0.6,0.45,1],"pos":[1.55,2.4,0],"color":"#fff3ca"},
+      {"size":[1.9,0.25,0.25],"pos":[0,2.85,0],"color":"#c9b48d"},
+      {"size":[0.18,1.35,0.18],"pos":[0,3.2,0],"color":"#815b4e"},
+      {"size":[1.6,0.85,0.1],"pos":[0.8,3.65,0],"color":"#df8b83"},
+      {"size":[1.05,0.4,0.1],"pos":[0.55,4.15,0],"color":"#df8b83"}
+    ]},"transition":{"move":"fill_screen","seconds":0.7}},
+    {"time":3,"end":6,"background":"#667c92","object":{"name":"Mist lighthouse","boxes":[
+      {"size":[2.4,0.45,2.4],"pos":[0,0.25,0],"color":"#746b73"},
+      {"size":[1.8,1.3,1.8],"pos":[0,1.1,0],"color":"#e4e5e6"},
+      {"size":[1.65,0.7,1.65],"pos":[0,2.1,0],"color":"#b85a5b"},
+      {"size":[1.55,1.35,1.55],"pos":[0,3.1,0],"color":"#e4e5e6"},
+      {"size":[1.9,0.3,1.9],"pos":[0,3.95,0],"color":"#574e5f"},
+      {"size":[1.5,1.1,1.5],"pos":[0,4.65,0],"color":"#ffefac"},
+      {"size":[1.9,0.4,1.9],"pos":[0,5.4,0],"color":"#b85a5b"},
+      {"size":[1.2,0.4,1.2],"pos":[0,5.8,0],"color":"#a24852"},
+      {"size":[0.5,0.4,0.5],"pos":[0,6.2,0],"color":"#a24852"},
+      {"size":[0.5,1,0.1],"pos":[0,0.95,0.91],"color":"#443c4e"}
+    ]},"transition":{"move":"fill_screen","seconds":0.8}},
+    {"time":7,"end":10,"background":"#f1b58e","object":{"name":"Dawn floral arch","boxes":[
+      {"size":[0.6,3.5,0.6],"pos":[-1.75,1.75,0],"color":"#805d3c"},
+      {"size":[0.6,3.5,0.6],"pos":[1.75,1.75,0],"color":"#805d3c"},
+      {"size":[4.1,0.55,0.6],"pos":[0,3.6,0],"color":"#805d3c"},
+      {"size":[0.9,1.3,0.9],"pos":[-1.6,2.7,0],"color":"#539652"},
+      {"size":[0.9,1.3,0.9],"pos":[1.5,2.7,0],"color":"#539652"},
+      {"size":[3.3,0.8,0.9],"pos":[0,3.9,0],"color":"#75a660"},
+      {"size":[0.45,0.45,0.3],"pos":[-1.2,4.3,0.5],"color":"#e66a88"},
+      {"size":[0.45,0.4,0.3],"pos":[0.1,4.1,0.5],"color":"#ffde83"},
+      {"size":[0.45,0.45,0.3],"pos":[1.1,4.3,0.5],"color":"#e66a88"},
+      {"size":[0.45,0.45,0.3],"pos":[1.5,2.9,0.5],"color":"#f8beb7"}
+    ]},"transition":{"move":"fill_screen","seconds":0.6}}
+  ]
+}
