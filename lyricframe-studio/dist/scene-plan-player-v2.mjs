@@ -2,7 +2,7 @@ import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
 import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
-import {createActor} from './scene-plan-actors.mjs';
+import {createActor} from './scene-plan-actors.mjs?v=flex1';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
 export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){

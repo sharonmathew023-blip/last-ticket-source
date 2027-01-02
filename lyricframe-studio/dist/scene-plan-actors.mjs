@@ -1,6 +1,6 @@
 // Original reusable character models. All acting is a pure function of shot time.
-import {referenceModels} from './reference-models.mjs';
-import {wardrobeColors} from './storybook-sets.mjs';
+import {referenceModels} from './reference-models.mjs?v=flex1';
+import {wardrobeColors,castAppearance} from './storybook-sets.mjs?v=flex1';
 import {sampleTransform} from './scene-plan-camera.mjs';
 import {solveTwoBone,pathTrack,footfall,ballisticJump,secondaryResponse} from './scene-plan-physics.mjs';
 export const ACTIONS=['idle','walk','run','dance','jump','sit','wave','hold','point','reach','cry','ride','hug'];
@@ -30,11 +30,11 @@ export function actorPose(action,t,face='calm'){
 export function createActor(T,library,def,instance,shotEnd=instance.start+3){
  const root=new T.Group(),batches=new Map();root.name=instance.id;
  const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
- let seed=17;const wardrobe=def.wardrobe||'railway',colors=wardrobeColors(wardrobe,def.rig);
+ let seed=17;const wardrobe=def.wardrobe||'railway',appearance=castAppearance(def.characterSeed,def.rig),colors={...wardrobeColors(wardrobe,def.rig),...appearance?.colors};
  const rig=referenceModels({root,group,rng:()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),
   box:(parent,x,y,z,w,h,d,color,angle=0)=>{
    if(!batches.has(parent))batches.set(parent,[]);batches.get(parent).push({size:[w,h,d],position:[x,y,z],rotation:[0,0,angle],color:'#'+(colors[color]||color),texture:['215ac5','e42561','20365d','461d53','3e9df6','ff6d76','fff5d9'].includes(color)?'weave':'solid',material:['ffb628','ffe879','ffa423'].includes(color)?'metal':'matte'});return {};
-  }}).detailedCharacter(def.rig==='boy'?-1:1,root,wardrobe);
+  }}).detailedCharacter(def.rig==='boy'?-1:1,root,wardrobe,appearance);
  for(const [g,boxes] of batches)library.populate(g,boxes);
  root.traverse(o=>{if(o.isMesh)o.userData.noReceiveShadow=true;});
  if(def.boxes.length)library.populate(root,def.boxes);

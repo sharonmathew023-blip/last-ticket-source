@@ -1,6 +1,6 @@
 import {PLAN_LIMITS,need,fields,num3,hex,finite,validTime,label,identifier} from './scene-plan-schema.mjs';
-import {ACTIONS,FACES} from './scene-plan-actors.mjs';
-import {WARDROBES} from './storybook-sets.mjs';
+import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=flex1';
+import {WARDROBES} from './storybook-sets.mjs?v=flex1';
 export const MOVES=Object.freeze(['fill_screen','portal','fly_through','pass_in_front','match_cut','zoom_out','tile_reveal','particle_dissolve','morph','cross_dissolve','whip_pan','cut']);
 const JOINTS=['head','torso','left_arm','right_arm','left_forearm','right_forearm','left_leg','right_leg','left_shin','right_shin'];
 export const MATERIALS=Object.freeze(['matte','metal','emissive','glass']);
@@ -104,11 +104,12 @@ export function normalizeV2(raw,cues=[]){
  let total=0;
  for(const [i,def] of raw.objects.entries()){
   const at='Object definition '+(i+1)+': ';
-  fields(def,['id','name','boxes','rig','wardrobe'],at);identifier(def.id,at);
+  fields(def,['id','name','boxes','rig','wardrobe','characterSeed'],at);identifier(def.id,at);
   need(!definitions.has(def.id),at+'duplicate object id '+def.id);
   if(def.name!==undefined)label(def.name,at);
   const rig=def.rig;need(rig===undefined||['boy','girl'].includes(rig),at+'unknown rig');
   need(def.wardrobe===undefined||rig&&WARDROBES.includes(def.wardrobe),at+'unknown wardrobe preset or wardrobe without rig');
+  need(def.characterSeed===undefined||rig&&Number.isInteger(def.characterSeed)&&def.characterSeed>=0&&def.characterSeed<=4294967295,at+'characterSeed must be an unsigned integer on a rig');
   const rawBoxes=def.boxes??(rig?[]:null);
   need(Array.isArray(rawBoxes)&&(rawBoxes.length>0||rig)&&rawBoxes.length<=PLAN_LIMITS.boxesPerShot,at+'need 1 to 400 boxes or supported rig');
   total+=rawBoxes.length+(rig?240:0);need(total<=PLAN_LIMITS.boxesTotal,'Plan: too many unique boxes (6000 limit)');
@@ -121,7 +122,7 @@ export function normalizeV2(raw,cues=[]){
    const texture=b.texture??'pixel';need(TEXTURES.includes(texture),where+'unknown texture');
    return {size:vector(b.size,.01,50,where+'size '),position:vector(b.position,-50,50,where+'position '),rotation:vector(b.rotation,-Math.PI*2,Math.PI*2,where+'rotation ',[0,0,0]),color:b.color.toLowerCase(),material,texture};
   });
-  definitions.set(def.id,{id:def.id,name:def.name??def.id,boxes,...(rig?{rig}:{}),...(def.wardrobe?{wardrobe:def.wardrobe}:{})});
+  definitions.set(def.id,{id:def.id,name:def.name??def.id,boxes,...(rig?{rig}:{}),...(def.wardrobe?{wardrobe:def.wardrobe}:{}),...(def.characterSeed!==undefined?{characterSeed:def.characterSeed}:{})});
  }
  need(Array.isArray(raw.shots)&&raw.shots.length>0&&raw.shots.length<=PLAN_LIMITS.shots,'Plan: need 1 to 60 shots');
  const warnings=[],identities=new Map();let expandedTotal=0;

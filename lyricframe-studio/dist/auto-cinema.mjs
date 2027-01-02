@@ -2,8 +2,8 @@
 // the generated scene plan in preview and export. No network/LLM is required.
 import {SCENES} from './director.mjs';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs';
-import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs';
+import {parsePlan} from './scene-plan.mjs?v=flex1';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=flex1';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -46,6 +46,9 @@ const shotVariants={love:['medium','close-up','wide'],joy:['wide','tracking','me
 const cameraVariants={love:['push-in','orbit','slow-pan'],joy:['orbit','pan-right','pull-out'],sorrow:['pull-out','static','slow-pan'],waiting:['slow-pan','push-in','static'],letter:['push-in','pan-left','orbit'],memory:['pull-out','orbit','slow-pan'],hope:['tilt-up','pull-out','pan-right'],reflect:['static','orbit','tilt-down']};
 const seededChoice=(choices,seed)=>choices[seed%choices.length];
 const explicitPlaces=[
+ ['underwater',/\b(underwater|coral reef|ocean floor|seabed)\b/iu],
+ ['desert',/\b(desert|dunes|oasis)\b/iu],['snow',/\b(snow|snowy|winter|glacier)\b/iu],
+ ['space',/\b(outer space|galaxy|cosmos|moon surface)\b/iu],['castle',/\b(castle|palace|fortress)\b/iu],
  ['library',/\b(library|bookshop|bookshelf|reading room|read a book|diary|vaasikkura|vaasikka)\b|പുസ്തകം|புத்தகம்/iu],
  ['train',/\b(train ride|moving train|rail journey|train deck|on (?:a |the )?train|railway ride)\b|ട്രെയിനിൽ|ரயிலில்/iu],
  ['station',/\b(train|railway|station|ticket|platform)\b|ട്രെയിൻ|ரயில்/iu],
@@ -66,7 +69,12 @@ function place(s,prior,style,seed,used){
  if(s.cinemaLocation&&STORY_LOCATIONS.includes(s.cinemaLocation))return s.cinemaLocation;
  if(s.promptLocation)return s.promptLocation;
  const explicit=explicitPlaces.find(([,rx])=>rx.test(s.text||''))?.[0];if(explicit)return explicit;
- const options=emotionalPlaces[s.key]||[locationFor(s,style,prior)];
+ const core=emotionalPlaces[s.key]||[locationFor(s,style,prior)];
+ const songWorlds=[
+ ['riverside','meadow','hill'],['rooftop','street','cafe'],['forest','garden','coast'],['courtyard','library','room'],['station','fair','hill'],['sky','coast','meadow'],['desert','castle','hill'],['snow','forest','cafe'],['space','sky','underwater']
+ ];
+ const palette=songWorlds[(s.songSeed??seed)%songWorlds.length];
+ const options=['fuel','dark','rain'].includes(s.key)?core:[...new Set([...core,...palette])];
  // Hold continuity for genuinely continuing lyrics; otherwise diversify the
  // set against recent usage, with stable lyric-derived tie breaking.
  if(s.confidence==='context'&&prior&&prior.key===s.key)return prior.location;
@@ -93,10 +101,10 @@ export function visualGroups(scenes,duration,style='valley',audioSeed=0){
   const prior=list.at(-1);
   if(prior&&s.confidence!=='manual'&&prior.confidence!=='manual'&&s.promptBlock!=null&&prior.promptBlock===s.promptBlock){prior.end=s.end;continue}
   const seed=storySeed(songSeed+'|'+s.text+'|'+s.promptDescription+'|'+s.start);
-  const loc=place(s,prior,style,seed,used),prop=pickProp(s,seed);
+  const loc=place({...s,songSeed},prior,style,seed,used),prop=pickProp(s,seed);
   used.set(loc,(used.get(loc)||0)+1);
   const authored=s.promptBlock!=null;const shot=authored?s.shot:seededChoice(shotVariants[s.key]||[s.shot||'medium'],seed);const camera=authored?s.camera:seededChoice(cameraVariants[s.key]||[s.camera||'slow-pan'],seed>>>8);
-  list.push({...s,shot,camera,location:loc,prop,seed,songSeed,cast:chooseCast(s),atmosphere:s.cinemaAtmosphere||(s.setting==='rain'?'rain':s.setting==='night'||loc==='sky'?'fireflies':['garden','hill','meadow','forest'].includes(loc)?'petals':'dust')});
+  list.push({...s,shot,camera,location:loc,prop,seed,songSeed,cast:chooseCast(s),atmosphere:s.cinemaAtmosphere||(s.setting==='rain'?'rain':loc==='snow'?'snow':s.setting==='night'||['sky','space','underwater'].includes(loc)?'fireflies':['garden','hill','meadow','forest'].includes(loc)?'petals':'dust')});
  }
  if(!list.length)return [];
  if(list[0].start>0)list[0].start=0;
@@ -159,7 +167,7 @@ function camera(s,n,deck=0,objects=[]){
 
 const tint=(hex,other,strength)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-strength)+parseInt(other.slice(i,i+2),16)*strength).toString(16).padStart(2,'0')).join('');
 const songColors=[['#9ce7f3','#c2ee7b'],['#70b4ff','#68d297'],['#ffc6bd','#e9da8b'],['#bfbcff','#93ddbf'],['#afe7fc','#cef05e'],['#f5d2ef','#89d4ad']];
-function themedPalette(s){const source=palette[s.setting]||palette.day,accent=songColors[s.songSeed%songColors.length],muted=['night','blue','rain'].includes(s.setting)? .09:.21;return [tint(source[0],accent[0],muted),tint(source[1],accent[1],muted),source[2],tint(source[3],accent[0],.12),source[4],source[5]];}
+function themedPalette(s){const source=[...(palette[s.setting]||palette.day)];const env={desert:['#ffcaa1','#e8bf79'],snow:['#bedff7','#e3f3f8'],space:['#34336a','#8179a5'],castle:['#cedbf1','#c9b6a9'],underwater:['#3996ac','#7fc5b7']}[s.location];if(env){source[0]=env[0];source[1]=env[1]}const accent=songColors[s.songSeed%songColors.length],muted=['night','blue','rain'].includes(s.setting)? .09:.21;return [tint(source[0],accent[0],muted),tint(source[1],accent[1],muted),source[2],tint(source[3],accent[0],.12),source[4],source[5]];}
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
 function assets(s,n){
  const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
@@ -190,7 +198,11 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
  const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
   const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  const lighting={key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true};
+  for(const name of ['key','rim','ambient','fog'])if(s.lightingOverrides?.[name])Object.assign(lighting[name],s.lightingOverrides[name]);
+  if(lighting.fog.far<=lighting.fog.near){lighting.fog.near=Math.min(lighting.fog.near,159);lighting.fog.far=Math.min(160,lighting.fog.near+1)}
+  if(typeof s.lightingOverrides?.shadows==='boolean')lighting.shadows=s.lightingOverrides.shadows;
+  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
@@ -224,8 +236,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   s.transition=tr;
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));
- const seed=groups[0]?.songSeed??0,hasTrain=groups.some(g=>g.location==='train');
- const wardrobe=hasTrain?'railway':WARDROBES[1+(seed%(WARDROBES.length-1))];
- const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe}:d),shots};
+ const seed=groups[0]?.songSeed??0;
+ const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe:WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-1))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }

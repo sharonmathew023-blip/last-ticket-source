@@ -67,6 +67,20 @@ try{
  }
  assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'all four edited transition families must remain on actual HDR');
  await writeFile(resolve(output,'transition-motion-sheet.png'),editSheet.toBuffer('image/png'));
+ // Actual auto-mode cast/world renders for three independently seeded songs.
+ const songs=['0-2 A warm reunion in a sunflower field\n2-4 Our hearts dance by the river','0-2 A letter waits in the library\n2-4 A hopeful evening near the ocean','0-2 Two lovers meet on a rooftop\n2-4 Festival joy fills the town'];
+ const castSheet=createCanvas(3*320,600),gc=castSheet.getContext('2d');gc.fillStyle='#14141c';gc.fillRect(0,0,castSheet.width,castSheet.height);
+ await page.locator('#autoDirector').click();const castSeeds=[],songWorlds=[];
+ for(let i=0;i<songs.length;i++){
+  await page.locator('#lyricInput').fill(songs[i]);await page.waitForFunction(v=>window.lyricFrame.app.directorMode==='auto'&&!window.lyricFrame.app.dirty&&document.querySelector('#lyricInput').value===v,songs[i]);
+  const state=await page.evaluate(()=>({seed:window.lyricFrame.app.cinemaPlan.objects.filter(o=>o.rig).map(o=>o.characterSeed),world:window.lyricFrame.app.cinemaGroups.map(g=>g.location)}));
+  castSeeds.push(JSON.stringify(state.seed));songWorlds.push(JSON.stringify(state.world));
+  const im=await loadImage(await frame(.85));gc.drawImage(im,i*320+6,6,308,548);gc.fillStyle='#fff5d8';gc.font='bold 17px sans-serif';gc.fillText('Song '+(i+1)+' · '+state.world[0],i*320+12,580);
+ }
+ assert.equal(new Set(castSeeds).size,3);assert.equal(new Set(songWorlds).size,3);
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ await writeFile(resolve(output,'song-specific-cast.png'),castSheet.toBuffer('image/png'));
+
 
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
