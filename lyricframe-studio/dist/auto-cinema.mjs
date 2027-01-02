@@ -3,6 +3,7 @@
 import {SCENES} from './director.mjs';
 import {locationFor} from './staging.mjs';
 import {parsePlan} from './scene-plan.mjs';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -39,82 +40,145 @@ const propWords={book:/\b(book|page|reading|reads|diary|vaasikkura|vaasikka|vari
 const defaults={dark:'lantern',light:'lantern',love:'heart',joy:'butterfly',sorrow:'heart',journey:'vehicle',fuel:'pump',rain:'umbrella',farewell:'letter',waiting:'clock',memory:'book',letter:'letter',gift:'flower',family:'ring',conflict:'letter',hope:'bird',shy:'flower',reflect:'moon',instrumental:'none'};
 const acts={dark:'walk',light:'hold',love:'hug',joy:'dance',sorrow:'sit',journey:'walk',fuel:'reach',rain:'hold',farewell:'wave',waiting:'sit',memory:'idle',letter:'hold',gift:'reach',family:'idle',conflict:'point',hope:'reach',shy:'idle',reflect:'idle',instrumental:'idle'};
 const face={dark:'surprised',light:'smile',love:'smile',joy:'smile',sorrow:'sad',farewell:'sad',waiting:'sad',conflict:'angry',hope:'smile',shy:'shy',gift:'smile',memory:'smile',letter:'calm'};
-const pickProp=s=>s.cinemaProp||(/\b(vinnukkula|vaanathil|stars|moon|nilavu)\b/iu.test(s.text||'')?'moon':Object.keys(propWords).find(k=>propWords[k].test(s.text||'')))||defaults[s.key]||'lantern';
-const place=(s,prior,style)=>s.promptLocation||locationFor(s,style,prior);
+const propVariants={love:['heart','ring','flower'],joy:['butterfly','flower','bird'],sorrow:['heart','letter','moon'],waiting:['clock','letter','book'],memory:['book','letter','flower'],gift:['flower','gift','ring'],hope:['bird','flower','butterfly'],reflect:['moon','clock','book'],shy:['flower','butterfly','heart']};
+function pickProp(s,seed){const matched=/\b(vinnukkula|vaanathil|stars|moon|nilavu)\b/iu.test(s.text||'')?'moon':Object.keys(propWords).find(k=>propWords[k].test(s.text||''));const choices=propVariants[s.key];return s.cinemaProp||matched||(choices?choices[seed%choices.length]:defaults[s.key])||'lantern';}
+const shotVariants={love:['medium','close-up','wide'],joy:['wide','tracking','medium'],sorrow:['close-up','medium','wide'],waiting:['medium','wide','close-up'],letter:['medium','close-up','tracking'],memory:['wide','medium','close-up'],hope:['wide','tracking','medium'],reflect:['wide','medium','close-up']};
+const cameraVariants={love:['push-in','orbit','slow-pan'],joy:['orbit','pan-right','pull-out'],sorrow:['pull-out','static','slow-pan'],waiting:['slow-pan','push-in','static'],letter:['push-in','pan-left','orbit'],memory:['pull-out','orbit','slow-pan'],hope:['tilt-up','pull-out','pan-right'],reflect:['static','orbit','tilt-down']};
+const seededChoice=(choices,seed)=>choices[seed%choices.length];
+const explicitPlaces=[
+ ['library',/\b(library|bookshop|bookshelf|reading room|read a book|diary|vaasikkura|vaasikka)\b|പുസ്തകം|புத்தகம்/iu],
+ ['train',/\b(train ride|moving train|rail journey|train deck|on (?:a |the )?train|railway ride)\b|ട്രെയിനിൽ|ரயிலில்/iu],
+ ['station',/\b(train|railway|station|ticket|platform)\b|ട്രെയിൻ|ரயில்/iu],
+ ['coast',/\b(beach|ocean|seashore|sea shore|coast|waves|kadale|kadal|samudram)\b|കടൽ|கடல்/iu],
+ ['riverside',/\b(river|riverside|riverbank|bridge|waterside|puzha|aaru)\b|പുഴ|ஆறு/iu],
+ ['meadow',/\b(meadow|sunflower|flower field|flower garden|wildflowers|blossom|poongaatru)\b|പൂക്കൾ|மலர்கள்/iu],
+ ['forest',/\b(forest|woods|jungle|woodland|kaadu)\b|കാട്|காடு/iu],
+ ['rooftop',/\b(rooftop|roof terrace|terrace)\b/iu],
+ ['cafe',/\b(cafe|café|coffee|tea shop|chaya)\b|ചായ/iu],
+ ['fair',/\b(fairground|festival|carnival|amusement park|celebration|wedding)\b|ഉത്സവം|திருவிழா/iu],
+ ['sky',/\b(floating island|cloud world|stars|moon|sky|vinnukkula|vaanathil|nilavu)\b|ആകാശം|வானம்/iu],
+ ['room',/\b(room|home|window|bedroom|inside|door)\b|മുറി|வீடு/iu],
+ ['street',/\b(road|street|bike|car|vehicle|bus|vandi|vandila|theru|theruvellam|petrol)\b|തെരുവ്|வண்டி/iu],
+ ['hill',/\b(mountain|cliff|hill|horizon|sunrise|overlook)\b|മല|மலை/iu]
+];
+const emotionalPlaces={dark:['room','forest','rooftop'],light:['room','fair','garden'],love:['meadow','riverside','garden','cafe'],joy:['meadow','fair','courtyard'],sorrow:['coast','room','rooftop'],journey:['street','riverside','hill'],fuel:['street'],rain:['street','cafe','riverside'],farewell:['station','rooftop','coast'],waiting:['station','garden','cafe'],memory:['courtyard','library','meadow'],letter:['library','room','cafe'],gift:['meadow','fair','garden'],family:['room','courtyard','fair'],conflict:['room','street','rooftop'],hope:['hill','sky','meadow'],shy:['garden','library','meadow'],reflect:['hill','coast','riverside','garden']};
+function place(s,prior,style,seed,used){
+ if(s.cinemaLocation&&STORY_LOCATIONS.includes(s.cinemaLocation))return s.cinemaLocation;
+ if(s.promptLocation)return s.promptLocation;
+ const explicit=explicitPlaces.find(([,rx])=>rx.test(s.text||''))?.[0];if(explicit)return explicit;
+ const options=emotionalPlaces[s.key]||[locationFor(s,style,prior)];
+ // Hold continuity for genuinely continuing lyrics; otherwise diversify the
+ // set against recent usage, with stable lyric-derived tie breaking.
+ if(s.confidence==='context'&&prior&&prior.key===s.key)return prior.location;
+ return [...options].sort((a,b)=>(used.get(a)||0)-(used.get(b)||0)+(a===prior?.location?.toString()?2:0)-(b===prior?.location?.toString()?2:0)||(storySeed(a+seed)%97)-(storySeed(b+seed)%97))[0];
+}
 const chooseCast=s=>s.promptCast&&s.promptCast!=='auto'?s.promptCast:['love','joy','rain','memory','letter','gift','family','conflict','shy','hope','farewell'].includes(s.key)?'couple':'boy';
 const moveMap={prop:'match_cut',whip:'pass_in_front',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen'};
-const autoMoves=['match-cut','occlusion','portal','morph','tile-reveal','zoom-out','particle-dissolve'];
-// Visual holds during instrumental gaps; extremely dense lyric timelines use
-// bounded visual groups but retain every independent caption interval.
-export function visualGroups(scenes,duration,style='valley'){
- const list=[];
+function motivatedMove(a,b,last=''){
+ if(!a||!b)return 'cut';
+ if(a.location===b.location&&a.prop===b.prop)return 'cut';
+ if(a.prop!=='none'&&a.prop===b.prop)return 'match-cut';
+ if(['room','library','cafe'].includes(a.location)!==['room','library','cafe'].includes(b.location))return last==='portal'?'occlusion':'portal';
+ if(a.location==='sky'||b.location==='sky')return 'zoom-out';
+ if(a.key==='light'||b.key==='light')return 'fill-screen';
+ if(a.prop!=='none'&&b.prop!=='none'&&a.prop!==b.prop&&last!=='morph'&&['book','heart','letter','flower','moon','butterfly'].includes(a.prop)&&['book','heart','letter','flower','moon','butterfly'].includes(b.prop))return 'morph';
+ return last==='occlusion'?'cut':'occlusion';
+}
+export function visualGroups(scenes,duration,style='valley',audioSeed=0){
+ const list=[],used=new Map(),songSeed=storySeed(audioSeed+'|'+scenes.map(s=>s.text||s.promptDescription||'').join('|'));
  for(const s of scenes){
   if(s.confidence==='gap'&&list.length){list.at(-1).end=s.end;continue}
-  const prior=list.at(-1),loc=place(s,prior,style),prop=pickProp(s);
+  const prior=list.at(-1);
   if(prior&&s.confidence!=='manual'&&prior.confidence!=='manual'&&s.promptBlock!=null&&prior.promptBlock===s.promptBlock){prior.end=s.end;continue}
-  list.push({...s,location:loc,prop,cast:chooseCast(s),atmosphere:s.cinemaAtmosphere||(s.setting==='rain'?'rain':s.setting==='night'?'fireflies':loc==='garden'||loc==='hill'?'petals':'dust')});
+  const seed=storySeed(songSeed+'|'+s.text+'|'+s.promptDescription+'|'+s.start);
+  const loc=place(s,prior,style,seed,used),prop=pickProp(s,seed);
+  used.set(loc,(used.get(loc)||0)+1);
+  const authored=s.promptBlock!=null;const shot=authored?s.shot:seededChoice(shotVariants[s.key]||[s.shot||'medium'],seed);const camera=authored?s.camera:seededChoice(cameraVariants[s.key]||[s.camera||'slow-pan'],seed>>>8);
+  list.push({...s,shot,camera,location:loc,prop,seed,songSeed,cast:chooseCast(s),atmosphere:s.cinemaAtmosphere||(s.setting==='rain'?'rain':s.setting==='night'||loc==='sky'?'fireflies':['garden','hill','meadow','forest'].includes(loc)?'petals':'dust')});
  }
  if(!list.length)return [];
  if(list[0].start>0)list[0].start=0;
  const stride=Math.max(1,Math.ceil(list.length/32)),groups=[];
  for(let i=0;i<list.length;i+=stride){const block=list.slice(i,i+stride),s=block.find(q=>q.confidence!=='gap')||block[0];groups.push({...s,start:block[0].start,end:block.at(-1).end});}
- groups.at(-1).end=duration;return groups;
+ groups.at(-1).end=duration;
+ for(let i=1;i<groups.length;i++)groups[i].chosenTransition=motivatedMove(groups[i-1],groups[i],groups[i-1].chosenTransition);
+ return groups;
 }
 const stamp=n=>String(Math.round(n*1e6)/1e6);
-export function autoPrompt(scenes,duration,style='valley'){
- return visualGroups(scenes,duration,style).map((s,i)=>`${stamp(s.start)}-${stamp(s.end)} action: ${s.key==='instrumental'?'reflect':s.key}; location: ${s.location}; lighting: ${s.setting}; shot: ${s.shot||'medium'}; camera: ${s.camera||'slow-pan'}; mood: ${s.key==='instrumental'?'reflect':s.key}; cast: ${s.cast}; prop: ${s.prop}; atmosphere: ${s.atmosphere}; transition: ${i===0?'cut':autoMoves[(i-1)%autoMoves.length]}`).join('\n');
+export function autoPrompt(scenes,duration,style='valley',audioSeed=0){
+ return visualGroups(scenes,duration,style,audioSeed).map((s,i)=>`${stamp(s.start)}-${stamp(s.end)} action: ${s.key==='instrumental'?'reflect':s.key}; location: ${s.location}; lighting: ${s.setting}; shot: ${s.shot||'medium'}; camera: ${s.camera||'slow-pan'}; mood: ${s.key==='instrumental'?'reflect':s.key}; cast: ${s.cast}; prop: ${s.prop}; atmosphere: ${s.atmosphere}; transition: ${i===0?'cut':s.chosenTransition}`).join('\n');
 }
-const palette={day:['#aed9ed','#7f9d56','#ffe5b2','#b2d3ff',2.9,.35],gold:['#f7c69a','#77a256','#ffe29b','#ffba8a',3.3,.45],sunset:['#e7a089','#768557','#ffd08c','#b0a0e8',2.7,.48],blue:['#677baf','#777e8b','#b3d6ff','#b3a0ef',1.9,.48],rain:['#7d8ba5','#747d8d','#a5c8e6','#aaa7dd',1.7,.60],night:['#252853','#536875','#83b3ff','#efa9c7',1.5,.55],dream:['#cbb6e6','#8eaa71','#ffe1ba','#eab9f2',2.6,.45]};
+// Saturated storybook palettes, front fill, cleaner shadows and less haze.
+const palette={day:['#5bbced','#81c84e','#fff3bc','#a6ddff',2.65,.15],gold:['#81c8ef','#96c956','#ffe6a3','#ffd6a9',3.1,.20],sunset:['#ffae93','#a7bd65','#ffd08c','#c9c5ff',2.65,.28],blue:['#6d8eca','#7797a5','#c2ddff','#debbef',1.95,.23],rain:['#91adcd','#6b9494','#d5e6ff','#c7b6e2',1.9,.34],night:['#252d67','#526a83','#9bcaff','#fbb5cf',1.85,.34],dream:['#d1bff4','#a1cf83','#ffe1ba','#eab9f2',2.55,.22]};
+function camera(s,n,deck=0){
+ const pair=s.cast==='couple',train=s.location==='train',wide=s.shot==='wide'||train,close=s.shot==='close-up'&&!train,
+ z=train?13.1:wide?12.5:close?(pair?10.05:7.2):s.shot==='tracking'?11.1:(pair?11.0:9.4),
+ y=deck+(train?3.4:close?3.35:3.6),focus=[0,deck+(train?1.9:close?3.37:3.15),0];
+ let a=[n%2?.7:-.7,y,z],b=[n%2?-.35:.35,y+.12,z-.35];
+ switch(s.camera){case 'pull-out':b[2]=z+.85;break;case 'push-in':b[2]=z-(pair?.38:.65);break;case 'orbit':a[0]=-1.28;b[0]=1.28;break;case 'pan-left':a[0]=1.45;b[0]=-.95;break;case 'pan-right':a[0]=-1.45;b[0]=.95;break;case 'tilt-up':a[1]=deck+2.9;b[1]=deck+4.15;break;case 'tilt-down':a[1]=deck+4.3;b[1]=deck+3.25;break;case 'static':b=[...a];break}
+ return [{time:s.start,position:a,target:focus,fov:wide?47:42},{time:s.end,position:b,target:focus,fov:wide?47:42}];
+}
+const tint=(hex,other,strength)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-strength)+parseInt(other.slice(i,i+2),16)*strength).toString(16).padStart(2,'0')).join('');
+const songColors=[['#9ce7f3','#c2ee7b'],['#70b4ff','#68d297'],['#ffc6bd','#e9da8b'],['#bfbcff','#93ddbf'],['#afe7fc','#cef05e'],['#f5d2ef','#89d4ad']];
+function themedPalette(s){const source=palette[s.setting]||palette.day,accent=songColors[s.songSeed%songColors.length],muted=['night','blue','rain'].includes(s.setting)? .09:.21;return [tint(source[0],accent[0],muted),tint(source[1],accent[1],muted),source[2],tint(source[3],accent[0],.12),source[4],source[5]];}
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
-function camera(s,n){
- const pair=s.cast==='couple',z=s.shot==='wide'?11.7:s.shot==='close-up'?(pair?6.9:5.6):s.shot==='tracking'?9.4:8.8,y=s.shot==='close-up'?3.4:3.65,focus=[0,s.shot==='close-up'?3.0:2.6,0];
- let a=[n%2?.85:-.65,y,z],b=[n%2?-.45:.7,y+.12,z-.5];switch(s.camera){case 'pull-out': b[2]=z+1.25;break;case 'push-in':b[2]=z-1.2;break;case 'orbit':a[0]=-1.8;b[0]=1.8;break;case 'pan-left':a[0]=1.9;b[0]=-1.1;break;case 'pan-right':a[0]=-1.9;b[0]=1.1;break;case 'tilt-up':a[1]=2.7;b[1]=4.5;break;case 'tilt-down':a[1]=4.4;b[1]=3;break;case 'static':b=[...a];break}
- return [{time:s.start,position:a,target:focus,fov:s.shot==='wide'?47:42},{time:s.end,position:b,target:focus,fov:s.shot==='wide'?47:42}];
-}
 function assets(s,n){
- const loc=s.location,out=[],scatter=[],put=(id,obj,pos,scale=1,rot)=>out.push(item(id,obj,pos,scale,rot));
- if(['room','courtyard'].includes(loc)){put('wall','wall',[0,0,-2]);put('seat','bench',[2.9,0,-3],.8);if(loc==='courtyard')put('courtyard_tree','tree',[-4.1,0,-6],1.3)}
- else if(['station','street'].includes(loc)){put(loc==='station'?'station_path':'road_path',loc==='station'?'platform':'road',[0,0,0]);for(let j=0;j<4;j++)put('building'+j,'building',[(j-1.5)*3.6,0,-10],.9+j%2*.25);put('streetlamp','lamp',[-3,0,-2]);put('streetlamp2','lamp',[3.2,0,-5]);put('bench','bench',[2.8,0,-3],.8)}
- else{put('horizon','hills',[0,0,0]);for(let j=0;j<4;j++)put('tree'+j,'tree',[(j%2?1:-1)*(4+j*.6),0,-5-j*2],.8+j*.14);scatter.push({object:'grass',count:110,region:[-8,-13,8,4],avoid:[-2.1,-5,2.1,4],seed:771+n,scale:[.7,1.4]},{object:'flower',count:44,region:[-7,-11,7,3],avoid:[-2,-5,2,3],seed:911+n,scale:[.35,.9]});if(loc==='hill')put('cloud','cloud',[3,6,-9],1.4)}
- // Recurring luminous prop is a real visual bridge between environments.
- put('motif','lantern',[2.15,1.25,.75],.64);
- if(s.prop!=='none'&&s.prop!=='lantern'){
-  const y=['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?3.7:1.75;
-  put('prop_'+s.prop,s.prop,[s.cast==='couple'?0:.65,y,.4],s.prop==='vehicle'?1.05:s.prop==='moon'?1.1:.83);
+ const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
+ const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?3.9:1.7);
+ if(s.prop!=='none'){
+  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.1:s.prop==='book'?1:.83;
+  const prop=item('prop_'+s.prop,s.prop,[s.cast==='couple'?-.57:.24,y,s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.10:0]);
+  if(['bird','butterfly'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:s.end,position:[s.cast==='couple'?.5:1.35,y+.36,-.15]}];
+  out.push(prop);
  }
- if(['waiting','sorrow'].includes(s.key)&&!out.some(o=>o.object==='bench'))put('seat','bench',[0,0,-.3],1);
+ if(['waiting','sorrow'].includes(s.key)&&!out.some(o=>o.object==='park_bench')&&!['train','sky'].includes(s.location))out.push(item('seat','park_bench',[0,deck,-.45],1));
  const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'];
  cast.forEach((who,i)=>{
-  const pair=cast.length>1,x=pair?(i===0?-1.22:1.22):-.45,action=acts[s.key]||'idle';
-  let o={...item(who,who,[x,0,0],1,[0,pair?(i===0?.32:-.32):.12,0]),action,face:face[s.key]||'calm'};
-  if(action==='walk'){o.motion=[{time:s.start,position:[x-.8,0,-1.7]},{time:s.end,position:[x+.7,0,.45]}]}
-  if(s.key==='love'&&pair)o.motion=[{time:s.start,position:[x,0,0]},{time:s.end,position:[x*.69,0,0]}];
-  const target=s.prop==='none'?'motif':s.prop==='lantern'?'motif':'prop_'+s.prop;
-  if(['hold','reach','point'].includes(action)&&out.some(p=>p.id===target))o.physics={gaze:{target,offset:[0,.25,0]},rightHand:{target,offset:[0,.08,.09]}};
-  else if(pair&&['love','shy','farewell'].includes(s.key))o.physics={gaze:{target:cast[1-i],offset:[0,2.8,0]}};
+  const pair=cast.length>1,x=pair?(i===0?-1.23:1.23):-.45,action=acts[s.key]||'idle';
+  const actual=s.location==='train'&&action==='walk'?'ride':action;
+  let o={...item(who,who,[x,deck,0],1,[0,pair?(i===0?.10:-.10):.12,0]),action:actual,face:face[s.key]||'calm'};
+  if(actual==='walk'){o.motion=[{time:s.start,position:[x-.46,deck,-1.1]},{time:s.end,position:[x+.35,deck,.3]}];o.physics={facing:'authored'};}
+  if(s.key==='love'&&pair)o.motion=[{time:s.start,position:[x,deck,0]},{time:s.end,position:[x*.88,deck,0]}];
+  if(actual==='sit'&&out.some(q=>q.id==='seat')){o.position=[pair?x*.7:0,deck,-.15];}
+  const target='prop_'+s.prop;
+  if(['hold','reach','point'].includes(actual)&&i===0&&out.some(p=>p.id===target))o.physics={...o.physics,gaze:{target,offset:[0,.25,0]},rightHand:{target,offset:[0,.08,.09]}};
+  else if(pair&&['love','shy','farewell','letter','gift'].includes(s.key))o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.8,0]}};
   out.push(o);
  });
- return {out,scatter};
+ return {out,scatter,deck};
 }
-export function buildCinemaPlan(scenes,duration,cues,style='valley'){
- const groups=visualGroups(scenes,duration,style);
+export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0){
+ const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
-  const [background,ground,key,rim,intensity,volume]=palette[s.setting]||palette.day,{out,scatter}=assets(s,i);
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i),transition:{move:'cut',target:'motif',seconds:.2},lighting:{key:{color:key,intensity,position:[-6,9,-7]},rim:{color:rim,intensity:1.4,position:[4,5,7]},ambient:{color:'#d9d5ed',intensity:.9},fog:{color:background,near:11,far:40},shadows:true},cinema:{volume,bloom:.55,aperture:.43,ambientOcclusion:.8,exposure:1.05,saturation:1.14,grain:.022,vignette:.18,sky:background},caption:{placement:s.shot==='close-up'?'bottom':'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
+  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
-  const move=moveMap[requested]||moveMap[autoMoves[i%autoMoves.length]]||'match_cut';
-  const seconds=Math.max(.2,Math.min(1.2,(s.end-s.time)*.42,(n.end-n.time)*.42));
-  let tr={move,seconds,target:'motif'};
-  if(['match_cut','zoom_out'].includes(move))tr.nextTarget='motif';
-  if(move==='morph'){
-   tr.target=s.objects.find(o=>o.id.startsWith('prop_'))?.id||'motif';tr.nextTarget=n.objects.find(o=>o.id.startsWith('prop_'))?.id||'motif';
+  let move=moveMap[requested]||moveMap[groups[i+1].chosenTransition]||'cut';
+  const seconds=Math.max(.2,Math.min(1.55,(s.end-s.time)*.50,(n.end-n.time)*.50));
+  const pi=s.objects.find(o=>o.id.startsWith('prop_')),ni=n.objects.find(o=>o.id.startsWith('prop_'));
+  const shared=pi&&ni&&pi.object===ni.object;
+  const foreground=s.objects.find(o=>['storybook_tree','sunflower','market_stall','storybook_frame','townhouse','palm','teal_train','arched_window','festival_arch'].includes(o.object));
+  const fallback=foreground||s.objects.find(o=>!['boy','girl'].includes(o.object))||s.objects[0];
+  let tr={move,seconds,target:(pi||fallback).id};
+  if(['match_cut','zoom_out'].includes(move)){
+   if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
+   else if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}
+   else{tr.move='pass_in_front';tr.target=fallback.id;}
   }
-  if(['portal','fly_through'].includes(move)){s.objects.push(item('portal_frame','arch',[0,0,-2.3],1));tr.target='portal_frame';tr.portal={size:[3.25,4.05],offset:[0,2.1,.28],entry:[0,2.6,8],scale:1,yaw:0};}
+  if(move==='morph'){
+   if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}
+   else{tr.move='pass_in_front';tr.target=fallback.id;}
+  }
+  if(move==='pass_in_front')tr.target=(foreground||pi||fallback).id;
+  if(tr.move==='pass_in_front'&&!s.objects.some(o=>o.id===tr.target&&!['boy','girl'].includes(o.object)))tr.move='cut';
+  if(['portal','fly_through'].includes(move)){s.objects.push(item('visual_door','storybook_frame',[0,0,-1.9],1));tr.target='visual_door';tr.portal={size:[3.25,4.05],offset:[0,2.1,.38],entry:[0,3,10],scale:1,yaw:0};}
   s.transition=tr;
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));
- const raw={version:2,objects:defs.filter(d=>used.has(d.id)),shots};
+ const seed=groups[0]?.songSeed??0,hasTrain=groups.some(g=>g.location==='train');
+ const wardrobe=hasTrain?'railway':WARDROBES[1+(seed%(WARDROBES.length-1))];
+ const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe}:d),shots};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }

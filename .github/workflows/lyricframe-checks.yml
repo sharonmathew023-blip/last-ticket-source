@@ -29,3 +29,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Integrated mobile-sized browser smoke test
         run: node test-integration-browser.mjs
+      - name: Render storybook art direction contact sheet
+        run: node test-art-direction-browser.mjs
+      - name: Upload actual rendered shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-visual-qa
+          path: lyricframe-studio/qa-art/
+          if-no-files-found: warn

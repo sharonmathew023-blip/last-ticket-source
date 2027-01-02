@@ -66,7 +66,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   if(shadows){light.castShadow=true;const size=settings&&look==='film'?2048:1024;light.shadow.mapSize.set(size,size);
    // Shadow frustum covers the physical stage; move the source along its authored direction.
    light.position.normalize().multiplyScalar(23);light.target.position.set(0,0,-1);scene.add(light.target);
-   Object.assign(light.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:60});light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.0006;light.shadow.normalBias=.025;light.shadow.radius=2.8;
+   Object.assign(light.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:60});light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.0009;light.shadow.normalBias=.045;light.shadow.radius=2.6;
   }
   if(lighting?.rim){const l=new T.DirectionalLight(lighting.rim.color,lighting.rim.intensity);l.position.set(...lighting.rim.position);scene.add(l)}
   if(lighting?.fog){const f=lighting.fog;scene.fog=new T.Fog(f.color,f.near,f.far)}
@@ -91,7 +91,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   let scattered=0;for(const q of spec.scatter??[]){const g=new T.Group();scattered+=library.scatter(g,defs.get(q.object),q);scene.add(g);}
   const particles=settings?createWorldParticles(T,spec.atmosphere):null;if(particles)scene.add(particles.mesh);
 
-  if(shadows)scene.traverse(o=>{if(o.isMesh&&o!==sky&&o!==particles?.mesh){o.castShadow=true;o.receiveShadow=true}});
+  if(shadows)scene.traverse(o=>{if(o.isMesh&&o!==sky&&o!==particles?.mesh){o.castShadow=true;o.receiveShadow=!o.userData.noReceiveShadow}});
   const v={scene,instances,spec,light,settings,shadows,sky,pointLights,particles,scattered};cache.set(i,v);
   while(cache.size>2){const key=cache.keys().next().value;const old=cache.get(key);releaseScene(old);cache.delete(key)}
   return v;
@@ -123,18 +123,33 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    for(let i=0;i<Math.max(aa.length,bb.length);i++){const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color:'#ffffff',roughness:.65}));group.add(m);meshes.push(m)}
    morph={door,scene,group,geometry,meshes};
   }
-  const edge=Math.sin(Math.PI*p),scale=1+edge*2.3;
+  const edge=Math.sin(Math.PI*p),cover=smooth(edge);
   const from=outgoingPose(a),to=outgoingPose(b);
-  morph.group.position.copy(from.center).lerp(to.center,p);cam.getWorldDirection(forward);
-  morph.group.position.lerp(cam.position.clone().addScaledVector(forward,3),edge*.8);
-  morph.group.quaternion.copy(from.q).slerp(to.q,p);morph.group.scale.copy(a.group.scale).lerp(b.group.scale,p).multiplyScalar(scale);
+  let anchor=null,largest=-1;
   morph.meshes.forEach((m,i)=>{
    const x=aa[i],y=bb[i],u=x??y,z=y??x;
    m.position.set(...u.position).lerp(new T.Vector3(...z.position),p);
    m.scale.set(...(x?x.size:[.001,.001,.001])).lerp(new T.Vector3(...(y?y.size:[.001,.001,.001])),p);
    m.rotation.set(...u.rotation.map((v,j)=>v+(z.rotation[j]-v)*p));
    m.material.color.set(u.color).lerp(new T.Color(z.color),p);
+   // Choose the same solid panel on both sides of the exact join based on
+   // average size, not current visibility. It becomes the real lens cover.
+   const score=(x?.size?.[0]??0)*(x?.size?.[1]??0)+(y?.size?.[0]??0)*(y?.size?.[1]??0);
+   if(score>largest){largest=score;anchor=m;}
   });
+  morph.group.position.copy(from.center).lerp(to.center,p);
+  morph.group.quaternion.copy(from.q).slerp(to.q,p);
+  morph.group.scale.copy(a.group.scale).lerp(b.group.scale,p);
+  if(anchor){
+   const distance=2.8,halfHeight=distance*Math.tan(cam.fov*Math.PI/360),halfWidth=halfHeight*W/H;
+   const scale=2.16*Math.max(halfHeight/Math.max(anchor.scale.y,.02),halfWidth/Math.max(anchor.scale.x,.02));
+   const aligned=cam.quaternion.clone().multiply(anchor.quaternion.clone().invert());
+   morph.group.quaternion.slerp(aligned,cover);morph.group.scale.lerp(new T.Vector3(scale,scale,scale),cover);
+   cam.getWorldDirection(forward);
+   const target=cam.position.clone().addScaledVector(forward,distance);
+   const offset=anchor.position.clone().multiply(morph.group.scale).applyQuaternion(morph.group.quaternion);
+   morph.group.position.lerp(target.sub(offset),cover);
+  }
   R.setClearColor(0,0);R.render(morph.scene,cam);X.drawImage(R.domElement,0,0);
  }
  function outgoingPose(i){return {center:i.group.position.clone(),q:i.group.quaternion.clone()};}
@@ -196,13 +211,20 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
    applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);
    if(tr.move==='pass_in_front'){
-    const edge=Math.round(progress*W);if(edge>0)X.drawImage(R.domElement,0,0,edge,H,0,0,edge,H);
+    const edge=Math.round(progress*W),feather=Math.max(1,Math.round(W*.07*Math.sin(Math.PI*progress))),left=Math.max(0,edge-feather);
+    if(left>0)X.drawImage(R.domElement,0,0,left,H,0,0,left,H);
+    // Feather only inside the physical object's crossing region. The edit
+    // is continuous at the midpoint instead of a hard vertical screen split.
+    for(let j=0;j<12;j++){const x=left+Math.floor(j*feather/6),w=Math.ceil(feather/6);if(x>=W||x>=edge+feather)break;X.globalAlpha=Math.max(0,Math.min(1,1-j/12));X.drawImage(R.domElement,x,0,Math.min(w,W-x),H,x,0,Math.min(w,W-x),H);}
+    X.globalAlpha=1;
     // The named physical prop moves in front of the lens, hiding the seam.
     const it=source.instances.get(tr.target),parent=it.group.parent,foreground=new T.Scene();
     foreground.add(new T.HemisphereLight('#ffffff','#786b8a',2.3));
     foreground.add(it.group);cam.getWorldDirection(forward);const right=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion);
-    const factor=5/Math.max(.8,it.radius??1.8),screenX=(progress-.5)*12;
-    goal.copy(cam.position).addScaledVector(forward,3).addScaledVector(right,screenX);
+    const distance=3.0,halfHeight=distance*Math.tan(cam.fov*Math.PI/360),halfWidth=halfHeight*W/H;
+    const screenX=(2*progress-1)*halfWidth*(1.25+1.85*Math.abs(2*progress-1));
+    const factor=Math.max(1,halfHeight*2.1/Math.max(.15,it.radius??1.8));
+    goal.copy(cam.position).addScaledVector(forward,distance).addScaledVector(right,screenX);
     it.group.position.copy(goal).addScaledVector(it.offset,-factor);it.group.scale.multiplyScalar(factor);it.group.updateMatrixWorld(true);
     try{R.setClearColor(0,0);R.render(foreground,cam);X.drawImage(R.domElement,0,0)}finally{parent.add(it.group)}
    }else{
@@ -217,8 +239,10 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    const source=getScene(door),destination=getScene(door+1),progress=smooth(f.leaving?f.k*.5:1-f.k*.5);
    reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
    const a=source.instances.get(tr.target),b=destination.instances.get(tr.nextTarget);
-   const current=outgoing?a:b;current.group.visible=false;
-   try{renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0)}finally{current.group.visible=true}
+   // One background at a time. The real zooming morph panel covers the
+   // lens at the exact boundary, so no double-exposed characters or hard cut.
+   const current=outgoing?a:b,visible=current.group.visible;current.group.visible=false;
+   try{renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0)}finally{current.group.visible=visible}
    drawMorph(a,b,progress,door);
   }else if(f.k>0&&['match_cut','zoom_out'].includes(tr.move)){
    const it=v.instances.get(outgoing?tr.target:tr.nextTarget),e=smooth(f.k);
