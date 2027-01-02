@@ -12,7 +12,7 @@ bad(s=>delete s[0].time,/time is missing/);bad(s=>delete s[0].background,/backgr
 bad(s=>delete s[0].object.boxes[0].pos,/bad box/);bad(s=>s[1].time=0,/go up/);bad(s=>s[0].end=4,/overlaps/);
 bad(s=>s[0].transition.move='portal',/unknown move/);bad(s=>delete s[0].transition.seconds,/seconds/);
 assert.equal(parseLyrics(sample.lyrics).length,4);
-assert.throws(()=>parseLyrics('0-4 a\n3-6 b'),/overlaps/);assert.throws(()=>parseLyrics('hello'),/start-end/);assert.throws(()=>parseLyrics('3-2 a'),/after start/);
+assert.throws(()=>parseLyrics('0-4 a\n3-6 b'),/overlaps/);assert.throws(()=>parseLyrics('hello'),/0-2.5 lyrics|start-end/);assert.throws(()=>parseLyrics('3-2 a'),/invalid timestamp|after start/);
 assert(buildPrompt(sample.lyrics).includes(sample.lyrics));
 for(const t of [3,6,10]){assert(frameState(plan,t-1e-6).k>.99);assert(frameState(plan,t).k>.99);assert.equal(frameState(plan,t-1e-6).door,frameState(plan,t).door)}
 assert.equal(frameState(plan,9.3).gap,true);assert.equal(frameState(plan,1.5).k,0);

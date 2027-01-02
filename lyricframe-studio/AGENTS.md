@@ -100,3 +100,11 @@ See README for run commands and full notes.
 - A valid explicit prompt location, cast, shot type, lighting, camera and mood takes precedence over heuristic lyric attributes. Auto director remains available and backward-compatible. Keep the current rendering engine, original character/sets and deterministic audio export.
 - Persist mode and prompt in local storage/project JSON. Generate only after input validation; never silently run an old plan as the new prompt. Copy AI brief only on explicit user action, and never send user lyrics/audio to a third-party service automatically.
 - Run `npm test`, exercise UI mode switching, prompt persistence and project import, mobile layout, exact caption boundaries and actual offline export. Disclose untested physical devices or arbitrary generative visual instructions.
+
+## Experimental scene-plan importer
+
+- Continue on `scene-plan-importer`; do not merge to main without the user's explicit approval.
+- `dist/scene-plan.mjs` validates data only, renders box geometry and evaluates picture transitions from absolute time; `dist/scene-plan-page.mjs` is the separate prototype UI. Maintain strict versioned schema, limits and backwards compatibility. Never execute AI input or load URLs from it.
+- Treat the original Studio as the stable path until imported-plan preview, audio clock and export can share its frame pipeline. Preserve existing rigs, fonts, source assets and supported workflows.
+- Follow SCENE_SCHEMA.md, ROADMAP.md and CHANGELOG.md. Run all prior tests, importer regressions and actual browser tests (when available). Never call a silent prototype a completed audio-synced exporter.
+- Use original AI-authored test fixtures, not copyrighted or user-uploaded assets. Update docs and commit incrementally at each verified phase.

@@ -177,3 +177,11 @@ The visual shot boundaries are independent of the lyric intervals. The compiler 
 **Copy AI brief** copies a plain text request with the supported fields and the user's current timed lyrics. Paste it into a separate AI chat if you want that AI to act as the creative director. Paste the returned timed shot list back into the prompt field. Nothing is sent to an AI service automatically. **Example** creates a timed example fitted to your project duration.
 
 Project JSON and local project storage retain the mode and prompt; older JSON defaults to Auto. Audio remains on the user's device. Run `npm test` to verify prompt parsing, action/location/lighting/camera/casting, independent lyric timing, explicit transition selection, invalid input, and backward-compatible project handling.
+
+## Experimental AI scene-plan importer (development branch)
+
+Open `dist/scene-plan.html` from the static server; the stable Studio is still `dist/index.html`. Paste timed lyrics, click **Copy AI prompt**, paste the request into an AI chat of your choice, then paste the returned JSON into **Scene plan JSON** and choose **Import and play**. **Load sample** runs a four-shot demo. The site never sends your lyrics or audio to an external AI. The AI output is data only.
+
+The importer now validates a versioned, bounded v1 format and accepts older unversioned plans. See [SCENE_SCHEMA.md](SCENE_SCHEMA.md) for the actual contract, [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md) for progress. `fixtures/ai-scene-plan-v1.json` is an independently authored AI scene plan using original captions and a paper boat, lighthouse and floral arch (not prebuilt templates). Copy its lyrics and JSON to exercise the importer.
+
+Run `npm test` for the legacy Studio and scene-plan tests. Optional browser QA: `node test-scene-plan-browser.mjs` with Playwright/Chromium installed. This branch prototype currently renders **one** arbitrary hero object per shot, floor/sky, pixel textures/captions, one camera movement, and stylized fill-screen covers. It does **not** yet use audio as the master clock or export imported plans; the existing main Studio's audio/export functionality remains intact.

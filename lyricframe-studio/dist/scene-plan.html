@@ -1,15 +1,29 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scene plan importer</title>
-<style>body{margin:0;padding:8px;background:#111;color:#fff;font:16px system-ui;text-align:center}canvas{height:60vh;max-width:100%;aspect-ratio:9/16;object-fit:contain}textarea{box-sizing:border-box;width:100%;max-width:520px;height:90px;font:16px monospace}button{min-height:44px;margin:4px;padding:8px 14px;font:700 16px system-ui}</style>
-<canvas width="540" height="960"></canvas>
-<div id="fps"></div><p id="msg">Tap Load sample, or paste your own timed lyrics.</p>
-<button id="sample">Load sample</button>
-<textarea id="lyrics" placeholder="0-3 your words"></textarea><button id="copy">Copy AI prompt</button>
-<textarea id="json" placeholder="AI JSON"></textarea><button id="play">Import and play</button>
-<script src="./three.js"></script>
-<script type="module">import {parsePlan,parseLyrics,buildPrompt,createPlayer,duration} from './scene-plan.mjs';
-const $=s=>document.querySelector(s),say=m=>$('#msg').textContent=m;let draw,start,plan,count=0,spent=0;
-$('#sample').onclick=async()=>{const d=await(await fetch('./scene-plan.sample.json')).json();$('#lyrics').value=d.lyrics;$('#json').value=JSON.stringify({shots:d.shots});$('#play').click()};
-$('#copy').onclick=async()=>{try{parseLyrics($('#lyrics').value);if(!$('#lyrics').value.trim())throw Error('Paste your timed lyrics first')}catch(e){return say(e.message)}
- const p=buildPrompt($('#lyrics').value);try{await navigator.clipboard.writeText(p);say('Prompt copied.')}catch{$('#json').value=p;$('#json').select();say('Clipboard blocked. Copy the text in the lower box.')}};
-$('#play').onclick=()=>{try{const next=parsePlan($('#json').value),cues=parseLyrics($('#lyrics').value);const old=$('canvas'),c=old.cloneNode();old.replaceWith(c);draw=createPlayer(c,next,cues);plan=next;window.draw=draw;start=performance.now();say('Playing '+plan.shots.length+' shots. '+plan.warnings.join('. '))}catch(e){say(e.message)}};
-(function f(n){if(draw&&!window.TEST){const a=performance.now();draw(Math.max(0,n-start)/1000%duration(plan));spent+=performance.now()-a;if(++count===30){$('#fps').textContent='Draw time '+(spent/30).toFixed(1)+' ms per frame';count=spent=0}}requestAnimationFrame(f)})(0);</script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scene plan importer · LyricFrame Studio</title>
+<style>
+:root{color-scheme:dark}body{margin:0;padding:12px;background:#111;color:#fff;font:16px system-ui;text-align:center}
+main{max-width:620px;margin:auto}h1{font-size:1.4rem}a{color:#b9d4ff}
+canvas{display:block;margin:auto;height:55vh;max-width:100%;width:auto;aspect-ratio:9/16;object-fit:contain;background:#090910;border-radius:8px}
+textarea{box-sizing:border-box;width:100%;max-width:520px;min-height:90px;font:16px monospace;padding:8px}
+label{display:block;margin:14px 0 4px;font-weight:600}button{min-height:44px;margin:4px;padding:8px 14px;font:700 16px system-ui;cursor:pointer}
+#msg{min-height:2.5em}#msg[data-error="true"]{color:#ffb4b4}#fps{font-size:.85rem;color:#ccc}#promptOutput{min-height:150px}
+</style>
+</head>
+<body><main>
+<a href="./index.html">Back to Studio</a>
+<h1>AI scene plan importer</h1>
+<p>Experimental silent preview. Audio sync and video export are still part of the main Studio.</p>
+<canvas width="540" height="960" aria-label="Procedural video preview"></canvas>
+<div id="fps"></div><p id="msg" role="status" aria-live="polite">Tap Load sample, or paste timed lyrics and scene JSON.</p>
+<button id="sample" type="button">Load sample</button>
+<label for="lyrics">Timed lyrics</label>
+<textarea id="lyrics" placeholder="0-3 your words"></textarea>
+<button id="copy" type="button">Copy AI prompt</button>
+<div id="promptPanel" hidden><label for="promptOutput">Prompt for your AI chat</label><textarea id="promptOutput" readonly></textarea></div>
+<label for="json">Scene plan JSON</label>
+<textarea id="json" placeholder="Paste the AI's JSON here"></textarea><button id="play" type="button">Import and play</button>
+</main><script src="./three.js"></script>
+<script type="module" src="./scene-plan-page.mjs"></script></body></html>

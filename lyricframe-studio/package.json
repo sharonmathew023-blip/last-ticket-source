@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test.mjs && node test-renderer.mjs && node test-offline.mjs && node test-staging.mjs && node test-transitions.mjs && node test-prompt.mjs && node test-scene-plan.mjs"
+    "test": "node test.mjs && node test-renderer.mjs && node test-offline.mjs && node test-staging.mjs && node test-transitions.mjs && node test-prompt.mjs && node test-scene-plan.mjs && node test-scene-plan-validation.mjs"
   }
 }
