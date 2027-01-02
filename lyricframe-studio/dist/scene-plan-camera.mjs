@@ -42,3 +42,9 @@ export function throughOpening(T,pose,opening,portal){
 export function blendPose(a,b,u){
  return {position:a.position.clone().lerp(b.position,u),quaternion:a.quaternion.clone().slerp(b.quaternion,u),fov:a.fov+(b.fov-a.fov)*u};
 }
+
+export function sampleTransform(keys,t){
+ const out={};
+ for(const name of ['position','rotation','scale'])if(keys[0][name])out[name]=[0,1,2].map(i=>component(keys,t,k=>k[name][i]));
+ return out;
+}

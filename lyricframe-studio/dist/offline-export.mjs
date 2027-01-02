@@ -10,10 +10,10 @@ export const canProbeOffline=()=>typeof globalThis.VideoEncoder==='function'&&ty
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
 const abortError=()=>new DOMException('Export cancelled.','AbortError');
 const supported=async(encoder,config)=>{try{return (await encoder.isConfigSupported(config)).supported}catch{return false}};
-const videoConfig=(width,codec)=>({codec,width,height:Math.round(width*16/9),bitrate:width===1080?12_000_000:6_000_000,framerate:FPS,latencyMode:'quality',...(codec.startsWith('avc1')?{avc:{format:'avc'}}:{})});
+const videoConfig=(width,codec,height=Math.round(width*16/9))=>({codec,width,height,bitrate:width*height>=2_000_000?12_000_000:6_000_000,framerate:FPS,latencyMode:'quality',...(codec.startsWith('avc1')?{avc:{format:'avc'}}:{})});
 const audioConfig=(pcm,codec,rate)=>({codec,sampleRate:rate,numberOfChannels:Math.min(2,pcm.numberOfChannels),bitrate:codec==='opus'?160_000:192_000});
 
-export async function detectOfflineMode(width,pcm){
+export async function detectOfflineMode(width,pcm,height=Math.round(width*16/9)){
  if(!pcm||!canProbeOffline())return null;
  // Probe both encoders at the actual export dimensions, rate and channel count.
  // Opus only supports a limited set of sample rates; normalize to 48 kHz.
@@ -23,14 +23,14 @@ export async function detectOfflineMode(width,pcm){
  if(aacSupported){
   // Baseline AVC avoids reordered B-frames in this simple timestamp mux path.
   for(const codec of ['avc1.420028','avc1.42E028']){
-   const video=videoConfig(width,codec);
+   const video=videoConfig(width,codec,height);
    if(await supported(VideoEncoder,video))return {ext:'mp4',mime:'video/mp4',label:'Deterministic MP4 (H.264 + AAC)',video,audio:aac};
   }
  }
  const opus=audioConfig(pcm,'opus',48000);
  if(await supported(AudioEncoder,opus)){
   for(const codec of ['vp8','vp09.00.40.08']){
-   const video=videoConfig(width,codec);
+   const video=videoConfig(width,codec,height);
    if(await supported(VideoEncoder,video))return {ext:'webm',mime:'video/webm',label:'Deterministic WebM ('+(codec==='vp8'?'VP8':'VP9')+' + Opus)',video,audio:opus};
   }
  }

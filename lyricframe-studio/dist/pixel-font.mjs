@@ -69,8 +69,8 @@ export function fitPixelLyrics(text,w,scene,t){
  if(best)f=t<scene.start+(scene.end-scene.start)*best.i/words.length?best.a:best.b;}
  return f;
 }
-export function drawPixelLyrics(ctx,text,t,scene,w,h){
- if(!text)return;const f=fitPixelLyrics(text,w,scene,t),unit=f.height/7,top=h*.085,rowHeight=f.height+unit*2.5;
+export function drawPixelLyrics(ctx,text,t,scene,w,h,style){
+ if(!text)return;const f=fitPixelLyrics(text,Math.min(w,h*1.1),scene,t),unit=f.height/7,rowHeight=f.height+unit*2.5,top=style?.placement==='bottom'?h*.90-f.rows.length*rowHeight:h*.085;
  ctx.save();ctx.imageSmoothingEnabled=false;
  f.rows.forEach((row,i)=>{
   const m=getMask(row),width=m.units*unit,height=f.height,x=Math.round(w*.5-width*.5),y=Math.round(top+i*rowHeight),edge=Math.max(1,unit*.58),extrude=Math.max(2,unit*.85);

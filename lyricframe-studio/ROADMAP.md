@@ -23,3 +23,7 @@ Architecture: external AI = creative planning; versioned JSON = communication; d
 | 15 Mobile | Browser layout only | Device memory/thermal/performance testing, ratio support and CPU fallback |
 
 Next: implement pass_in_front, morph and fly_through transitions against the v2 instance IDs and bounds, then additional transitions. Keep tests and the old schema working.
+
+### Cinematic film integration
+
+Implemented: original actor rigs + absolute motion/joints, expanded transition engine, directional shadows and procedural atmosphere, upgraded separate Studio workflow with audio, exact timeline, shot JSON editing, project saves, four ratios and deterministic exporter. Remaining: physical contact/IK and rig customization, more realistic volumetric lighting and real 3D word placement, mobile profiling and device codec QA, real-time fallback in the new editor, richer graphical timeline and object manipulation.

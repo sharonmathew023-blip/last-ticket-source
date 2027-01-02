@@ -27,3 +27,10 @@ Verification: all eight npm test scripts passed. Cloud Chromium at 393×852 rend
 - Added live `portal` transition through an actual authored box-frame opening, rendering the destination in a reusable render target. The matching camera pose is used on both sides of the cut; captions are drawn only after the picture.
 - Added key/rim/ambient lights, fog, deterministic clay/weave/wood texture options, and an original portal sample. No extra CDN or vendor dependency.
 - All 10 npm test scripts passed. Mobile-sized Chromium: portal at 540×960, 393×852 viewport, deterministic full-canvas seek, two-scene cache, mean absolute channel difference 1.117/255 across the portal boundary in the picture region below captions (small edge differences; not pixel-perfect), old v1/v2 exact cover checks still pass. Initial console logged a missing resource (404); subsequent sample requests and page errors were clear. No real device or scene-plan audio/export test.
+
+## Cinematic scene-plan film editor
+- Added original character acting, face states, animated instance transforms and custom joint tracks.
+- Added six-shot original cinematic sample with dense voxel props, shadow lighting, atmosphere, pass, portal, morph, particle reveal and matched framing.
+- Expanded transitions and validation while preserving legacy plans and classic Studio.
+- Integrated local audio decode and master playback timeline, scene editing, creative-direction prompt, project JSON, four ratios, preview resolution selection, and existing offline audio/video muxer.
+- Added pure schema/acting regression tests. Browser/device and codec verification results are reported separately.

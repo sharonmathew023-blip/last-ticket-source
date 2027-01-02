@@ -18,7 +18,7 @@ export function createPixelTexture(T,kind='pixel'){
 }
 export function dominantColor(boxes){
  const vol=b=>b.size[0]*b.size[1]*b.size[2];
- return boxes.reduce((a,b)=>vol(b)>vol(a)?b:a).color;
+ return boxes.length?boxes.reduce((a,b)=>vol(b)>vol(a)?b:a).color:"#ffc991";
 }
 export function createBoxLibrary(T){
  const geometry=new T.BoxGeometry(1,1,1),maps=new Map(),materials=new Map(),dummy=new T.Group();
@@ -68,7 +68,7 @@ export function createBoxLibrary(T){
    }
   }
   const center=new T.Vector3(...lo.map((v,j)=>(v+hi[j])*.5));
-  return {group,basePosition:group.position.clone(),baseScale:group.scale.clone(),center,offset:center.clone().sub(group.position),color:dominantColor(def.boxes)};
+  return {group,basePosition:group.position.clone(),baseScale:group.scale.clone(),center,localCenter:center.clone().applyMatrix4(group.matrixWorld.clone().invert()),radius:Math.max(...hi.map((v,j)=>v-lo[j]))/2,offset:center.clone().sub(group.position),color:dominantColor(def.boxes)};
  }
  function release(group){group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});group.clear()}
  function dispose(){geometry.dispose();for(const m of maps.values())m.dispose();maps.clear();for(const m of materials.values())m.dispose();materials.clear()}

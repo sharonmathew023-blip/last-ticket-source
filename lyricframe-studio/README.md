@@ -188,3 +188,15 @@ Run `npm test` for the legacy Studio and scene-plan tests. Optional browser QA: 
 
 
 **Cinematic upgrade from the supplied song-film engine:** Load cinematic portal story for two original box-built worlds linked by a live, camera-mapped aperture. The v2 AI prompt supports optional camera keyframes (position, target, FOV), color/intensity for key, rim and ambient lights, distance fog and pixel/clay/weave/wood textures. The renderer keeps the original local Three.js bundle and pixel captions; the portal view renders the next scene to a reusable render target. The incoming view starts from the mapped aperture pose rather than blending a previous frame. These options are data-only and old v1/v2 plans still load. Full HDR bloom, temporal accumulation, sculpted rigs, 3D typography, audio integration and additional transition families are later work.
+
+## AI cinematic film workflow (scene-plan-importer branch)
+
+Open `dist/scene-plan.html` on the same static server as the classic Studio. Try the original six-shot **Try cinematic demo** for authored acting, layered voxel landscapes, lighting, camera motion and object-led edits. This is a data-driven renderer, not a paid AI or automatic video-generation service.
+
+1. Upload your audio and enter timestamped lyrics. Decode and rendering happen locally.
+2. Add creative direction (character, mood, story, environment, composition).
+3. Generate the AI prompt and paste it into your preferred chat. Import the returned version 2 JSON; the last shot must cover the actual audio duration.
+4. Play, pause, seek, click shot blocks, edit selected shot JSON and revalidate, or save/reopen project JSON (audio is never embedded). Choose 9:16, 16:9, 1:1 or 4:5 and a lower preview resolution on slower devices.
+5. Export using the same scene-plan renderer and the existing deterministic 30 FPS WebCodecs muxer. MP4 requires both H.264 and AAC support; otherwise VP8/VP9 + Opus WebM is probed. If no pair is supported this editor reports the error; the classic Studio still has its labeled real-time recording fallback.
+
+New v2 fields include reusable original boy/girl rigs, 13 acting primitives, facial states, per-instance absolute motion and explicit joint keys, placement of extruded pixel captions, optional directional shadows and deterministic atmosphere. Transitions include true aperture portal/fly-through, foreground pass, match cut, zoom out, tile reveal, particle reveal, box morph, fill-screen and cut. The box morph pairs arrays of original box shapes and performs a foreground transformation; it is not arbitrary topology retargeting. Particle effects are screen-space; match cuts use paired framing rather than guaranteeing pixel-perfect matching. Character motion is procedural, not full contact IK or cloth physics; movement keys are needed for translation. Rich scenes and shadows can be costly on mobile. No photorealistic/HDR bloom, 3D audio phoneme sync, or real-device guarantee is implied.

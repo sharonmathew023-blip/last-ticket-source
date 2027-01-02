@@ -19,10 +19,12 @@ try {
  globalThis.AudioEncoder=class{static async isConfigSupported(){return {supported:true}}};
  mode=await detectOfflineMode(720,pcm);
  assert.equal(mode.ext,'mp4');assert.equal(mode.video.height,1280);assert.equal(mode.audio.codec,'mp4a.40.2');
+ mode=await detectOfflineMode(1920,pcm,1080);assert.equal(mode.video.width,1920);assert.equal(mode.video.height,1080);assert.equal(mode.video.framerate,30);
+ mode=await detectOfflineMode(720,pcm,720);assert.equal(mode.video.height,720);
  globalThis.AudioEncoder=class{static async isConfigSupported(){return {supported:false}}};
  assert.equal(await detectOfflineMode(1080,pcm),null);
  globalThis.AudioEncoder=class{static async isConfigSupported(config){if(config.codec==='mp4a.40.2')throw Error('unsupported');return {supported:true}}};
  mode=await detectOfflineMode(1080,pcm);
  assert.equal(mode.ext,'webm');
 }finally{Object.assign(globalThis,saved)}
-console.log('PASS: exact frame timestamps, rounded frame count, portrait codec probing, Opus resampling plan and explicit fallback.');
+console.log('PASS: exact frame timestamps, rounded frame count, portrait, square and landscape codec probing, Opus resampling plan and explicit fallback.');

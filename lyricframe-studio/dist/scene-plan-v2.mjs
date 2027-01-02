@@ -1,4 +1,7 @@
 import {PLAN_LIMITS,need,fields,num3,hex,finite,validTime,label,identifier} from './scene-plan-schema.mjs';
+import {ACTIONS,FACES} from './scene-plan-actors.mjs';
+export const MOVES=Object.freeze(['fill_screen','portal','fly_through','pass_in_front','match_cut','zoom_out','tile_reveal','particle_dissolve','morph','cut']);
+const JOINTS=['head','torso','left_arm','right_arm','left_forearm','right_forearm','left_leg','right_leg','left_shin','right_shin'];
 export const MATERIALS=Object.freeze(['matte','metal','emissive','glass']);
 export const SCENE_PLAN_V2=2;
 const MOVE='fill_screen';
@@ -21,10 +24,23 @@ function normalizeCamera(keys,s,at){
   return {time:k.time,position,target,fov:range(k.fov??45,20,85,where+'fov ')};
  });
 }
+function normalizeKeys(keys,shot,at,base,joint=false){
+ need(Array.isArray(keys)&&keys.length>0&&keys.length<=24,at+'need 1 to 24 keys');
+ return keys.map((k,i)=>{
+  fields(k,joint?['time','rotation']:['time','position','rotation','scale'],at);
+  need(validTime(k.time)&&k.time>=shot.time&&k.time<=shot.end&&(i?k.time>keys[i-1].time:k.time===shot.time),at+'key times must increase within shot and begin at shot time');
+  return joint?{time:k.time,rotation:vector(k.rotation,-Math.PI*2,Math.PI*2,at+'rotation ')}:{time:k.time,position:vector(k.position,-50,50,at+'position ',base.position),rotation:vector(k.rotation,-Math.PI*2,Math.PI*2,at+'rotation ',base.rotation),scale:vector(k.scale,.05,10,at+'scale ',base.scale)};
+ });
+}
+function normalizeAtmosphere(a,at){
+ fields(a,['kind','color','density'],at);need(['dust','rain','snow','fireflies','petals'].includes(a.kind),at+'unknown atmosphere');
+ need(hex(a.color),at+'color must be hex');return {kind:a.kind,color:a.color,density:range(a.density??.5,0,1,at+'density ')};
+}
 function normalizeLighting(value,at){
  if(value===undefined)return undefined;
- fields(value,['key','rim','ambient','fog'],at);
+ fields(value,['key','rim','ambient','fog','shadows'],at);
  const result={};
+ if(value.shadows!==undefined){need(typeof value.shadows==='boolean',at+'shadows must be boolean');result.shadows=value.shadows;}
  for(const [name,defaultPosition] of [['key',[4,8,9]],['rim',[-4,7,-6]],['ambient',null]]){
   const l=value[name];if(l===undefined)continue;
   fields(l,defaultPosition?['color','intensity','position']:['color','intensity'],at+name+': ');
@@ -52,12 +68,14 @@ export function normalizeV2(raw,cues=[]){
  let total=0;
  for(const [i,def] of raw.objects.entries()){
   const at='Object definition '+(i+1)+': ';
-  fields(def,['id','name','boxes'],at);identifier(def.id,at);
+  fields(def,['id','name','boxes','rig'],at);identifier(def.id,at);
   need(!definitions.has(def.id),at+'duplicate object id '+def.id);
   if(def.name!==undefined)label(def.name,at);
-  need(Array.isArray(def.boxes)&&def.boxes.length>0&&def.boxes.length<=PLAN_LIMITS.boxesPerShot,at+'need 1 to 400 boxes');
-  total+=def.boxes.length;need(total<=PLAN_LIMITS.boxesTotal,'Plan: too many unique boxes (6000 limit)');
-  const boxes=def.boxes.map((b,j)=>{
+  const rig=def.rig;need(rig===undefined||['boy','girl'].includes(rig),at+'unknown rig');
+  const rawBoxes=def.boxes??(rig?[]:null);
+  need(Array.isArray(rawBoxes)&&(rawBoxes.length>0||rig)&&rawBoxes.length<=PLAN_LIMITS.boxesPerShot,at+'need 1 to 400 boxes or supported rig');
+  total+=rawBoxes.length+(rig?240:0);need(total<=PLAN_LIMITS.boxesTotal,'Plan: too many unique boxes (6000 limit)');
+  const boxes=rawBoxes.map((b,j)=>{
    const where=at+'box '+(j+1)+': ';
    fields(b,['size','position','rotation','color','material','texture'],where);
    need(hex(b.color),where+'color must be six-digit hex');
@@ -66,13 +84,13 @@ export function normalizeV2(raw,cues=[]){
    const texture=b.texture??'pixel';need(TEXTURES.includes(texture),where+'unknown texture');
    return {size:vector(b.size,.01,50,where+'size '),position:vector(b.position,-50,50,where+'position '),rotation:vector(b.rotation,-Math.PI*2,Math.PI*2,where+'rotation ',[0,0,0]),color:b.color.toLowerCase(),material,texture};
   });
-  definitions.set(def.id,{id:def.id,name:def.name??def.id,boxes});
+  definitions.set(def.id,{id:def.id,name:def.name??def.id,boxes,...(rig?{rig}:{})});
  }
  need(Array.isArray(raw.shots)&&raw.shots.length>0&&raw.shots.length<=PLAN_LIMITS.shots,'Plan: need 1 to 60 shots');
  const warnings=[],identities=new Map();let expandedTotal=0;
  const shots=raw.shots.map((s,i)=>{
   const at='Shot '+(i+1)+': ';
-  fields(s,['time','end','background','ground','objects','transition','camera','lighting'],at);
+  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption'],at);
   need(validTime(s.time)&&validTime(s.end)&&s.end>s.time,at+'time and end must be numeric, increasing and within 0 to 900 seconds');
   need(i!==0||s.time===0,at+'first shot must start at 0');
   if(i){
@@ -87,31 +105,50 @@ export function normalizeV2(raw,cues=[]){
   const ids=new Set();let shotBoxes=0;
   const objects=s.objects.map((o,j)=>{
    const where=at+'instance '+(j+1)+': ';
-   fields(o,['id','object','position','rotation','scale'],where);identifier(o.id,where);
+   fields(o,['id','object','position','rotation','scale','motion','action','face','joints'],where);identifier(o.id,where);
    need(!ids.has(o.id),where+'duplicate instance id '+o.id);ids.add(o.id);
    const object=o.object===undefined?o.id:o.object;identifier(object,where+'object ');
    const definition=definitions.get(object);need(definition,where+'unknown object definition '+object);
    need(!identities.has(o.id)||identities.get(o.id)===object,where+'instance '+o.id+' must keep the same object definition throughout the story');identities.set(o.id,object);
-   shotBoxes+=definition.boxes.length;need(shotBoxes<=PLAN_LIMITS.expandedBoxesPerShot,at+'expanded box budget exceeds 800');
-   return {id:o.id,object,position:vector(o.position,-50,50,where+'position ',[0,0,0]),rotation:vector(o.rotation,-Math.PI*2,Math.PI*2,where+'rotation ',[0,0,0]),scale:vector(o.scale,.05,10,where+'scale ',[1,1,1])};
+   shotBoxes+=definition.boxes.length+(definition.rig?240:0);need(shotBoxes<=PLAN_LIMITS.expandedBoxesPerShot,at+'expanded box budget exceeds 800');
+   const item={id:o.id,object,position:vector(o.position,-50,50,where+'position ',[0,0,0]),rotation:vector(o.rotation,-Math.PI*2,Math.PI*2,where+'rotation ',[0,0,0]),scale:vector(o.scale,.05,10,where+'scale ',[1,1,1])};
+   if(o.motion!==undefined)item.motion=normalizeKeys(o.motion,s,where+'motion: ',item);
+   if(definition.rig){
+    item.action=o.action??'idle';item.face=o.face??'calm';
+    need(ACTIONS.includes(item.action),where+'unknown action');need(FACES.includes(item.face),where+'unknown face');
+    if(o.joints!==undefined){fields(o.joints,JOINTS,where+'joints: ');item.joints=Object.fromEntries(Object.entries(o.joints).map(([name,keys])=>[name,normalizeKeys(keys,s,where+name+': ',null,true)]));}
+   }else need(o.action===undefined&&o.face===undefined&&o.joints===undefined,where+'acting requires a rig');
+   return item;
   });
   expandedTotal+=shotBoxes;need(expandedTotal<=PLAN_LIMITS.expandedBoxesTotal,'Plan: expanded box budget exceeds 24000');
   const tr=s.transition===undefined?{move:MOVE,seconds:.6,target:objects[0].id}:s.transition;
-  fields(tr,['move','seconds','target','portal'],at+'transition: ');
-  need([MOVE,'portal'].includes(tr.move),at+'unknown move (fill_screen or portal)');
+  fields(tr,['move','seconds','target','portal','nextTarget'],at+'transition: ');
+  need(MOVES.includes(tr.move),at+'unknown move');
   need(finite(tr.seconds)&&tr.seconds>=.2&&tr.seconds<=2,at+'seconds must be 0.2 to 2');
   identifier(tr.target,at+'transition target ');need(ids.has(tr.target),at+'transition target must name an instance in this shot');
   const transition={move:tr.move,seconds:tr.seconds,target:tr.target};
-  if(tr.move==='portal'){
+  if(['portal','fly_through'].includes(tr.move)){
    need(i<raw.shots.length-1,at+'portal requires a following shot');
    need(s.end===raw.shots[i+1].time,at+'portal requires adjacent shots without a gap');
    need(tr.portal!==undefined,at+'portal geometry is required');
    transition.portal=normalizePortal(tr.portal,at+'portal: ');
    const target=objects.find(o=>o.id===tr.target);
+   need(!target.motion&&!definitions.get(target.object).rig,at+'portal target must be static geometry');
    need(target.scale[0]>=.2&&target.scale[1]>=.2,at+'portal target x/y scale must be at least 0.2');
   }else need(tr.portal===undefined,at+'portal geometry only belongs to a portal transition');
+  if(['match_cut','zoom_out','morph'].includes(tr.move)){
+   need(i<raw.shots.length-1,at+'matching transition requires following shot');
+   identifier(tr.nextTarget,at+'next target ');need(raw.shots[i+1]?.objects?.some?.(o=>o.id===tr.nextTarget),at+'nextTarget must be an instance in following shot');transition.nextTarget=tr.nextTarget;
+   if(tr.move==='morph'){
+    const from=definitions.get(objects.find(o=>o.id===tr.target).object),to=definitions.get(raw.shots[i+1].objects.find(o=>o.id===tr.nextTarget).object??tr.nextTarget);
+    need(from&&!from.rig&&to&&!to.rig&&Math.max(from.boxes.length,to.boxes.length)<=120,at+'morph requires two geometry objects of at most 120 boxes');
+   }
+  }else need(tr.nextTarget===undefined,at+'nextTarget only applies to matching transitions');
+  let caption;
+  if(s.caption!==undefined){fields(s.caption,['placement'],at+'caption: ');need(['top','bottom'].includes(s.caption.placement),at+'caption placement must be top or bottom');caption={placement:s.caption.placement};}
+  const atmosphere=s.atmosphere===undefined?null:normalizeAtmosphere(s.atmosphere,at+'atmosphere: ');
   const camera=normalizeCamera(s.camera,s,at),lighting=normalizeLighting(s.lighting,at+'lighting: ');
-  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{})};
+  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{})};
  });
  need((cues.at(-1)?.end??0)<=shots.at(-1).end+.000001,'Last lyric exceeds scene plan duration');
  return {version:SCENE_PLAN_V2,objects:[...definitions.values()],shots,warnings};
@@ -124,9 +161,12 @@ Rules:
 - Each root object definition is a reusable shape. Invent props and environments with original box combinations. A shot places instances by id and object definition, position, optional rotation XYZ radians and scale XYZ. Reuse the SAME instance id AND definition across shots when it recurs; move it with position/rotation. Y is up, floor y=0, camera initially positive Z looking toward [0,3.4,0]. Design for vertical framing; keep focal objects around x -3 to 3 and z -3 to 3, avoid covering the lyric band.
 - Box position is relative to its definition origin; size dimensions are positive (0.01–50), positions are -50 to 50. Optional rotation XYZ radians. Material: matte, emissive, metal, glass. Optional texture: pixel, clay, weave, wood. Color: six-digit hex. Use enough detail without excess geometry: <=120 definitions, <=400 boxes per definition, <=6000 unique boxes, <=40 instances and <=800 expanded boxes per shot, <=24000 expanded boxes total. Ground hex or null.
 - Optional shot camera is an array of 1–24 keys {"time":0,"position":[0,3.4,12],"target":[0,3.4,0],"fov":45}. Absolute seconds, first key at shot time, increasing within shot. Position and target range -100 to 100, FOV 20–85. Smooth interpolation. Keep the camera outside solids. Frame expressive details and varied shot sizes.
-- Optional shot lighting: {"key":{"color":"#ffd6a0","intensity":2,"position":[4,8,9]},"rim":{"color":"#91c8ff","intensity":1.5,"position":[-4,7,-6]},"ambient":{"color":"#bdcfff","intensity":1},"fog":{"color":"#425779","near":8,"far":30}}. Intensity 0–5; fog near < far <=160. Match warmth and atmosphere to lyric mood.
-- A transition leads OUT of its shot. Supported moves: fill_screen and portal. Target is an instance in the departing shot; seconds 0.2–2. For a true portal, build a hollow original box frame with clear opening in its local XY plane facing +Z. Use {"move":"portal","seconds":1.4,"target":"doorway","portal":{"size":[3,4],"offset":[0,0,0.4],"entry":[0,3,10],"scale":1,"yaw":0}}. Size is local width/height 0.5–20; offset is local aperture center; entry is the corresponding world position in the next scene; scale is camera travel multiplier .25–4; yaw is destination orientation in radians. Keep the source camera in front of the open frame, target the opening, and destination geometry beyond the entry in the viewing direction. Do not use solid boxes over the aperture. Portal requires adjacent shots and is not the last transition. Vary transitions and let objects tell the story.
-- The prototype does not have arbitrary character joint animation, audio sync, other transition types yet; do not invent schema fields.
+- Optional shot lighting: {"key":{"color":"#ffd6a0","intensity":2,"position":[4,8,9]},"rim":{"color":"#91c8ff","intensity":1.5,"position":[-4,7,-6]},"ambient":{"color":"#bdcfff","intensity":1},"fog":{"color":"#425779","near":8,"far":30}}. Optional shadows:true for richer GPU lighting. Intensity 0–5; fog near < far <=160. Match warmth and atmosphere to lyric mood.
+- Use original reusable character definitions {"id":"hero","rig":"boy","boxes":[]} and {"id":"partner","rig":"girl","boxes":[]}. Rig counts as 240 boxes; use at most two in detailed scenes. For a rig instance set action to one of idle,walk,run,dance,jump,sit,wave,hold,point,reach,cry,ride,hug and face to calm,smile,sad,shy,surprised,angry. Walk/run need actual shot-time motion keys with position values (feet on ground); do not leave people standing on vehicles or nodding in place. Any instance may have "motion":[{"time":0,"position":[-2,0,0]},{"time":3,"position":[2,0,0]}], optional rotation and scale per key; absolute times, first at shot start. For detailed acting, optional joints map named head,torso,left_arm,right_arm,left_forearm,right_forearm,left_leg,right_leg,left_shin,right_shin to up to 24 {"time":0,"rotation":[0,0,0]} keys. Joint values in radians, absolute shot time. Character faces look toward +Z.
+- Optional caption {"placement":"bottom"} (default top). Choose safe space away from faces.
+- Optional atmosphere {"kind":"petals","color":"#ffb7a2","density":0.6}, also dust, rain, snow, fireflies. Plan light/color/atmosphere distinctly across emotional beats.
+- A transition leads OUT of its shot. Supported moves: fill_screen, portal, fly_through, pass_in_front, match_cut, zoom_out, tile_reveal, particle_dissolve, morph, cut. morph requires nextTarget and two non-rig objects with at most 120 boxes; their ordered boxes interpolate. match_cut/zoom_out require nextTarget (instance ID in next shot). fly_through uses the same portal geometry contract. Use match cuts for meaningful recurring shapes, a motivated foreground prop for occlusion, tile/particles for magical transformations, and occasional clean cuts, not one effect on every boundary. Target is an instance in the departing shot; seconds 0.2–2. For a true portal, build a hollow original box frame with clear opening in its local XY plane facing +Z. Use {"move":"portal","seconds":1.4,"target":"doorway","portal":{"size":[3,4],"offset":[0,0,0.4],"entry":[0,3,10],"scale":1,"yaw":0}}. Size is local width/height 0.5–20; offset is local aperture center; entry is the corresponding world position in the next scene; scale is camera travel multiplier .25–4; yaw is destination orientation in radians. Keep the source camera in front of the open frame, target the opening, and destination geometry beyond the entry in the viewing direction. Do not use solid boxes over the aperture. Portal requires adjacent shots and is not the last transition. Vary transitions and let objects tell the story.
+- Use only documented fields. Build creative narratives through camera, moving props, consistent actors, atmosphere and composition. The Studio supplies exact audio/lyric timing.
 Lyrics:
 ${lyrics}`;
 }
