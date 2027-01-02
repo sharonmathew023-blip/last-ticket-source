@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book transition test</title>
+<style>body{margin:0;background:#111;text-align:center}canvas{height:96vh;max-width:100%;aspect-ratio:9/16}</style><canvas width="720" height="1280"></canvas>
+<script src="./three.js"></script>
+<script type="module">import {createBookTransition} from './book-transition.mjs';
+const draw=createBookTransition(document.querySelector('canvas'));window.draw=draw;const s=performance.now();
+if(!window.TEST)(function f(n){draw(Math.max(0,n-s)/1000%4);requestAnimationFrame(f)})(s);</script>
