@@ -123,12 +123,15 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   if(spec.ground!==null){
    const ground=new T.Group(),tiles=[],alternate='#'+new T.Color(spec.ground).multiplyScalar(.88).getHexString();
    if(settings){
-    const palette=[.75,.84,.92,1,1.06,1.12].map(n=>'#'+new T.Color(spec.ground).multiplyScalar(n).getHexString());
-    // Ground occupies the far background too; no abrupt checkerboard edge.
-    tiles.push({size:[72,.55,72],position:[0,-.54,-10],color:palette[1],material:'matte',texture:'clay'});
-    for(let x=-14;x<=14;x+=1.4)for(let z=-22;z<=10;z+=1.4){
+    const style=spec.floorStyle||'grass',wood=style==='wood',asphalt=style==='asphalt',sand=style==='sand',snow=style==='snow';
+    const tones=wood?[.80,.89,.96,1.03,1.13]:asphalt?[.91,.95,1,1.04,1.07]:sand||snow?[.92,.96,1,1.03,1.06]:[.78,.88,.96,1.03,1.10,1.15];
+    const palette=tones.map(n=>'#'+new T.Color(spec.ground).multiplyScalar(n).getHexString());
+    const texture=wood?'wood':asphalt?'clay':sand?'clay':'pixel';
+    tiles.push({size:[72,.55,72],position:[0,-.54,-10],color:palette[1],material:'matte',texture});
+    const dx=wood?2.8:style==='stone'||style==='tile'?1.20:1.4,dz=wood?.55:dx;
+    for(let x=-14;x<=14;x+=dx)for(let z=-22;z<=10;z+=dz){
      const k=Math.abs(Math.floor(Math.sin(x*46.12+z*92.7)*13751))%palette.length;
-     tiles.push({size:[1.399,.5,1.399],position:[x,-.25,z],color:palette[k],material:'matte',texture:'pixel'});
+     tiles.push({size:[dx-.018,.5,dz-.018],position:[x+(wood&&Math.floor(z/dz)%2?dx*.36:0),-.25,z],color:palette[k],material:'matte',texture});
     }
    }else for(let x=-10;x<=10;x+=2)for(let z=-16;z<=8;z+=2)tiles.push({size:[2,.5,2],position:[x,-.25,z],color:(x+z)%4?spec.ground:alternate,material:'matte'});
    library.populate(ground,tiles,false);scene.add(ground);

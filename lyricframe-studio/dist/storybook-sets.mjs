@@ -1,7 +1,8 @@
+import {worldDecor} from './story-worlds.mjs?v=world1';
 // Original cheerful voxel environments. These are reusable geometry recipes,
 // not song templates. A story can choose, combine and rescale them.
-export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','temple','festival','school'];
-export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill',temple:'courtyard',festival:'street',school:'courtyard'};
+export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','temple','festival','school','bedroom','bus-stop','stage','balcony','cityscape','family-room','arcade','astrology'];
+export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill',temple:'courtyard',festival:'street',school:'courtyard',bedroom:'room','bus-stop':'station',stage:'courtyard',balcony:'hill',cityscape:'street','family-room':'room',arcade:'room',astrology:'courtyard'};
 const b=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const def=(id,boxes)=>({id,boxes});
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
@@ -60,17 +61,25 @@ const groups={
  room:['arched_window','reading_table'],library:['bookshelf','reading_table'],cafe:['cafe_front','reading_table'],courtyard:['market_stall','storybook_tree'],
  street:['townhouse','market_stall'],station:['rail_track','teal_train'],train:['teal_train','rail_track'],
  garden:['storybook_tree','park_bench'],meadow:['sunflower','terraced_hill'],forest:['storybook_tree','terraced_hill'],
- hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish'],temple:['temple_gate','festival_flags'],festival:['festival_flags','market_stall','townhouse'],school:['school_gate','park_bench']
+ hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish'],temple:['temple_gate','festival_flags'],festival:['festival_flags','market_stall','townhouse'],school:['school_gate','park_bench'],bedroom:['bedroom_shell','arched_window','bed'],stage:['stage_backdrop','stage_platform'],balcony:['balcony_facade'],cityscape:['city_grid','city_tower'],'family-room':['family_shell','reading_table'],arcade:['shop_shell','arcade_counter'],astrology:['astro_canopy','fortune_table'],'bus-stop':['bus_shelter','road_surface']
 };
 export function buildStorySet(location,seed,setting,action){
  const out=[],scatter=[],day=!['night','blue','rain'].includes(setting),r=(n)=>((Math.imul(seed^(n*7919),1664525)+1013904223)>>>0)/4294967296;
  const put=(id,object,position,scale=1,rotation=[0,0,0])=>out.push({id,object,position,rotation,scale:[scale,scale,scale]});
- const scenic=!['room','library','cafe'].includes(location);
+ const scenic=!['room','bedroom','family-room','library','cafe','arcade','stage','cityscape'].includes(location);
  const flora=(amount,kind='tulip')=>scatter.push({object:kind,count:amount,region:[-8,-12,8,4],avoid:[-2.45,-8,2.45,5],seed:seed>>>0,scale:kind==='sunflower'?[.55,1.12]:[.65,1.4]});
  const landscapes=()=>{put('horizon_hill','terraced_hill',[0,0,0]);for(let i=0;i<3;i++)put('scenic_tree'+i,'storybook_tree',[(i%2?-1:1)*(4.6+i*1.0),0,-6-i*2],.74+r(i)*.42);};
  let deck=0;
+ worldDecor(location,seed,put);
  switch(location){
- case 'room':put('room_window','arched_window',[0,0,-3]);put('reading_desk','reading_table',[-2.8,0,-1],.84);break;
+ case 'bedroom':case 'room':put('room_window','arched_window',[0,0,-3]);put('reading_desk','reading_table',[-2.8,0,-1],.84);break;
+ case 'family-room':put('family_window','arched_window',[0,0,-3.7],1.02);put('family_table','reading_table',[0,0,-1.0],1.15);break;
+ case 'arcade':break;
+ case 'stage':break;
+ case 'balcony':break;
+ case 'cityscape':break;
+ case 'astrology':put('fortune_seat','park_bench',[-3.1,0,-2.4],.7);break;
+ case 'bus-stop':put('bus_home','townhouse',[-3.9,0,-6.1],1.1);put('bus_tree','storybook_tree',[4.1,0,-5],.88);break;
  case 'library':put('bookcase_left','bookshelf',[-2.4,0,-3.5],1.02);put('bookcase_right','bookshelf',[2.4,0,-3.5],1.02);put('reading_desk','reading_table',[0,0,-.8],.82);break;
  case 'cafe':put('coffee_front','cafe_front',[0,0,-4],1.35);put('cafe_table','reading_table',[2.4,0,-.7],.8);put('cafe_tree','storybook_tree',[-4,0,-4],.78);break;
  case 'courtyard':put('garden_arch','storybook_frame',[0,0,-5]);put('courtyard_stall','market_stall',[3.1,0,-4],.85);put('court_tree','storybook_tree',[-3.6,0,-5],.9);flora(35);break;
@@ -95,7 +104,7 @@ export function buildStorySet(location,seed,setting,action){
  case 'sky':put('island','floating_island',[0,0,0]);for(let i=0;i<3;i++)put('sky_cloud'+i,'cotton_cloud',[(i-1)*5,-.8+i*.3,-5-i*1.5],1.2);break;
  default:landscapes();put('garden_bench','park_bench',[3,0,-3],.8);flora(36,'sunflower');flora(34);
  }
- if(scenic&&day&&!['sky','space','underwater'].includes(location))for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);
+ if(scenic&&day&&!['sky','space','underwater','astrology'].includes(location))for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);
  return {out,scatter,deck,signature:groups[location]??groups.garden};
 }
 

@@ -30,7 +30,7 @@ jobs:
       - name: Integrated mobile-sized browser smoke test
         run: node test-integration-browser.mjs
       - name: Render storybook art direction contact sheet
-        run: node test-art-direction-browser.mjs
+        run: node test-art-direction-browser.mjs && node test-world-visual-browser.mjs
       - name: Upload actual rendered shots
         if: always()
         uses: actions/upload-artifact@v4

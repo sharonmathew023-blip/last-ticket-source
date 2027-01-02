@@ -13,7 +13,10 @@ assert.equal(heartBatteryValue(r.plan.hud.keys,0),1);assert.equal(heartBatteryVa
 for(const id of ['bed','bulb','scooter','petrol_can','buffalo','clay_pot','wings','cradle','tricycle','bicycle','vending','balcony','boxes','rainbow_umbrella','fortune_table','house','coins','keys','temple_gate'])assert.ok(r.plan.objects.some(o=>o.id===id),'real geometry for '+id);
 assert.ok(r.plan.shots.some(s=>s.labels?.includes('WAITING')));
 assert.ok(r.plan.shots.some(s=>s.objects.some(o=>o.object==='scooter'&&o.motion?.length>1)));
-assert.ok(r.plan.shots.every(s=>s.objects.some(o=>o.object==='heart-mascot')));
+assert.ok(r.plan.shots.filter(s=>s.objects.some(o=>['boy','girl'].includes(o.object))).every(s=>s.objects.some(o=>o.object==='heart-mascot')));
+assert.ok(new Set(r.groups.map(s=>s.location)).size>=10,'distinct story locations');
+assert.ok(new Set(r.plan.shots.map(s=>s.floorStyle)).size>=4,'distinct environmental surfaces');
+const aerial=r.groups.findIndex(s=>s.location==='cityscape');assert.ok(aerial>=0&&r.plan.shots[aerial].objects.some(o=>o.object==='city_tower')&&!r.plan.shots[aerial].objects.some(o=>['boy','girl','goat','heart-mascot'].includes(o.object)));
 assert.deepEqual(r.plan,parsePlan(JSON.stringify(r.raw),{cues}));
 const bad=structuredClone(r.raw);bad.hud.keys[0].value=101;assert.throws(()=>parsePlan(JSON.stringify(bad),{cues}),/HUD value/);
 console.log('PASS: full 56-second timed narrative compiled into',r.plan.shots.length,'staged beats, persistent HUD and companion rigs, original festival props and bounded project data.');

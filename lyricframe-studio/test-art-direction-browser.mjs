@@ -119,7 +119,7 @@ try{
  assert.equal(plan.shots.at(-1).end,56);
  assert.equal(plan.hud.keys[0].value,1);assert.equal(plan.hud.keys.at(-1).value,99);
  const narrative=createCanvas(6*205,2*375),nc=narrative.getContext('2d');nc.fillStyle='#14141c';nc.fillRect(0,0,narrative.width,narrative.height);
- for(const [i,t] of [1,3.5,7,13,18.5,23.5,27,32,35.5,38,43,54].entries()){
+ for(const [i,t] of [1,7,11.5,23.5,30,32,35.5,38,43,46.5,50,54].entries()){
   const f=await editFrame(t),img=await loadImage(f),x=i%6*205,y=Math.floor(i/6)*375;
   nc.drawImage(img,x+6,y+4,192,341);nc.fillStyle='#fff5d8';nc.font='bold 13px sans-serif';nc.fillText(t.toFixed(1)+'s · story beat',x+6,y+363);
  }

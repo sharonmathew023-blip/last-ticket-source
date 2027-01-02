@@ -1,10 +1,11 @@
+import {WORLD_DEFS,WORLD_STYLE} from './story-worlds.mjs?v=world1';
 import {EXTRA_DEFS,COMPANION_DEFS} from './cinematic-extras.mjs?v=story1';
 // Offline lyric-aware cinematic director. The same validated v2 renderer runs
 // the generated scene plan in preview and export. No network/LLM is required.
 import {SCENES} from './director.mjs?v=flex1';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=story1';
-import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=story1';
+import {parsePlan} from './scene-plan.mjs?v=world1';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=world1';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -133,6 +134,7 @@ export function autoPrompt(scenes,duration,style='valley',audioSeed=0){
 // Saturated storybook palettes, front fill, cleaner shadows and less haze.
 const palette={day:['#5bbced','#81c84e','#fff3bc','#a6ddff',2.65,.15],gold:['#81c8ef','#96c956','#ffe6a3','#ffd6a9',3.1,.20],sunset:['#ffae93','#a7bd65','#ffd08c','#c9c5ff',2.65,.28],blue:['#6d8eca','#7797a5','#c2ddff','#debbef',1.95,.23],rain:['#91adcd','#6b9494','#d5e6ff','#c7b6e2',1.9,.34],night:['#252d67','#526a83','#9bcaff','#fbb5cf',1.85,.34],dream:['#d1bff4','#a1cf83','#ffe1ba','#eab9f2',2.55,.22]};
 function camera(s,n,deck=0,objects=[]){
+ if(s.location==='cityscape')return [{time:s.start,position:[0,19,8],target:[0,0,-2],fov:59},{time:s.end,position:[0,15.5,6],target:[0,0,-2],fov:59}];
  const pair=s.cast==='couple',train=s.location==='train',
  wide=['wide','extreme-wide'].includes(s.shot)||train,close=s.shot==='close-up'&&!train,
  z=train?13.1:s.shot==='extreme-wide'?15.8:wide?12.5:close?(pair?10.05:7.2):s.shot==='full-shot'?11.7:s.shot==='tracking'?11.1:(pair?11.0:9.4),
@@ -183,7 +185,7 @@ function themedPalette(s){const source=[...(palette[s.setting]||palette.day)];co
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
 function assets(s,n){
  const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
- const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
+ const cast=s.cast==='none'?[]:s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
  const action=actingFor(s),len=s.end-s.start,at=u=>s.start+len*u,story=s.story;
  const movement=(coords)=>coords.map(([u,x,z,turn=0])=>({time:at(u),position:[x,deck,z],rotation:[0,turn,0]}));
  const actorPositions=[];
@@ -258,7 +260,7 @@ function assets(s,n){
   actorPositions[0].physics={...actorPositions[0].physics,rightHand:{target:cast[1],offset:[-.55,1.64,.40]}};
   actorPositions[1].physics={...actorPositions[1].physics,leftHand:{target:cast[0],offset:[.55,1.64,.40]}};
  }
- if(story){
+ if(story&&actorPositions.length){
   const primary=actorPositions.find(o=>o.object==='boy')||actorPositions[0],partner=actorPositions.find(o=>o.object==='girl');
   const follow=(actor,offset)=>actor?.motion?.map(k=>({time:k.time,position:k.position.map((v,i)=>v+offset[i]),rotation:k.rotation||actor.rotation}))||null;
   const extras=new Set(story.assets);
@@ -304,12 +306,13 @@ function assets(s,n){
 export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0){
  const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
-  const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
+  const [baseBackground,baseGround,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
+  const world=WORLD_STYLE[s.location]||{},ground=world.ground===null?null:(world.ground||baseGround),background=world.sky&&(s.setting==='day'||s.setting==='gold'||s.setting==='dream'||['room','bedroom','family-room','library','stage','cityscape','arcade'].includes(s.location))?world.sky:baseBackground;
   const lighting={key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true};
   for(const name of ['key','rim','ambient','fog'])if(s.lightingOverrides?.[name])Object.assign(lighting[name],s.lightingOverrides[name]);
   if(lighting.fog.far<=lighting.fog.near){lighting.fog.near=Math.min(lighting.fog.near,159);lighting.fog.far=Math.min(160,lighting.fog.near+1)}
   if(typeof s.lightingOverrides?.shadows==='boolean')lighting.shadows=s.lightingOverrides.shadows;
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{}),...(s.story?.labels?.length?{labels:s.story.labels.slice(0,5)}:{})};
+  return {time:s.start,end:s.end,background,ground,floorStyle:world.floor||'grass',objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{}),...(s.story?.labels?.length?{labels:s.story.labels.slice(0,5)}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
@@ -357,6 +360,6 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   }
   if(hudKeys.at(-1).time<duration)hudKeys.push({time:duration,value:hudKeys.at(-1).value});
  }
- const raw={version:2,objects:[...defs,...STORY_DEFS,...EXTRA_DEFS,...COMPANION_DEFS].filter(d=>used.has(d.id)).map(d=>['boy','girl'].includes(d.rig)?{...d,wardrobe:wardrobe||WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-2))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots,...(hudKeys.length?{hud:{kind:'heart-battery',keys:hudKeys}}:{})};
+ const raw={version:2,objects:[...defs,...STORY_DEFS,...WORLD_DEFS,...EXTRA_DEFS,...COMPANION_DEFS].filter(d=>used.has(d.id)).map(d=>['boy','girl'].includes(d.rig)?{...d,wardrobe:wardrobe||WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-2))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots,...(hudKeys.length?{hud:{kind:'heart-battery',keys:hudKeys}}:{})};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }

@@ -1,7 +1,7 @@
 import {EXTRA_RIGS,rigCost} from './cinematic-extras.mjs?v=story1';
 import {PLAN_LIMITS,need,fields,num3,hex,finite,validTime,label,identifier} from './scene-plan-schema.mjs';
 import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=story1';
-import {WARDROBES} from './storybook-sets.mjs?v=story1';
+import {WARDROBES} from './storybook-sets.mjs?v=world1';
 export const MOVES=Object.freeze(['fill_screen','portal','fly_through','pass_in_front','match_cut','zoom_out','tile_reveal','particle_dissolve','morph','cross_dissolve','whip_pan','cut']);
 const JOINTS=['head','torso','left_arm','right_arm','left_forearm','right_forearm','left_leg','right_leg','left_shin','right_shin'];
 export const MATERIALS=Object.freeze(['matte','metal','emissive','glass']);
@@ -129,7 +129,7 @@ export function normalizeV2(raw,cues=[]){
  const warnings=[],identities=new Map();let expandedTotal=0;
  const shots=raw.shots.map((s,i)=>{
   const at='Shot '+(i+1)+': ';
-  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption','cinema','scatter','labels'],at);
+  fields(s,['time','end','background','ground','floorStyle','objects','transition','camera','lighting','atmosphere','caption','cinema','scatter','labels'],at);
   need(validTime(s.time)&&validTime(s.end)&&s.end>s.time,at+'time and end must be numeric, increasing and within 0 to 900 seconds');
   need(i!==0||s.time===0,at+'first shot must start at 0');
   if(i){
@@ -140,6 +140,7 @@ export function normalizeV2(raw,cues=[]){
   need(hex(s.background),at+'background must look like #112233');
   const ground=s.ground===undefined?'#6a5a80':s.ground;
   need(ground===null||hex(ground),at+'ground must be six-digit hex or null');
+  const floorStyle=s.floorStyle;need(floorStyle===undefined||['grass','wood','tile','asphalt','sand','stone','snow'].includes(floorStyle),at+'unknown floor style');
   need(Array.isArray(s.objects)&&s.objects.length>0&&s.objects.length<=PLAN_LIMITS.instancesPerShot,at+'need 1 to 40 object instances');
   const ids=new Set();let shotBoxes=0;
   const objects=s.objects.map((o,j)=>{
@@ -196,7 +197,7 @@ export function normalizeV2(raw,cues=[]){
   let labels;
   if(s.labels!==undefined){need(Array.isArray(s.labels)&&s.labels.length<=5,at+'at most five action labels');labels=s.labels.map((x,j)=>{need(typeof x==='string'&&x.length>0&&x.length<=64,at+'label '+(j+1)+' must be 1–64 characters');return x})}
   const camera=normalizeCamera(s.camera,s,at),lighting=normalizeLighting(s.lighting,at+'lighting: ');
-  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{}),...(cinema!==undefined?{cinema}:{}),...(scatter.length?{scatter}:{}),...(labels?.length?{labels}:{})};
+  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,...(floorStyle?{floorStyle}:{}),objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{}),...(cinema!==undefined?{cinema}:{}),...(scatter.length?{scatter}:{}),...(labels?.length?{labels}:{})};
  });
  need((cues.at(-1)?.end??0)<=shots.at(-1).end+.000001,'Last lyric exceeds scene plan duration');
  let hud;
@@ -210,7 +211,7 @@ Rules:
 - Optional root HUD: "hud":{"kind":"heart-battery","keys":[{"time":0,"value":1},{"time":3,"value":99}]}; absolute seconds and 0–100 values. Optional shot labels are an array of up to five short action labels, separate from lyrics. Companion rigs heart-mascot, goat, parrot can be used as reusable rig definitions with empty boxes and animated instance actions.
 - One whole story, first shot starts at 0. Cover the last lyric's end. Nonoverlapping, chronological numeric time/end, max 900 seconds and 60 shots. Captions remain independently timed in the Studio.
 - Each root object definition is a reusable shape. Invent props and environments with original box combinations. A shot places instances by id and object definition, position, optional rotation XYZ radians and scale XYZ. Reuse the SAME instance id AND definition across shots when it recurs; move it with position/rotation. Y is up, floor y=0, camera initially positive Z looking toward [0,3.4,0]. Design for vertical framing; keep focal objects around x -3 to 3 and z -3 to 3, avoid covering the lyric band.
-- Box position is relative to its definition origin; size dimensions are positive (0.01–50), positions are -50 to 50. Optional rotation XYZ radians. Material: matte, emissive, metal, glass. Optional texture: pixel, clay, weave, wood. Color: six-digit hex. Use enough detail without excess geometry: <=120 definitions, <=400 boxes per definition, <=6000 unique boxes, <=40 instances and <=800 expanded boxes per shot, <=24000 expanded boxes total. Ground hex or null.
+- Box position is relative to its definition origin; size dimensions are positive (0.01–50), positions are -50 to 50. Optional rotation XYZ radians. Material: matte, emissive, metal, glass. Optional texture: pixel, clay, weave, wood. Color: six-digit hex. Use enough detail without excess geometry: <=120 definitions, <=400 boxes per definition, <=6000 unique boxes, <=40 instances and <=800 expanded boxes per shot, <=24000 expanded boxes total. Ground hex or null. Optional floorStyle: grass, wood, tile, asphalt, sand, stone, snow. Treat interiors, streets, stages and landscapes as different physical environments; use distinct structures, surfaces and background depth, not the same flat green floor.
 - Optional shot camera is an array of 1–24 keys {"time":0,"position":[0,3.4,12],"target":[0,3.4,0],"fov":45}. Absolute seconds, first key at shot time, increasing within shot. Position and target range -100 to 100, FOV 20–85. Smooth interpolation. Keep the camera outside solids. Frame expressive details and varied shot sizes.
 - Optional shot lighting: {"key":{"color":"#ffd6a0","intensity":2,"position":[4,8,9]},"rim":{"color":"#91c8ff","intensity":1.5,"position":[-4,7,-6]},"ambient":{"color":"#bdcfff","intensity":1},"fog":{"color":"#425779","near":8,"far":30}}. Optional shadows:true for richer GPU lighting. Intensity 0–5; fog near < far <=160. Match warmth and atmosphere to lyric mood.
 - Use original reusable character definitions {"id":"hero","rig":"boy","boxes":[]} and {"id":"partner","rig":"girl","boxes":[]}. Rig counts as 240 boxes; use at most two in detailed scenes. For a rig instance set action to one of idle,walk,run,dance,jump,sit,wave,hold,point,reach,cry,ride,hug and face to calm,smile,sad,shy,surprised,angry. Walk/run need actual shot-time motion keys with position values (feet on ground); do not leave people standing on vehicles or nodding in place. Any instance may have "motion":[{"time":0,"position":[-2,0,0]},{"time":3,"position":[2,0,0]}], optional rotation and scale per key; absolute times, first at shot start. For detailed acting, optional joints map named head,torso,left_arm,right_arm,left_forearm,right_forearm,left_leg,right_leg,left_shin,right_shin to up to 24 {"time":0,"rotation":[0,0,0]} keys. Joint values in radians, absolute shot time. Character faces look toward +Z.

@@ -1,6 +1,6 @@
 // Original reusable character models. All acting is a pure function of shot time.
 import {referenceModels} from './reference-models.mjs?v=story1';
-import {wardrobeColors,castAppearance} from './storybook-sets.mjs?v=story1';
+import {wardrobeColors,castAppearance} from './storybook-sets.mjs?v=world1';
 import {sampleTransform} from './scene-plan-camera.mjs';
 import {solveTwoBone,pathTrack,footfall,ballisticJump,secondaryResponse} from './scene-plan-physics.mjs';
 export const ACTIONS=['idle','walk','run','dance','jump','sit','wave','hold','point','reach','cry','ride','hug','talk','listen','read','offer','receive','shy','wonder','hold-hands','sing','work','sway'];

@@ -7,14 +7,16 @@ function wanted(text,rx){
  return [...String(text).matchAll(pattern)].some(m=>!/(?:\bno|\bwithout|\bexclude|\bavoid|do not include|don't include|never show)\s+(?:\w+\s+){0,3}$/i.test(text.slice(Math.max(0,m.index-60),m.index)));
 }
 const locations=[
- ['room',/bedroom|bed\b|cradle|inside|house interior/i],
- ['temple',/temple|gopuram|astrologer|horoscope/i],
- ['festival',/festival|banners|flags|crowd celebration/i],
- ['street',/street|shops|bus.stop|bus stop|scooter|road|city/i],
- ['school',/school|classroom/i],
- ['rooftop',/aerial|top.down|balcony|rooftop/i],
- ['cafe',/coffee|cafe/i],['coast',/beach|sea|ocean/i],['forest',/forest|tree/i],
- ['sky',/angel|sky|halo|wings/i],['room',/room|home/i]
+ ['cityscape',/aerial.*(?:city|street)|top.down.*(?:city|street)|city.*aerial/i],
+ ['balcony',/balcony/i],['bus-stop',/bus.stop|bus shelter/i],['stage',/angel|halo|wings|sunburst|on a stage/i],
+ ['astrology',/parrot astrologer|fortune card|fortune teller/i],
+ ['family-room',/parents.*table|appa.*amma.*table|horoscope papers/i],
+ ['arcade',/vending machine/i],
+ ['bedroom',/bedroom|\bbed\b|cradle/i],['room',/inside (?:a |the )?(?:room|house|home)|house interior|\broom\b/i],
+ ['temple',/temple|gopuram/i],['school',/school|classroom/i],
+ ['festival',/festival|banners|flags|crowd celebration/i],['street',/street|shops|scooter|road|city/i],
+ ['rooftop',/rooftop|top.down|aerial/i],['cafe',/coffee|cafe/i],['coast',/beach|sea|ocean/i],['forest',/forest|tree/i],
+ ['sky',/sky/i],['room',/home/i]
 ];
 const actions=[
  ['hide',/\bhide\b|hiding|hides|panic|panics/i],
@@ -59,13 +61,13 @@ function splitBeat(text){
  }
  return beats;
 }
-function event(text,profile){
+function event(text,profile,previousLocation=null){
  const act=actions.find(([,rx])=>has(text,rx))?.[0]||'talk';
- const location=locations.find(([,rx])=>has(text,rx))?.[0]||(profile.festival?'festival':'garden');
+ const location=locations.find(([,rx])=>has(text,rx))?.[0]||previousLocation||(profile.festival?'festival':'garden');
  const lighting=/night|dark|blue and red/i.test(text)?'night':/rainy|drenched/i.test(text)?'rain':/sunset|purple sunset/i.test(text)?'sunset':/glowing|golden|angel/i.test(text)?'gold':'day';
  const shot=/extreme close.up|close.up/i.test(text)?'close-up':/aerial|top.down/i.test(text)?'overhead':/wide/i.test(text)?'wide':'full-shot';
- const camera=/slow push.in|push.in ending/i.test(text)?'push-in':/pulls out/i.test(text)?'pull-out':/tilts up/i.test(text)?'tilt-up':/aerial|top.down/i.test(text)?'aerial':['ride','push','travel','climb'].includes(act)?'tracking':'slow-pan';
- const cast=/boy/i.test(text)&&/girl|couple|her\b/i.test(text)||/couple|they\b|both/i.test(text)?'couple':/girl/i.test(text)&&!/boy/i.test(text)?'girl':'boy';
+ const camera=location==='cityscape'?'aerial':/slow push.in|push.in ending/i.test(text)?'push-in':/pulls out/i.test(text)?'pull-out':/tilts up/i.test(text)?'tilt-up':/aerial|top.down/i.test(text)?'aerial':['ride','push','travel','climb'].includes(act)?'tracking':'slow-pan';
+ const cast=location==='cityscape'?'none':/boy/i.test(text)&&/girl|couple|her\b/i.test(text)||/couple|they\b|both/i.test(text)?'couple':/girl/i.test(text)&&!/boy/i.test(text)?'girl':'boy';
  const assets=assetRules.filter(([,rx])=>wanted(text,rx)).map(([name])=>name);
  const labels=[...text.matchAll(/(?:Text|Pixel text(?: appears)?|text)\s*:\s*["“]([^"”]+)["”]/gi)].map(m=>m[1].slice(0,64));
  const levels=[...text.matchAll(/\b(\d{1,3})%/g)].map(m=>Math.min(100,+m[1]));
@@ -81,10 +83,10 @@ export function analyzeStoryBrief(prompt,spans,general){
  const profile={mascot:wanted(global,/heart mascot|heart character/i),goat:wanted(global,/\bgoat\b/i),festival:wanted(global,/south indian|tamil|temple festival/i),wardrobe:wanted(global,/red saree/i)&&wanted(global,/white shirt/i)?'tamil-festival':null,hud:wanted(source,/heart.battery|battery HUD|battery icon|battery (?:rises|charges|jumps)/i)};
  const expanded=[];
  for(const span of spans){
-  const parts=splitBeat(span.raw),count=Math.min(parts.length,Math.max(1,Math.floor((span.end-span.start)/.65)));
+  const parts=splitBeat(span.raw),count=Math.min(parts.length,Math.max(1,Math.floor((span.end-span.start)/.65)));let priorLocation=null;
   for(let j=0;j<count;j++){
    const part=parts.slice(j,j===count-1?undefined:j+1).join(' '),start=span.start+(span.end-span.start)*j/count,end=span.start+(span.end-span.start)*(j+1)/count;
-   const e=event(part,profile);expanded.push({...span,start,end,raw:e.canonical,story:{...e.stage,hud:profile.hud},storyText:part});
+   const e=event(part,profile,priorLocation);priorLocation=e.stage.location;expanded.push({...span,start,end,raw:e.canonical,story:{...e.stage,hud:profile.hud},storyText:part});
   }
  }
  return expanded;

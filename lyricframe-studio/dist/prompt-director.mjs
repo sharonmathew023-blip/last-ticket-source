@@ -1,11 +1,11 @@
-import {analyzeStoryBrief} from './story-brief.mjs?v=story1';
+import {analyzeStoryBrief} from './story-brief.mjs?v=world1';
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
 import {SCENES,shotFor,clamp} from './director.mjs?v=flex1';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=story1';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=world1';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -54,7 +54,7 @@ Object.assign(aliases.location,{
  rooftop:['rooftop','roof terrace','terrace'],riverside:['riverside','riverbank','river','bridge','waterside'],
  train:['train','train ride','moving train','train deck','on a train','rail journey'],
  fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
- sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef'],temple:['temple','gopuram','temple street'],festival:['festival','street festival','south indian festival'],school:['school','school street','school grounds']
+ sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef'],temple:['temple','gopuram','temple street'],festival:['festival','street festival','south indian festival'],school:['school','school street','school grounds'],bedroom:['bedroom','sleeping room'],'bus-stop':['bus-stop','bus stop','bus shelter'],stage:['stage','concert stage','performance stage'],balcony:['balcony','house balcony'],cityscape:['cityscape','aerial city','night city','top down city'],'family-room':['family-room','family room','parents home','living room','dining room'],arcade:['arcade','vending arcade','vending machine room'],astrology:['astrology','fortune teller stall','astrologer stall']
 });
 aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
 aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
@@ -156,6 +156,7 @@ aliases.mood.joy.push('euphoric','playful','energetic','delighted','upbeat');
 aliases.mood.hope.push('optimistic','inspiring','dreamlike hope');
 aliases.mood.waiting.push('yearning','anticipation');
 aliases.mood.memory.push('nostalgia','wistful');
+aliases.cast.none=['none','empty scene','no characters','scenery only'];
 aliases.cast.couple.push('boy and girl','girl and boy','man and woman','two people','duo');
 
 const normal=value=>String(value).toLowerCase().normalize('NFKC').replace(/[-_]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -196,7 +197,7 @@ function interpret(field,raw,notes,label){
  const normalized=normal(raw),exact=resolve(field,raw);
  if(exact)return exact;
  const match=find(field,normalized)||approxRules[field]?.find(([rx])=>rx.test(normalized))?.[1];
- const value=match||(field==='location'?STORY_LOCATIONS.filter(k=>!['festival','temple'].includes(k))[storySeed(normalized)%(STORY_LOCATIONS.length-2)]:fallback[field]);
+ const value=match||(field==='location'?STORY_LOCATIONS.filter(k=>!['festival','temple','astrology','stage'].includes(k))[storySeed(normalized)%(STORY_LOCATIONS.length-4)]:fallback[field]);
  notes.push({line:label,field,requested:String(raw).slice(0,160),used:value,approximate:!match});
  return value;
 }
