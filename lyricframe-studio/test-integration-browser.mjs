@@ -5,10 +5,11 @@ import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
+const sourceRoot=fileURLToPath(new URL('../',import.meta.url));
 const root=fileURLToPath(new URL('../_site/',import.meta.url)),mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.ttf':'font/ttf'};
 execFileSync(process.execPath,[fileURLToPath(new URL('./build-pages.mjs',import.meta.url))]);
 const server=createServer(async(req,res)=>{
- try{const url=new URL(req.url,'http://localhost');const request=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;const f=resolve(root,'.'+request);if(!f.startsWith(root.replace(/\/$/,'')+sep))throw Error('invalid path');const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]??'application/octet-stream'});res.end(data)}
+ try{const url=new URL(req.url,'http://localhost');const mirror=url.pathname.startsWith('/last-ticket-source/'),dir=mirror?sourceRoot:root;let request=mirror?url.pathname.slice('/last-ticket-source'.length):url.pathname;if(request.endsWith('/'))request+='index.html';const f=resolve(dir,'.'+request);if(!f.startsWith(dir.replace(/\/$/,'')+sep))throw Error('invalid path');const data=await readFile(f);res.writeHead(200,{'Content-Type':mime[extname(f)]??'application/octet-stream'});res.end(data)}
  catch{res.writeHead(404);res.end()}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -45,6 +46,12 @@ try{
  await page.locator('#exportBtn').click();await page.locator('#quality').selectOption('720');await page.waitForFunction(()=>!document.getElementById('startExport').disabled);
  await page.locator('#startExport').click();await page.waitForFunction(()=>!document.getElementById('downloadVideo').hidden||document.getElementById('exportStatus').textContent.startsWith('Export failed'),{},{timeout:180000});
  assert.match(await page.locator('#exportStatus').innerText(),/^Ready/);
- assert.deepEqual(errors,[]);
+ const mirror=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
+ await mirror.addInitScript(()=>{window.TEST=true});await mirror.goto(base+'/last-ticket-source/');
+ await mirror.waitForFunction(()=>window.lyricFrame&&window.lyricFrame.app.cinemaPlan);
+ assert.equal(new URL(mirror.url()).pathname,'/last-ticket-source/');assert.match(await mirror.locator('#rendererBadge').innerText(),/HDR/);
+ await mirror.goto(base+'/last-ticket-source/lyricframe-studio/dist/');
+ await mirror.waitForURL(base+'/last-ticket-source/');await mirror.waitForFunction(()=>window.lyricFrame);
+ await mirror.close();assert.deepEqual(errors,[]);
  console.log('PASS: root Studio, removed launcher/theme controls, automatic lyric prompt, real HDR render, custom keywords, integrated JSON validation, old-link redirect and real short 720p export. Renderer:',result.mode);
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

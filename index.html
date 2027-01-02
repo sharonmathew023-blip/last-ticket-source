@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Generated entry from lyricframe-studio/dist/index.html; do not hand-edit. -->
+<base href="./lyricframe-studio/dist/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121318">
+<meta name="description" content="Create scene-driven 3D lyric videos from your own audio and timed lyrics.">
+<title>LyricFrame Studio</title>
+<script>if(location.pathname.startsWith('/last-ticket-source/lyricframe-studio/dist/'))location.replace(new URL('../../'+location.search+location.hash,location.href));</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../" aria-label="LyricFrame home"><span class="brandmark"><i></i><i></i><i></i></span><span>Lyric<span class="brand-accent">Frame</span><small> STUDIO</small></span></a>
+  <div class="header-project"><span class="project-dot"></span><input id="projectName" aria-label="Project name" maxlength="64" value="Untitled music video"><span class="autosave" id="saveState">Local project</span></div>
+  <div class="top-actions"><button id="demoBtn" class="button ghost">Try demo</button><button id="exportBtn" class="button primary" disabled><span class="down-icon">↓</span> Export video</button></div>
+</header>
+<main>
+  <div class="workspace">
+    <aside class="panel input-panel">
+      <div class="panel-heading"><h2>Project</h2><span class="muted tiny">INPUTS</span></div>
+      <section class="section">
+        <div class="section-head"><h3>Audio track</h3><span class="tag" id="audioStatus">No audio</span></div>
+        <input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+        <button class="dropzone" id="dropzone"><span class="music-icon">♫</span><span><strong id="trackName">Choose audio</strong><small id="trackMeta">MP3, WAV, M4A or OGG</small></span><span class="upload-icon">＋</span></button>
+        <div class="audio-details" id="audioDetails" hidden><span id="trackDuration"></span><span id="bpmLabel"></span><button id="removeAudio" class="small-button">Remove</button></div>
+      </section>
+      <section class="section lyrics-section">
+        <div class="section-head"><h3>Timed lyrics</h3><button class="inline-btn" id="formatHelp">Format help</button></div>
+        <textarea id="lyricInput" spellcheck="false" aria-label="Timestamped lyrics" placeholder="0.0-2.5 First lyric&#10;2.5-5.0 Next lyric"></textarea>
+        <div class="field-footer"><span id="cueStat">0 cues</span><button id="clearLyrics" class="inline-btn">Clear</button></div>
+        <div class="help-box" id="formatDetails" hidden>
+          <strong>Each line needs a timestamp.</strong>
+          <p>Use <code>0-2.5 Your lyric</code> or <code>[00:02.50] Next lyric</code>. Start-end ranges preserve silent gaps. English, Tamil, Malayalam and Hindi phrases are supported by the local director.</p>
+        </div>
+        <p id="inputError" class="error" role="alert" hidden></p>
+      </section>
+      <section class="section prompt-section">
+        <div class="section-head"><h3>Scene director</h3><button id="promptHelp" class="inline-btn" type="button" aria-expanded="false">Guide</button></div>
+        <div class="director-modes" role="group" aria-label="Director mode">
+          <button type="button" id="autoDirector" class="mode-button selected" aria-pressed="true">Auto</button>
+          <button type="button" id="customDirector" class="mode-button" aria-pressed="false">Custom prompt</button>
+          <button type="button" id="jsonDirector" class="mode-button" aria-pressed="false">JSON plan</button>
+        </div>
+        <div id="promptControls">
+          <label class="prompt-label" for="directorPrompt">Cinematic shot plan</label>
+          <textarea id="directorPrompt" maxlength="16000" spellcheck="true" placeholder="A boy waits alone at the station at sunset. Close-up, slow push in.&#10;&#10;Or: 0-3 action: waiting; location: station&#10;3-6 action: journey; location: street; transition: whip"></textarea>
+          <div class="field-footer prompt-tools"><button type="button" class="inline-btn" id="promptExample">Example</button><button type="button" class="inline-btn" id="copyBrief">Copy AI brief</button><button type="button" class="inline-btn" id="copyGenerated">Copy shot plan</button><button type="button" class="inline-btn" id="clearPrompt">Clear</button></div>
+          <p id="promptStatus" class="prompt-status" role="status">Analyzes your lyrics and generates a timed cinematic prompt locally.</p>
+          <div class="help-box prompt-guide" id="promptDetails" hidden>
+            <strong>Direct the integrated cinematic engine.</strong>
+            <p>Use a plain description, a sequence separated by “then”, or one scene per timed line. A timed scene can change in the middle of a lyric. Untimed steps share the duration evenly.</p>
+            <p><code>0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl</code></p>
+            <p><code>3-6 action: journey; location: street; lighting: rain; camera: pan-right; transition: whip</code></p>
+            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. New keywords include reading, confession, shy glance, flower field, library, rooftop, god rays, book, butterfly, moon, heart, fireflies, portal, morph, tile-reveal and particle-dissolve.</p>
+            <p>Auto uses local lyric analysis. Custom prompt lets you change the shot list. JSON plan supports original procedural geometry from an external AI. No paid API or key is needed.</p>
+          </div>
+        </div>
+        <div id="jsonControls" hidden>
+          <label class="prompt-label" for="scenePlanInput">Cinematic scene plan JSON</label>
+          <textarea id="scenePlanInput" rows="7" spellcheck="false" placeholder="Paste a validated version 2 scene plan here"></textarea>
+          <div class="field-footer"><button class="inline-btn" id="copyJsonBrief">Copy AI JSON brief</button><button class="inline-btn" id="copyScenePlan">Copy generated JSON</button></div>
+          <p class="prompt-status">Paste a plan here and generate without leaving Studio.</p>
+        </div>
+        <p id="promptError" class="error" role="alert" hidden></p>
+        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · low-power</option></select>
+      </section>
+      <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
+    </aside>
+    <section class="panel preview-panel">
+      <div class="panel-heading preview-heading"><div><h2>Video preview</h2><span class="muted small" id="previewMeta">9:16 · 30 FPS · demo</span></div><div class="right-controls"><button id="fullscreenBtn" class="icon-button" title="Full screen preview" aria-label="Full screen preview">⛶</button></div></div>
+      <div class="stage-area" id="stageArea">
+        <div class="stage" id="stage">
+          <canvas id="videoCanvas" width="450" height="800" aria-label="Generated lyric video preview"></canvas>
+          <div class="stage-overlay"><span class="stage-pill" id="sceneBadge">PREVIEW</span><span class="stage-pill runtime-pill" id="rendererBadge">3D</span></div>
+          <button id="canvasPlay" class="canvas-play" title="Play preview" aria-label="Play preview">▶</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-button" id="prevBtn" title="Previous scene" aria-label="Previous scene">⏮</button>
+        <button class="play-button" id="playBtn" aria-label="Play">▶</button>
+        <button class="icon-button" id="nextBtn" title="Next scene" aria-label="Next scene">⏭</button>
+        <span id="currentTime" class="timecode">00:00.0</span><span class="timecode muted">/ <span id="totalTime">00:00.0</span></span>
+        <div class="spacer"></div><button id="muteBtn" class="icon-button" title="Mute audio" aria-label="Mute audio">♫</button>
+      </div>
+      <div class="timeline">
+        <div class="timeline-header"><span>Timeline</span><span id="timelineHint" class="muted tiny">Click to seek</span></div>
+        <div id="waveBox"><canvas id="waveform" width="900" height="70"></canvas><input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Timeline position"><div id="playhead"></div></div>
+        <div class="scene-track" id="sceneTrack" aria-label="Scene timeline"></div>
+        <div class="timeline-ticks" id="timelineTicks"></div>
+      </div>
+    </section>
+    <aside class="panel director-panel">
+      <div class="panel-heading"><div><h2>Storyboard</h2><span class="muted small" id="sceneCount">0 scenes</span></div><span class="director-tag" id="directorTag">✦ Auto</span></div>
+      <div class="director-notice"><span class="spark">✦</span><p id="directorNotice">Cinematic shots follow lyric meaning, emotion and audio energy.<br><small>Local lyric analysis · no API key required</small></p></div>
+      <div id="storyboard" class="storyboard"></div>
+      <div class="director-footer"><button id="savePlanBtn" class="button ghost full" disabled>Save project JSON</button><button id="importPlanBtn" class="button ghost full">Import project JSON</button><input type="file" id="importPlanFile" accept="application/json,.json" hidden></div>
+    </aside>
+  </div>
+</main>
+<dialog id="exportDialog" class="modal">
+  <div class="modal-header"><h2>Export your video</h2><button id="closeExport" class="icon-button" aria-label="Close">×</button></div>
+  <p class="muted">Render a vertical 30 FPS video with your original uploaded audio.</p>
+  <label for="quality">Resolution</label>
+  <select id="quality"><option value="720">HD · 720 × 1280</option><option value="1080" selected>Full HD · 1080 × 1920</option></select>
+  <div class="export-info" id="formatInfo"></div>
+  <div id="exportProgress" hidden><progress id="progressBar" max="1" value="0"></progress><div id="exportStatus" role="status">Preparing…</div></div>
+  <div class="modal-actions"><button id="cancelRender" class="button ghost" hidden>Cancel export</button><button id="startExport" class="button primary">Render video</button><a id="downloadVideo" class="button primary" hidden>Download video</a></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="./three.js"></script>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
