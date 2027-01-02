@@ -43,9 +43,10 @@ export function blendPose(a,b,u){
  return {position:a.position.clone().lerp(b.position,u),quaternion:a.quaternion.clone().slerp(b.quaternion,u),fov:a.fov+(b.fov-a.fov)*u};
 }
 
-export function sampleTransform(keys,t){
+export function sampleTransform(keys,t,linearPosition=false){
  const out={};
  for(const name of ['position','rotation','scale'])if(keys[0][name])out[name]=[0,1,2].map(i=>component(keys,t,k=>k[name][i]));
+ if(linearPosition&&keys.length>1&&t>keys[0].time&&t<keys.at(-1).time){let i=0;while(t>keys[i+1].time)i++;const a=keys[i],b=keys[i+1],u=(t-a.time)/(b.time-a.time);out.position=a.position.map((x,j)=>x+(b.position[j]-x)*u);}
  return out;
 }
 

@@ -1,10 +1,11 @@
+import {analyzeStoryBrief} from './story-brief.mjs?v=mobile5';
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
-import {SCENES,shotFor,clamp} from './director.mjs?v=cinema2';
+import {SCENES,shotFor,clamp} from './director.mjs?v=mobile5';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=cinema2';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=mobile5';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -32,7 +33,7 @@ const aliases={
 };
 // Additional cinematic controls have real v2 equivalents. The legacy renderer
 // still receives its supported transition/action vocabulary on GPU fallback.
-Object.assign(aliases.transition,{'match-cut':['match-cut','anchored match'],'fill-screen':['fill-screen','object zoom'],'zoom-out':['zoom-out'],'portal':['portal','doorway reveal'],'fly-through':['fly-through','through opening'],'morph':['morph','object morph'],'tile-reveal':['tile-reveal','voxel reveal'],'particle-dissolve':['particle-dissolve','particle reveal'],'cross-dissolve':['cross-dissolve','crossfade','fade','soft dissolve','dissolve','cross fade','fade transition']});
+Object.assign(aliases.transition,{'match-cut':['match-cut','anchored match'],'fill-screen':['fill-screen','object zoom'],'zoom-out':['zoom-out'],'portal':['portal','doorway reveal'],'fly-through':['fly-through','through opening'],'morph':['morph','object morph'],'tile-reveal':['tile-reveal','voxel reveal'],'particle-dissolve':['particle-dissolve','particle reveal'],'action-match':['action-match','motion match','match action','character match','cut on action','performance match'],'cross-dissolve':['cross-dissolve','crossfade','fade','soft dissolve','dissolve','cross fade','fade transition']});
 aliases.prop=Object.fromEntries(['lantern','heart','book','letter','flower','clock','umbrella','moon','gift','ring','bird','butterfly','vehicle','pump','none'].map(k=>[k,[k]]));
 aliases.atmosphere=Object.fromEntries(['petals','fireflies','rain','snow','dust','none'].map(k=>[k,[k]]));
 aliases.action.love.push('confess','confession','reach for each other','eye contact','hand holding','slow embrace','reconciliation');
@@ -54,7 +55,7 @@ Object.assign(aliases.location,{
  rooftop:['rooftop','roof terrace','terrace'],riverside:['riverside','riverbank','river','bridge','waterside'],
  train:['train','train ride','moving train','train deck','on a train','rail journey'],
  fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
- sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef']
+ sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef'],temple:['temple','gopuram','temple street'],festival:['festival','street festival','south indian festival'],school:['school','school street','school grounds'],bedroom:['bedroom','sleeping room'],'bus-stop':['bus-stop','bus stop','bus shelter'],stage:['stage','concert stage','performance stage'],balcony:['balcony','house balcony'],cityscape:['cityscape','aerial city','night city','top down city'],'family-room':['family-room','family room','parents home','living room','dining room'],arcade:['arcade','vending arcade','vending machine room'],astrology:['astrology','fortune teller stall','astrologer stall']
 });
 Object.assign(aliases.location,{'paddy-field':['paddy field','rice field','paddy farm','rice paddies'],'village-street':['village street','village road','rural lane','village lane','village'],'village-door':['village door','veranda','porch','doorway','pillar'],classroom:['classroom','classroom dream','school classroom','schoolroom'],'flower-room':['flower room','flower decorated room','wedding room','ceremony room']});
  Object.assign(aliases.prop,{kite:['kite','paper kite'],milk:['milk','milk glass','glass of milk'],fruit:['fruit','fruit basket','banana','fruit plate'],suitcase:['suitcase','luggage','travel bag']});
@@ -104,7 +105,7 @@ aliases.shot.medium.push('mid','medium close up','mcu','waist up','ms');
 aliases.shot['close-up'].push('close','cu','ecu','insert shot','reaction shot');
 aliases.shot.tracking.push('follow','moving shot','side tracking shot');
 aliases.shot['over-shoulder'].push('shoulder shot','over shoulder','reverse shot');
-aliases.transition.prop.push('match','match on action','graphic match','match shot');
+aliases.transition.prop.push('match','graphic match','match shot');aliases.transition['action-match'].push('match on action');
 aliases.transition.occlusion.push('wipe','foreground pass','pass in front','mask wipe','screen wipe');
 aliases.transition.focus.push('rack-focus','defocus','focus shift','blur','blur dissolve');
 aliases.transition['particle-dissolve'].push('particle fade','particle wipe','dust dissolve');
@@ -161,6 +162,7 @@ aliases.mood.joy.push('euphoric','playful','energetic','delighted','upbeat');
 aliases.mood.hope.push('optimistic','inspiring','dreamlike hope');
 aliases.mood.waiting.push('yearning','anticipation');
 aliases.mood.memory.push('nostalgia','wistful');
+aliases.cast.none=['none','empty scene','no characters','scenery only'];
 aliases.cast.couple.push('boy and girl','girl and boy','man and woman','two people','duo');
 
 const normal=value=>String(value).toLowerCase().normalize('NFKC').replace(/[-_]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -201,7 +203,7 @@ function interpret(field,raw,notes,label){
  const normalized=normal(raw),exact=resolve(field,raw);
  if(exact)return exact;
  const match=find(field,normalized)||approxRules[field]?.find(([rx])=>rx.test(normalized))?.[1];
- const value=match||(field==='location'?STORY_LOCATIONS[storySeed(normalized)%STORY_LOCATIONS.length]:fallback[field]);
+ const value=match||(field==='location'?STORY_LOCATIONS.filter(k=>!['festival','temple','astrology','stage'].includes(k))[storySeed(normalized)%(STORY_LOCATIONS.length-4)]:fallback[field]);
  notes.push({line:label,field,requested:String(raw).slice(0,160),used:value,approximate:!match});
  return value;
 }
@@ -310,10 +312,12 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
  }
  if(explicit.length>600)throw Error('Use 600 visual directions or fewer.');
  const blocks=[];
+ const storySpans=analyzeStoryBrief(prompt,explicit,general);
+ if(storySpans){explicit.splice(0,explicit.length,...storySpans);}
  if(explicit.length){
   let last=0,prior=null;
   const generalText=general.map(l=>l.text).join('; ');
-  const global=parseDirection(generalText,'Global prompt'),common=global.direction;notes.push(...global.notes);
+  const global=storySpans?{direction:{},notes:[]}:parseDirection(generalText,'Global prompt'),common=global.direction;notes.push(...global.notes);
   // Untimed opening text supplies recognized defaults. Time gaps hold the previous shot.
   for(const span of explicit){
    if(span.start<last-.000001)throw Error('Prompt line '+span.line+': timed directions must be in order and cannot overlap.');
@@ -324,7 +328,7 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
     else blocks.push({start:0,end:span.start,description:generalText||'Opening hold',direction:normalizeDirection(common,style)});
    }
    const direction=normalizeDirection({...common,...parsed.direction},style,prior?.direction);
-   const block={start:span.start,end:span.end,description:span.raw,direction};blocks.push(block);prior=block;last=span.end;
+   const block={start:span.start,end:span.end,description:span.storyText||span.raw,direction:span.story?{...direction,story:span.story}:direction};blocks.push(block);prior=block;last=span.end;
   }
   if(prior&&prior.end<duration)prior.end=duration;
  }else{
@@ -355,6 +359,6 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
  return {scenes,blocks:blocks.map((b,i)=>({id:i,start:b.start,end:b.end,...b.direction,description:b.description})),notes};
 }
 export function promptBrief(lyrics,duration){
- return 'Create a visual shot list for my original voxel-style lyric video in LyricFrame Studio. Lyrics are already timestamped; do not rewrite them. Use the existing assets only. Return just plain text, one non-overlapping visual direction per line, using exact start-end seconds. Cover the full '+(duration>0?duration.toFixed(2):'lyric')+'-second duration. Match visual emotion to the lyrics and vary the camera and transitions. Format:\n0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl; transition: auto\n3-6 action: journey; location: street; lighting: rain; shot: tracking; camera: pan-right; mood: waiting; cast: boy; transition: whip\n\nSupported values:\n'+Object.keys(aliases).map(k=>k+': '+options(k).join(', ')).join('\n')+'\n\nPrefer the listed canonical values for exact control. Natural descriptions and unfamiliar terms receive a best-effort interpretation, so do not invent exact assets unless supplying full JSON geometry. Inline lighting objects may specify key, rim, ambient, fog and shadows. The transition applies when entering that shot; auto chooses varied edits; cut makes a hard cut.\n\nTimed lyrics:\n'+lyrics;
+ return 'Create a visual shot list for my original voxel-style lyric video in LyricFrame Studio. Lyrics are already timestamped; do not rewrite them. Use the existing assets only. Return just plain text, one non-overlapping visual direction per line, using exact start-end seconds. Cover the full '+(duration>0?duration.toFixed(2):'lyric')+'-second duration. Match each lyric to actual character behavior: stepping, dancing, looking, talking, reaching, giving, reading, waving, or walking away. Never leave the cast standing still while only the camera or a floating object moves. Keep their appearance stable within the song. Prefer action-match, clean cuts, or whip pans on the movement; reserve a prop zoom or portal for an occasional genuinely motivated moment. Format:\n0-3 action: dance; location: courtyard; lighting: gold; shot: full-shot; camera: static; mood: joy; cast: couple; prop: none; transition: cut\n3-6 action: hold hands; location: meadow; lighting: gold; shot: tracking; camera: tracking; mood: love; cast: couple; prop: none; transition: action-match\n\nSupported values:\n'+Object.keys(aliases).map(k=>k+': '+options(k).join(', ')).join('\n')+'\n\nPrefer the listed canonical values for exact control. Natural descriptions and unfamiliar terms receive a best-effort interpretation, so do not invent exact assets unless supplying full JSON geometry. Inline lighting objects may specify key, rim, ambient, fog and shadows. The transition applies when entering that shot; auto chooses varied edits; cut makes a hard cut.\n\nTimed lyrics:\n'+lyrics;
 }
 export {EDIT_LABELS,LOCATIONS};

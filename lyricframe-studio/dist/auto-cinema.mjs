@@ -1,9 +1,11 @@
+import {WORLD_DEFS,WORLD_STYLE} from './story-worlds.mjs?v=mobile5';
+import {EXTRA_DEFS,COMPANION_DEFS} from './cinematic-extras.mjs?v=mobile5';
 // Offline lyric-aware cinematic director. The same validated v2 renderer runs
 // the generated scene plan in preview and export. No network/LLM is required.
-import {SCENES} from './director.mjs?v=cinema2';
+import {SCENES} from './director.mjs?v=mobile5';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=cinema3';
-import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=cinema2';
+import {parsePlan} from './scene-plan.mjs?v=mobile5';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=mobile5';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -42,7 +44,17 @@ export const CINEMA_PROPS=['lantern','heart','book','letter','flower','clock','u
 export const CINEMA_ATMOSPHERES=['petals','fireflies','rain','snow','dust','none'];
 const propWords={book:/\b(book|page|reading|reads|diary|vaasikkura|vaasikka|variyaakki|pusthakam|kavithai)\b|പുസ്തകം|புத்தகம்|पुस्तक/iu,letter:/\b(letter|message|vaarthaiyaa|vaarthai|vaakkulaye|vaakku|words|note|write|pesu)\b|കത്ത്|கடிதம்|चिट्ठी/iu,heart:/\b(heart|hearts|heartbeat|nenju|nenjil|punnaana|idhayam|dil)\b|ഹൃദയം|இதயம்|दिल/iu,moon:/\b(moon|stars|sky|vinnukkula|vaan|nilavu|chand)\b|നിലാവ്|நிலவு|चाँद/iu,clock:/\b(clock|time|neram|varushama|wait)\b|സമയം|நேரம்/iu,flower:/\b(flower|flowers|rose|poo|poove)\b|പൂവ്|பூ/iu,vehicle:/\b(car|bike|ride|vandi|vandila|bus)\b|വണ്ടി|வண்டி/iu,umbrella:/\b(umbrella|rain|mazhai|mazha|baarish)\b|മഴ|மழை/iu,ring:/\b(ring|marriage|wedding|kalyanam)\b|കല്യാണം|திருமணம்/iu,bird:/\b(bird|paravai|parava|fly|freedom)\b|പക്ഷി|பறவை/iu,butterfly:/\b(butterfly|butterflies|poochi)\b|ശലഭം/iu,lantern:/\b(light|lamp|led|candle|velicham)\b|വിളക്ക്|விளக்கு/iu,pump:/\b(petrol|fuel|oothita|pump)\b/iu};
 const defaults={dark:'lantern',light:'lantern',love:'heart',joy:'butterfly',sorrow:'heart',journey:'vehicle',fuel:'pump',rain:'umbrella',farewell:'letter',waiting:'clock',memory:'book',letter:'letter',gift:'flower',family:'ring',conflict:'letter',hope:'bird',shy:'flower',reflect:'moon',instrumental:'none'};
-const acts={dark:'walk',light:'hold',love:'hug',joy:'dance',sorrow:'sit',journey:'walk',fuel:'reach',rain:'hold',farewell:'wave',waiting:'sit',memory:'idle',letter:'hold',gift:'reach',family:'idle',conflict:'point',hope:'reach',shy:'idle',reflect:'idle',instrumental:'idle'};
+const acts={dark:'walk',light:'wonder',love:'hold-hands',joy:'dance',sorrow:'cry',journey:'walk',fuel:'work',rain:'hold',farewell:'wave',waiting:'listen',memory:'sway',letter:'read',gift:'offer',family:'talk',conflict:'point',hope:'wonder',shy:'shy',reflect:'sway',instrumental:'sway'};
+export function actingFor(s){
+ if(s.location==='train')return 'sit';
+ if(s.story?.act){return {hide:'crouch',ride:'ride',push:'push',pour:'pour',climb:'climb',transform:'wonder',dance:'dance','hold-hands':'hold-hands',gift:'offer',shy:'shy',cry:'sit',read:'read',talk:'talk',travel:'walk'}[s.story.act]||'sway';}
+ const authored=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]||'';
+ const rules=[[/\b(clap|applaud)\b/i,'clap'],[/\b(cheer|celebrate|rejoice)\b/i,'cheer'],[/\b(crouch|duck|hide behind)\b/i,'crouch'],[/\b(turn|spin|twirl)\b/i,'turn'],[/\b(push|pushing)\b/i,'push'],[/\b(pour|pouring)\b/i,'pour'],[/\b(climb|climbing)\b/i,'climb'],[/\b(search|look around)\b/i,'search'],[/\b(relax|rest)\b/i,'relax'],[/head.?scratch|scratch|confus|shrug/i,'shrug'],[/peek|hide.and/i,'peek'],[/flip.book|study|write|draw|paint/i,'read'],[/proud.walk|stroll|march/i,'walk'],[/\b(hug|embrace|reunite|reunion)\b/i,'hug'],[/\b(hold hands|hand in hand|holding hands|hand holding|reach for each other)\b/i,'hold-hands'],[/\b(run|runs|running|sprint|chase)\b/i,'run'],[/\b(jump|leap|hop)\b/i,'jump'],[/\b(sing|singing|melody|music)\b/i,'sing'],[/\b(talk|conversation|speak|whisper|confess)\b/i,'talk'],[/\b(read|reading|page|book|diary)\b/i,'read'],[/\b(gift|give|offering|present|bouquet)\b/i,'offer'],[/\b(sit|seated|sitting)\b/i,'sit'],[/\b(cry|weeping|tears)\b/i,'cry'],[/\b(look around|search|explore|wander)\b/i,'walk'],[/\b(shy|blush|look away)\b/i,'shy'],[/\b(wave goodbye|farewell|goodbye)\b/i,'wave']];
+ const explicit=rules.find(([rx])=>rx.test(authored))?.[1];
+ if(explicit)return explicit;
+ const relevant={love:['hug','hold-hands','talk'],joy:['sing','jump'],journey:['run','walk'],letter:['read','talk'],gift:['offer'],waiting:['sit'],sorrow:['cry','sit'],farewell:['wave'],shy:['shy'],dark:['walk'],reflect:['talk','read']};
+ return rules.find(([rx,value])=>relevant[s.key]?.includes(value)&&rx.test(s.text||''))?.[1]||acts[s.key]||'sway';
+}
 const face={dark:'surprised',light:'smile',love:'smile',joy:'smile',sorrow:'sad',farewell:'sad',waiting:'sad',conflict:'angry',hope:'smile',shy:'shy',gift:'smile',memory:'smile',letter:'calm'};
 const propVariants={love:['heart','ring','flower'],joy:['butterfly','flower','bird'],sorrow:['heart','letter','moon'],waiting:['clock','letter','book'],memory:['book','letter','flower'],gift:['flower','gift','ring'],hope:['bird','flower','butterfly'],reflect:['moon','clock','book'],shy:['flower','butterfly','heart']};
 function pickProp(s,seed){const requested=String(s.promptDescription||s.text||'').match(/\b(?:kite|milk|fruit|suitcase)\b/i)?.[0]?.toLowerCase();const matched=requested||(/\b(vinnukkula|vaanathil|stars|moon|nilavu)\b/iu.test(s.text||'')?'moon':Object.keys(propWords).find(k=>propWords[k].test(s.text||'')));const choices=propVariants[s.key];return s.cinemaProp||matched||(choices?choices[seed%choices.length]:defaults[s.key])||'lantern';}
@@ -85,18 +97,20 @@ function place(s,prior,style,seed,used){
  return [...options].sort((a,b)=>(used.get(a)||0)-(used.get(b)||0)+(a===prior?.location?.toString()?2:0)-(b===prior?.location?.toString()?2:0)||(storySeed(a+seed)%97)-(storySeed(b+seed)%97))[0];
 }
 const chooseCast=s=>s.promptCast&&s.promptCast!=='auto'?s.promptCast:['love','joy','rain','memory','letter','gift','family','conflict','shy','hope','farewell'].includes(s.key)?'couple':'boy';
-const moveMap={prop:'match_cut',whip:'whip_pan',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen','cross-dissolve':'cross_dissolve'};
+const moveMap={prop:'match_cut',whip:'whip_pan',occlusion:'pass_in_front',overhead:'zoom_out',light:'fill_screen',focus:'match_cut',rain:'particle_dissolve',cut:'cut',portal:'portal','fly-through':'fly_through',morph:'morph','tile-reveal':'tile_reveal','particle-dissolve':'particle_dissolve','match-cut':'match_cut','zoom-out':'zoom_out','fill-screen':'fill_screen','cross-dissolve':'cross_dissolve','action-match':'match_cut'};
 function motivatedMove(a,b,last=''){
  if(!a||!b)return 'cut';
- if(a.location===b.location&&a.prop===b.prop)return 'cut';
- if(a.prop!=='none'&&a.prop===b.prop)return 'match-cut';
- if(['room','library','cafe','classroom','flower-room','train'].includes(a.location)!==['room','library','cafe','classroom','flower-room','train'].includes(b.location))return last==='portal'?'occlusion':'portal';
- if(a.location==='sky'||b.location==='sky')return a.prop===b.prop&&a.prop!=='none'?'zoom-out':'cross-dissolve';
- if(a.key==='light'||b.key==='light')return 'fill-screen';
+ const sharedActor=a.cast===b.cast||a.cast==='couple'||b.cast==='couple';
+ if(a.location===b.location&&(a.key===b.key||a.prop===b.prop))return 'cut';
+ if(a.key===b.key&&sharedActor&&last!=='action-match')return 'action-match';
+ // Default editing follows the performance, not a prop. A recurring heart
+ // or flower is not a reason to fill the frame with it.
  if(['journey','joy','fuel'].includes(b.key)&&last!=='whip')return 'whip';
+ if(sharedActor&&last!=='action-match'&&['love','joy','journey','shy','gift','farewell','family','conflict'].includes(b.key))return 'action-match';
  if(['sorrow','waiting','memory','farewell','reflect'].includes(a.key)||['sorrow','waiting','memory','farewell','reflect'].includes(b.key))return 'cross-dissolve';
- if(a.prop!=='none'&&b.prop!=='none'&&a.prop!==b.prop&&last!=='morph'&&['book','heart','letter','flower','moon','butterfly'].includes(a.prop)&&['book','heart','letter','flower','moon','butterfly'].includes(b.prop))return 'morph';
- return last==='occlusion'?'cross-dissolve':'occlusion';
+ if(a.location===b.location)return 'cut';
+ if(sharedActor&&last!=='action-match')return 'action-match';
+ return last==='cross-dissolve'?'cut':'cross-dissolve';
 }
 export function visualGroups(scenes,duration,style='valley',audioSeed=0){
  const list=[],used=new Map(),songSeed=storySeed(audioSeed+'|'+scenes.map(s=>s.text||s.promptDescription||'').join('|'));
@@ -126,6 +140,7 @@ export function autoPrompt(scenes,duration,style='valley',audioSeed=0){
 // Saturated storybook palettes, front fill, cleaner shadows and less haze.
 const palette={day:['#5bbced','#81c84e','#fff3bc','#a6ddff',2.65,.15],gold:['#81c8ef','#96c956','#ffe6a3','#ffd6a9',3.1,.20],sunset:['#ffae93','#a7bd65','#ffd08c','#c9c5ff',2.65,.28],blue:['#6d8eca','#7797a5','#c2ddff','#debbef',1.95,.23],rain:['#91adcd','#6b9494','#d5e6ff','#c7b6e2',1.9,.34],night:['#252d67','#526a83','#9bcaff','#fbb5cf',1.85,.34],dream:['#d1bff4','#a1cf83','#ffe1ba','#eab9f2',2.55,.22]};
 function camera(s,n,deck=0,objects=[]){
+ if(s.location==='cityscape')return [{time:s.start,position:[0,19,8],target:[0,0,-2],fov:59},{time:s.end,position:[0,15.5,6],target:[0,0,-2],fov:59}];
  const pair=s.cast==='couple',train=s.location==='train',
  wide=['wide','extreme-wide'].includes(s.shot)||train,close=s.shot==='close-up'&&!train,
  z=train?(s.shot==='close-up'?7.3:9.7):s.shot==='extreme-wide'?15.8:wide?12.5:close?(pair?10.05:7.2):s.shot==='full-shot'?11.7:s.shot==='tracking'?11.1:(pair?11.0:9.4),
@@ -176,81 +191,147 @@ function themedPalette(s){const source=[...(palette[s.setting]||palette.day)];co
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
 
 // Keep intuitive motion verbs separate from mood classification.
-export function actingFor(s,i=0){
- const desc=(s.promptDescription||s.text||'').toLowerCase();
- const text=desc.match(/(?:^|[;,|\s])(?:action|activity)\s*[:=]\s*([^;|,]+)/i)?.[1]||desc;
- if(s.location==='train')return 'sit';
- const explicit=[
-  [/head.?scratch|scratch|confus|ask-back|ask-confused|shrug/,'shrug'],
-  [/peek|hide.and|shy.glance/,'peek'],[/read|flip.book|study|write|draw|paint/,'read'],
-  [/chase|sprint|race|run\b/,'run'],[/jump|hop|skip/,'jump'],
-  [/wave|greet/,'wave'],[/cry|weep|sob/,'cry'],[/sit|wait|rest/,'sit'],
-  [/talk|ask|sing|laugh/,'talk'],[/walk|stroll|march/,'walk'],
-  [/hug|embrace/,'hug'],[/give|gift|offer/,'reach'],[/dance|twirl/,'dance'],
-  [/point|raise.hand/,'point'],[/carry|hold|adjust/,'hold']
- ].find(([rx])=>rx.test(text))?.[1];
- if(explicit)return explicit==='reach'&&s.cast==='couple'&&i===1?'hold':explicit;
- if(s.key==='gift')return i===0?'reach':'hold';
- if(s.key==='shy')return 'peek';
- if(s.key==='letter'||s.key==='memory'&&s.prop==='book')return 'read';
- if(s.key==='reflect'&&s.prop!=='none')return 'hold';
- return acts[s.key]||'idle';
-}
-
 function assets(s,n){
+ // Generic emotional prompts may have recurring actions, but never recycle
+ // the exact same generic pose for every scene. Explicit acting verbs win.
+ const authoredAction=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]?.trim().toLowerCase();
  const {out,scatter,deck}=buildStorySet(s.location,storySeed(s.songSeed+"|"+s.location),s.setting,s.key);
- if(s.location==='train')for(const o of out.filter(o=>o.id.startsWith('passing_tree'))){o.motion=[{time:s.start,position:o.position},{time:s.end,position:[o.position[0]-Math.min(30,3.8*(s.end-s.start)),o.position[1],o.position[2]]}];}
- const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly','kite'].includes(s.prop)?(s.prop==='moon'?5.3:3.9):s.location==='train'?1.1:1.7);
- if(s.prop!=='none'&&!(s.location==='train'&&s.prop==='vehicle')){
-  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.75:s.prop==='book'?1:.83;
-  const prop=item('prop_'+s.prop,s.prop,[s.cast==='couple'?-.57:.24,y,s.prop==='moon'?-4.4:s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.10:0]);
-  if(s.key==='gift'&&s.cast==='couple'&&!['moon','bird','butterfly','vehicle','pump','umbrella'].includes(s.prop)){prop.position=[-.45,y+.18,.43];prop.motion=[{time:s.start,position:prop.position},{time:s.start+(s.end-s.start)*.54,position:[0,y+.26,.48]},{time:s.end,position:[.45,y+.18,.43]}];}
-  if(['bird','butterfly','kite'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:s.end,position:[s.cast==='couple'?.5:1.35,y+.36,-.15]}];
-  out.push(prop);
- }
- if(actingFor(s)==='sit'&&s.location!=='train')out.push({...item('seat','park_bench',[0,deck,-.35],1),scale:[s.cast==='couple'?1.30:1,1,1]});
- const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'];
+ if(s.location==='train')for(const o of out.filter(o=>o.id.startsWith('passing_tree')))o.motion=[{time:s.start,position:o.position},{time:s.end,position:[o.position[0]-Math.min(30,3.8*(s.end-s.start)),o.position[1],o.position[2]]}];
+ const cast=s.cast==='none'?[]:s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
+ const baseAction=actingFor(s),alternates={joy:['dance','clap','cheer','turn'],reflect:['sway','relax','search'],hope:['wonder','cheer','search'],memory:['sway','read','relax'],waiting:['listen','relax','search'],instrumental:['sway','turn','dance']},canVary=!s.story&&(!authoredAction||authoredAction===s.key),action=canVary&&alternates[s.key]?alternates[s.key][n%alternates[s.key].length]:baseAction,len=s.end-s.start,at=u=>s.start+len*u,story=s.story;
+ const movement=(coords)=>coords.map(([u,x,z,turn=0])=>({time:at(u),position:[x,deck,z],rotation:[0,turn,0]}));
+ const actorPositions=[];
  cast.forEach((who,i)=>{
-  const pair=cast.length>1,x=pair?(i===0?-1.23:1.23):-.45,action=acts[s.key]||'idle';
-  const actual=actingFor(s,i);
-  let o={...item(who,who,[x,deck,0],1,[0,pair?(i===0?.10:-.10):.12,0]),action:actual,face:face[s.promptMood]||face[s.key]||'calm'};
-  if(['walk','run'].includes(actual)){const stride=actual==='run'?1.4:.62;const dir=i===0?1:-1;
-   o.motion=[{time:s.start,position:[x-dir*stride,deck,-1.0]},{time:(s.start+s.end)*.5,position:[x,deck,-.25]},{time:s.end,position:[x+dir*stride*.34,deck,.8]}];o.physics={facing:'path'};}
-  if(s.key==='love'&&pair&&s.location!=='train'){o.rotation=[0,i===0?.38:-.38,0];o.motion=[{time:s.start,position:[x,deck,0]},{time:s.end,position:[x*.77,deck,0]}];}
-  if(actual==='dance'&&s.location!=='train'){const side=i===0?-1:1;o.motion=[{time:s.start,position:[x,deck,0]},{time:(s.start+s.end)*.5,position:[x+side*.30,deck,.20]},{time:s.end,position:[x,deck,0]}];}
-
-  if(s.location==='train'){o.position=[pair?x*.87:0,deck,-.33];o.rotation=[0,pair?(i===0?.30:-.30):.15,0];if(pair)o.physics={gaze:{target:cast[1-i],offset:[0,2.7,0]}};}
-  if(actual==='sit'&&out.some(q=>q.id==='seat')){o.position=[pair?x*.72:0,deck,-.35];}
-  const target='prop_'+s.prop;
-  if(['hold','reach','point','read'].includes(actual)&&(i===0||s.key==='gift')&&out.some(p=>p.id===target))o.physics={...o.physics,gaze:{target,offset:[0,.25,0]},[i===0?'rightHand':'leftHand']:{target,offset:[0,.08,.09]}};
-  else if(pair&&['love','shy','farewell','letter','gift'].includes(s.key))o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.8,0]}};
-  if(pair&&s.key==='love'&&s.location!=='train'){
-   o.position[0]=i===0?-.98:.98;
-   o.motion=[{time:s.start,position:[o.position[0],deck,0]},{time:s.end,position:[o.position[0]*.82,deck,.06]}];
-   o.rotation=[0,i===0?.54:-.54,0];
-   o.physics={...o.physics,[i===0?'rightHand':'leftHand']:{target:cast[1-i],offset:[i===0?-.91:.91,1.64,.29]}};
+  const side=i===0?-1:1,x=pair?side*1.38:0,turn=pair?-side*.48:0;
+  let actual=action,track=null;
+  if(pair&&action==='talk'&&i===1)actual='listen';
+  if(pair&&action==='offer'&&i===1)actual='receive';
+  if(pair&&action==='shy'&&i===0)actual='listen';
+  if(s.location==='train')actual='sit';
+  if(story?.act==='ride'){
+   track=movement([[0,x-.45,-1.1,.05],[.5,x,.0,.13],[1,x+.48,1.0,.10]]).map(k=>({...k,position:[k.position[0],deck+.48,k.position[2]]}));
+  }else if(story?.act==='climb'){
+   track=movement([[0,x-.35,0,.1],[.33,x-.05,.0,.2],[.67,x+.25,0,.2],[1,x+.5,0,.18]]).map((k,j)=>({...k,position:[k.position[0],deck+j*.27,k.position[2]]}));
+  }else if(['walk','run','push','search'].includes(actual)){
+   const distance=Math.min(['room','bedroom','library','classroom','flower-room'].includes(s.location)?2.0:4.4,Math.max(.65,len*(actual==='run'?2.3:actual==='push'?1.25:1.35)));
+   track=movement([[0,x-.15,-distance*.68,.10],[.42,x+.10,-distance*.1,.13],[1,x+.28,distance*.32,.10]]);
+  }else if(actual==='dance'){
+   // Two coordinated steps with independent mirrored root paths. Feet are
+   // solved along these paths while the upper bodies dance and turn.
+   const d=s.location==='train'?.24:.55+(n%3)*.13;
+   track=movement([[0,x,0,turn*.5],[.25,x-side*d,.20,turn+.38*side],[.5,x+side*d*.55,-.05,-turn*.30],[.75,x-side*d,.20,turn+.30*side],[1,x,0,turn*.5]]);
+  }else if(['hug','hold-hands'].includes(actual)&&pair){
+   const endX=side*(actual==='hug'?.66:.89);
+   track=movement([[0,x,0,turn*.65],[.32,side*1.12,.08,turn],[.68,endX,.16,turn*1.3],[1,endX,.18,turn*1.3]]);
+  }else if(actual==='offer'||actual==='receive'){
+   track=movement([[0,x,0,turn*.45],[.38,x-side*(pair?.32:0),.07,turn],[.72,x-side*(pair?.38:0),.13,turn],[1,x-side*(pair?.20:0),.05,turn*.8]]);
+  }else if(actual==='shy'){
+   track=movement([[0,x,0,turn],[.34,x+side*.19,-.13,turn*.5],[.65,x+side*.20,-.16,-turn*.6],[1,x,.02,turn]]);
+  }else if(actual==='wave'){
+   track=movement([[0,x,0,turn],[.48,x+side*.18,-.20,turn*.50],[1,x+side*.38,-.45,turn*.15]]);
+  }else if(['talk','listen','sway','turn','clap','cheer','relax'].includes(actual)){
+   const d=s.location==='train'?.12:actual==='turn'?.50:actual==='cheer'?.38:.28;
+   track=movement([[0,x,0,turn],[.5,x-side*d,.12,actual==='turn'?turn+1.1:turn*1.1],[1,x,.02,turn*.85]]);
   }
-  out.push(o);
+  const position=track?track[0].position:[x,deck,0],rotation=track?track[0].rotation:[0,turn,0];
+  // Wait seated only when the staging supports it; no seat or flying deck
+  // should not cause a hovering or floor-sitting character.
+  if(actual==='sit'&&s.location==='train'){position[0]=pair?x*.87:0;position[2]=-.33;}
+  else if(actual==='sit'&&!['train','sky','space','underwater'].includes(s.location)){
+   if(story?.assets.includes('bed')){position[0]=pair?side*.62:0;position[1]=deck+.39;position[2]=-.25;}else{if(!out.some(o=>o.id==='seat'))out.push(item('seat','park_bench',[0,deck,-.45],1));position[0]=pair?side*.62:0;position[2]=-.15;}
+  }else if(actual==='sit')actual='listen';
+  const characterScale=story?.age&&who==='boy'?Math.max(.43,Math.min(1,.40+story.age*.03)):1;
+  const o={...item(who,who,position,characterScale,rotation),action:actual,face:face[s.promptMood]||face[s.key]||'calm',...(track?{motion:track}:{})};
+  if(track)o.physics={facing:'authored'};
+  if(pair)o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.65,0]}};
+  actorPositions.push(o);out.push(o);
  });
+ const propId='prop_'+s.prop;
+ if(s.prop!=='none'&&!(s.location==='train'&&s.prop==='vehicle')){
+  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.75:s.prop==='book'?.71:s.prop==='flower'?.68:.83;
+  const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly','kite'].includes(s.prop)?(s.prop==='moon'?5.3:3.9):s.location==='train'?1.1:1.7);
+  const held=['read','offer','receive','hold','work','pour'].includes(action)&&!['vehicle','pump','moon','bird','butterfly'].includes(s.prop);
+  const prop=item(propId,s.prop,[pair?-.57:.24,y,s.prop==='moon'?-4.4:s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.1:0]);
+  if(['bird','butterfly','kite'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:at(.55),position:[.14,y+.5,.2]},{time:s.end,position:[pair?.5:1.35,y+.36,-.15]}];
+  if(held){
+   const x=pair?-1.05:0;
+   const keys=action==='offer'&&pair?[[0,x,1.40,.48],[.32,-.65,1.67,.70],[.57,0,1.78,.69],[.82,.70,1.65,.60],[1,1.04,1.47,.45]]:
+    [[0,x,1.47,.55],[.42,x+.12,1.77,.64],[.73,x+.14,1.71,.62],[1,x,1.52,.50]];
+   prop.motion=keys.map(([u,px,py,pz])=>({time:at(u),position:[px,deck+py,pz],rotation:[0,0,s.prop==='book'?-.10+.09*Math.sin(u*Math.PI*2):0]}));
+   prop.position=prop.motion[0].position;prop.rotation=prop.motion[0].rotation;
+  }
+  out.push(prop);
+  if(held||action==='work'||action==='wonder'){
+   const actor=actorPositions[0];
+   if(actor)actor.physics={...actor.physics,gaze:{target:propId,offset:[0,.16,0]},...(['read','offer','hold','work'].includes(action)?{rightHand:{target:propId,offset:[.12,0,.10]}}:{})};
+   if(action==='offer'&&pair)actorPositions[1].physics={...actorPositions[1].physics,gaze:{target:propId,offset:[0,.16,0]},leftHand:{target:propId,offset:[-.14,0,.1]}};
+  }
+ }
+ if(pair&&['hug','hold-hands'].includes(action)){
+  // Hand contact targets the partner's inside shoulder/hand space rather
+  // than an unrelated floating heart. Contact weights ease in and out.
+  actorPositions[0].physics={...actorPositions[0].physics,rightHand:{target:cast[1],offset:[-.55,1.64,.40]}};
+  actorPositions[1].physics={...actorPositions[1].physics,leftHand:{target:cast[0],offset:[.55,1.64,.40]}};
+ }
+ if(story&&actorPositions.length){
+  const primary=actorPositions.find(o=>o.object==='boy')||actorPositions[0],partner=actorPositions.find(o=>o.object==='girl');
+  const follow=(actor,offset)=>actor?.motion?.map(k=>({time:k.time,position:k.position.map((v,i)=>v+offset[i]),rotation:k.rotation||actor.rotation}))||null;
+  const extras=new Set(story.assets);
+  const add=(name,pos,scale=1,rotation=[0,0,0],motion=null)=>{
+   const id='story_'+name;if(out.some(o=>o.id===id))return out.find(o=>o.id===id);
+   const o=item(id,name,pos,scale,rotation);if(motion?.length){o.motion=motion;o.position=motion[0].position;o.rotation=motion[0].rotation||rotation;}out.push(o);return o;
+  };
+  for(const name of extras){
+   if(name==='parrot')continue;
+   if(name==='bed'){add(name,[0,deck,-.8],1);continue}
+   if(name==='bulb'){add(name,[0,deck+3.7,-1.2],.75);continue}
+   if(['scooter','tricycle','bicycle'].includes(name)){
+    const off=[story.act==='push'?1.13:0,story.act==='ride'?-.48:0,.18];
+    const track=follow(primary,off);
+    const p=add(name,primary.position.map((v,i)=>v+off[i]),.90,[0,.08,0],track);
+    if(story.act==='push')primary.physics={...primary.physics,rightHand:{target:p.id,offset:[-.28,1.31,.42]}};
+    continue;
+   }
+   if(name==='petrol_can'){const owner=partner||primary,off=[-.34,1.35,.52];const p=add(name,owner.position.map((v,i)=>v+off[i]),.8);if(story.act==='pour'){
+    p.motion=[{time:s.start,position:p.position,rotation:[0,0,0]},{time:at(.62),position:[p.position[0]-.22,p.position[1]-.18,p.position[2]+.1],rotation:[0,0,-1.12]},{time:s.end,position:p.position,rotation:[0,0,0]}];owner.physics={...owner.physics,leftHand:{target:p.id,offset:[0,.36,0]}};}
+    continue;
+   }
+   if(name==='wings'){const owner=partner||primary,off=[0,1.03,-.55];add(name,owner.position.map((v,i)=>v+off[i]),1.05,[0,0,0],follow(owner,off));continue}
+   if(name==='clay_pot'||name==='buffalo'){const pos=[.55,deck,.45];add(name,pos,name==='buffalo'?1.05:1.0);if(story.act==='hide'){primary.position[0]=-.38;primary.position[2]=-.6;delete primary.motion;}continue}
+   if(name==='cradle'){add(name,[0,deck,-.05],1);continue}
+   if(name==='boxes'){add(name,[1.3,deck,.03],.72);continue}
+   if(name==='balcony'){add(name,[0,deck,-3.1],1.12);continue}
+   if(name==='rainbow_umbrella'){const owner=partner||primary;const pos=[owner.position[0],deck,.14];add(name,pos,1.45);continue}
+   if(name==='fortune_table'){add(name,[0,deck,.40],.88);continue}
+   if(name==='vending'){add(name,[2.25,deck,-1.3],1.0);continue}
+   if(['house','coins','keys'].includes(name)){
+    const side=name==='house'?-2.5:name==='coins'?1.75:2.6;
+    add(name,[side,deck+.1,-.45],.73,[0,0,0],[{time:s.start,position:[side,deck+4.2,-.65]},{time:at(.64),position:[side,deck+.12,-.45]},{time:at(.81),position:[side,deck+.75,-.45]},{time:s.end,position:[side,deck+.12,-.45]}]);continue;
+   }
+  }
+  for(const [kind,enable,offset,scale] of [['heart-mascot',story.mascot,[.94,.02,1.02],.90],['goat',story.goat,[-.85,.02,.95],.76],['parrot',extras.has('parrot'),[1.15,.93,.25],.92]]){
+   if(!enable)continue;const pos=primary.position.map((v,i)=>v+offset[i]),track=kind==='parrot'?null:follow(primary,offset);
+   const o=add(kind,pos,scale,[0,0,0],track);o.action=kind==='parrot'?'reach':story.act==='dance'?'dance':['ride','push','travel','climb'].includes(story.act)?'run':'sway';o.face='smile';
+  }
+ }
  return {out,scatter,deck};
 }
 export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0){
  const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
-  const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
+  const [baseBackground,baseGround,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
+  const world=WORLD_STYLE[s.location]||{},ground=world.ground===null?null:(world.ground||baseGround),background=world.sky&&(s.setting==='day'||s.setting==='gold'||s.setting==='dream'||['room','bedroom','family-room','library','stage','cityscape','arcade'].includes(s.location))?world.sky:baseBackground;
   const indoor=['room','train','library','classroom','flower-room'].includes(s.location);const lighting={key:{color:key,intensity:indoor?intensity*.85:intensity,position:indoor?[-3.5,6,-8]:[-5,8,6]},rim:{color:rim,intensity:indoor?1.3:1.1,position:indoor?[4,4,6]:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:indoor?.94:.96},fog:{color:background,near:16,far:55},shadows:true};
   for(const name of ['key','rim','ambient','fog'])if(s.lightingOverrides?.[name])Object.assign(lighting[name],s.lightingOverrides[name]);
   if(lighting.fog.far<=lighting.fog.near){lighting.fog.near=Math.min(lighting.fog.near,159);lighting.fog.far=Math.min(160,lighting.fog.near+1)}
   if(typeof s.lightingOverrides?.shadows==='boolean')lighting.shadows=s.lightingOverrides.shadows;
-  return {time:s.start,end:s.end,background,ground:['sky','train','room','classroom','flower-room'].includes(s.location)?null:ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume:indoor?Math.max(.45,volume):Math.max(.26,volume),bloom:.27,aperture:.23,ambientOcclusion:.80,exposure:['sorrow','waiting','farewell','dark'].includes(s.promptMood||s.key)?1.00:1.08,saturation:['sorrow','waiting','farewell','dark'].includes(s.promptMood||s.key)?1.04:1.16,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  return {time:s.start,end:s.end,background,ground,floorStyle:world.floor||'grass',objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume:indoor?Math.max(.45,volume):Math.max(.26,volume),bloom:.27,aperture:.23,ambientOcclusion:.80,exposure:['sorrow','waiting','farewell','dark'].includes(s.promptMood||s.key)?1.00:1.08,saturation:['sorrow','waiting','farewell','dark'].includes(s.promptMood||s.key)?1.04:1.16,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{}),...(s.story?.labels?.length?{labels:s.story.labels.slice(0,5)}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
-  let move=moveMap[requested]||moveMap[groups[i+1].chosenTransition]||'cut';
-  const previous=i?shots[i-1].transition.move:null;
-  if(requested==='light'&&previous==='fill_screen')move='cross_dissolve';
-  if(requested==='auto'&&move===previous&&move!=='cut')move=move==='whip_pan'?'pass_in_front':'cross_dissolve';
-  const desired=move==='whip_pan'?.7:move==='cross_dissolve'?1.25:1.75;
+  const effective=moveMap[requested]?requested:groups[i+1].chosenTransition;
+  let move=moveMap[effective]||'cut';
+  const desired=move==='whip_pan'?.6:move==='cross_dissolve'?.85:effective==='action-match'?.68:1.4;
   const seconds=Math.max(.2,Math.min(desired,(s.end-s.time)*.72,(n.end-n.time)*.72));
   const pi=s.objects.find(o=>o.id.startsWith('prop_')),ni=n.objects.find(o=>o.id.startsWith('prop_'));
   const shared=pi&&ni&&pi.object===ni.object;
@@ -258,7 +339,9 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   const fallback=foreground||s.objects.find(o=>!['boy','girl'].includes(o.object))||s.objects[0];
   let tr={move,seconds,target:(pi||fallback).id};
   if(['match_cut','zoom_out'].includes(move)){
-   if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
+   const performer=s.objects.find(o=>['boy','girl'].includes(o.object)&&n.objects.some(p=>p.id===o.id&&p.object===o.object));
+   if(effective==='action-match'&&performer){tr.target=performer.id;tr.nextTarget=performer.id}
+   else if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
    else if(pi&&ni&&['heart','moon','book','letter','flower','clock','ring','gift','butterfly','kite','milk','fruit'].includes(pi.object)&&['heart','moon','book','letter','flower','clock','ring','gift','butterfly','kite','milk','fruit'].includes(ni.object)){tr.move='morph';tr.target=pi.id;tr.nextTarget=ni.id;}
    else{const common=s.objects.find(o=>!['boy','girl'].includes(o.object)&&n.objects.some(q=>q.object===o.object)&&['carriage_interior','festival_wheel','moon','clock','book','heart'].includes(o.object));
     if(common&&common.object!=='carriage_interior'){tr.target=common.id;tr.nextTarget=n.objects.find(q=>q.object===common.object).id;}
@@ -287,7 +370,17 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   if(requested!=='auto'&&moveMap[requested]&&moveMap[requested]!==tr.move)groups[i+1].editAdaptation={requested,used:tr.move};
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));
- const seed=groups[0]?.songSeed??0;
- const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe:WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-1))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots};
+ const seed=groups[0]?.songSeed??0,wardrobe=groups.find(g=>g.story?.wardrobe)?.story.wardrobe;
+ const hudKeys=[];
+ if(groups.some(g=>g.story?.hud)){
+  const start=groups.find(g=>g.story?.levels?.length)?.story.levels[0]??1;hudKeys.push({time:0,value:start});
+  for(const g of groups)if(g.story?.levels?.length){
+   const levels=g.story.levels;
+   if(levels.length>1&&g.start>hudKeys.at(-1).time)hudKeys.push({time:g.start,value:levels[0]});
+   if(g.end>hudKeys.at(-1).time)hudKeys.push({time:g.end,value:levels.at(-1)});
+  }
+  if(hudKeys.at(-1).time<duration)hudKeys.push({time:duration,value:hudKeys.at(-1).value});
+ }
+ const raw={version:2,objects:[...defs,...STORY_DEFS,...WORLD_DEFS,...EXTRA_DEFS,...COMPANION_DEFS].filter(d=>used.has(d.id)).map(d=>['boy','girl'].includes(d.rig)?{...d,wardrobe:wardrobe||WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-2))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots,...(hudKeys.length?{hud:{kind:'heart-battery',keys:hudKeys}}:{})};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }

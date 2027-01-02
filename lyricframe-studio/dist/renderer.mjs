@@ -1,9 +1,9 @@
-import {SCENES,clamp,mix,smooth} from './director.mjs?v=cinema2';
+import {SCENES,clamp,mix,smooth} from './director.mjs?v=mobile5';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {stagingAt} from './staging.mjs';
 import {moodAt} from './mood.mjs';
 import {MOTIF_WIDTH} from './transitions.mjs';
-import {referenceModels} from './reference-models.mjs?v=cinema2';
+import {referenceModels} from './reference-models.mjs?v=mobile5';
 const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos;
 
 // Reference-style hyper-vibrant voxel sky & atmosphere palettes (sunny turquoise day + magenta-gold magical dusk)

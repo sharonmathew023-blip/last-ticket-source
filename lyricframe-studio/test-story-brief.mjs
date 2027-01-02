@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {compilePrompt} from './dist/prompt-director.mjs';
+import {buildCinemaPlan} from './dist/auto-cinema.mjs';
+import {heartBatteryValue} from './dist/cinematic-extras.mjs';
+import {parsePlan} from './dist/scene-plan.mjs';
+import {story} from './test-story-fixture.mjs';
+const cues=[{start:0,end:56,text:'Synthetic story timing; no music'}],parsed=compilePrompt(story,cues,56),r=buildCinemaPlan(parsed.scenes,56,cues);
+assert.equal(r.plan.shots.at(-1).end,56);
+assert.ok(r.plan.shots.length>14,'mini-stages split into timed beats');
+assert.ok(r.plan.objects.some(o=>o.rig==='heart-mascot')&&r.plan.objects.some(o=>o.rig==='goat')&&r.plan.objects.some(o=>o.rig==='parrot'));
+assert.ok(r.plan.objects.filter(o=>['boy','girl'].includes(o.rig)).every(o=>o.wardrobe==='tamil-festival'));
+assert.equal(heartBatteryValue(r.plan.hud.keys,0),1);assert.equal(heartBatteryValue(r.plan.hud.keys,56),99);
+for(const id of ['bed','bulb','scooter','petrol_can','buffalo','clay_pot','wings','cradle','tricycle','bicycle','vending','balcony','boxes','rainbow_umbrella','fortune_table','house','coins','keys','temple_gate'])assert.ok(r.plan.objects.some(o=>o.id===id),'real geometry for '+id);
+assert.ok(r.plan.shots.some(s=>s.labels?.includes('WAITING')));
+assert.ok(r.plan.shots.some(s=>s.objects.some(o=>o.object==='scooter'&&o.motion?.length>1)));
+assert.ok(r.plan.shots.filter(s=>s.objects.some(o=>['boy','girl'].includes(o.object))).every(s=>s.objects.some(o=>o.object==='heart-mascot')));
+assert.ok(new Set(r.groups.map(s=>s.location)).size>=10,'distinct story locations');
+assert.ok(new Set(r.plan.shots.map(s=>s.floorStyle)).size>=4,'distinct environmental surfaces');
+const aerial=r.groups.findIndex(s=>s.location==='cityscape');assert.ok(aerial>=0&&r.plan.shots[aerial].objects.some(o=>o.object==='city_tower')&&!r.plan.shots[aerial].objects.some(o=>['boy','girl','goat','heart-mascot'].includes(o.object)));
+assert.deepEqual(r.plan,parsePlan(JSON.stringify(r.raw),{cues}));
+const bad=structuredClone(r.raw);bad.hud.keys[0].value=101;assert.throws(()=>parsePlan(JSON.stringify(bad),{cues}),/HUD value/);
+console.log('PASS: full 56-second timed narrative compiled into',r.plan.shots.length,'staged beats, persistent HUD and companion rigs, original festival props and bounded project data.');
+
+// Different projects must never inherit optional narrative devices.
+const plainCues=[{start:0,end:4,text:'Read a book beside the sea'}];
+const auto=buildCinemaPlan(compilePrompt('0-2 action: reading; location: library; cast: girl\n2-4 action: waiting; location: coast; cast: girl',plainCues,4).scenes,4,plainCues).plan;
+assert.equal(auto.hud,undefined);assert.ok(!auto.objects.some(o=>['heart-mascot','goat','parrot','festival_flags','temple_gate'].includes(o.id)));
+const unrelated=compilePrompt('Story and shot list. No goat. No heart mascot. No battery HUD.\n0-2 A girl waits beside the ocean.\n2-4 She reads a book in the library.',plainCues,4);
+const other=buildCinemaPlan(unrelated.scenes,4,plainCues).plan;
+assert.equal(other.hud,undefined);assert.ok(!other.objects.some(o=>['heart-mascot','goat','parrot','temple_gate'].includes(o.id)));
+const singleGoat=compilePrompt('Story and shot list.\n0-2 A goat appears beside a boy at the coast.\n2-4 A girl reads in the library.',plainCues,4);
+const goatPlan=buildCinemaPlan(singleGoat.scenes,4,plainCues).plan;
+assert.ok(goatPlan.shots[0].objects.some(o=>o.object==='goat'));assert.ok(!goatPlan.shots[1].objects.some(o=>o.object==='goat'));
+console.log('PASS: unrelated songs and explicitly excluded devices do not inherit HUD, mascot, animals or festival props.');

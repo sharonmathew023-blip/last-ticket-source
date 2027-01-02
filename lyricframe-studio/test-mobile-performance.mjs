@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {safeActorBlocking,obstaclesFor} from './dist/scene-blocking.mjs';
+import {sampleTransform} from './dist/scene-plan-camera.mjs';
+import {actorPose,ACTIONS} from './dist/scene-plan-actors.mjs';
+import {buildCinemaPlan} from './dist/auto-cinema.mjs';
+import {compilePrompt} from './dist/prompt-director.mjs';
+import {createFilmPipeline} from './dist/scene-plan-cinema.mjs';
+const rotation=[0,0,0],scale=[1,1,1];
+const actor={id:'boy',object:'boy',action:'walk',position:[-3,0,0],rotation,scale,motion:[{time:0,position:[-3,0,0],rotation,scale},{time:3,position:[3,0,0],rotation,scale}]};
+const pillar={id:'pillar',object:'pillar',position:[0,0,0],rotation,scale};
+const defs=new Map([['boy',{rig:'boy',boxes:[]}],['pillar',{boxes:[{position:[0,1.5,0],size:[1,3,1],rotation}]}]]);
+const shot={time:0,end:3,objects:[actor,pillar]},fixed=safeActorBlocking(shot,defs,actor);
+assert.ok(fixed.blockedMotion&&fixed.motion.length>=3);
+const rects=obstaclesFor(shot,defs,actor);
+for(let i=0;i<=180;i++){const [x,,z]=sampleTransform(fixed.motion,i/60,true).position;assert.ok(!rects.some(r=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]),'actor must route around the pillar at every sampled frame')}
+assert.deepEqual(fixed.motion.at(-1).position,actor.motion.at(-1).position);
+assert.deepEqual(fixed,safeActorBlocking(shot,defs,actor));
+const unblocked=safeActorBlocking({...shot,objects:[actor]},defs,actor);assert.equal(unblocked,actor);
+const embedded={...actor,position:[0,0,0]};delete embedded.motion;
+const moved=safeActorBlocking({...shot,objects:[embedded,pillar]},defs,embedded);assert.ok(moved.blockedMotion);assert.ok(Math.hypot(moved.position[0],moved.position[2])>1);
+const seat={...pillar,id:'seat',object:'park_bench'},sit={...embedded,action:'sit'};defs.set('park_bench',defs.get('pillar'));
+assert.equal(safeActorBlocking({...shot,objects:[sit,seat]},defs,sit),sit);
+const sample=action=>JSON.stringify(actorPose(action,.7,'calm',2,1.7,0));
+const actions=['clap','cheer','crouch','turn','push','pour','climb','search','relax','dance','read'];
+assert.ok(actions.every(a=>ACTIONS.includes(a)));assert.equal(new Set(actions.map(sample)).size,actions.length);
+assert.notDeepEqual(actorPose('dance',.6,'calm',2,1.6,0),actorPose('dance',.6,'calm',2,5.6,0));
+for(const a of actions)assert.notDeepEqual(actorPose(a,.22,'calm',2,.22,0),actorPose(a,.9,'calm',2,.9,0));
+const cues=[{start:0,end:8,text:'Original action study'}];
+const prompts=Array.from({length:4},(_,i)=>`${i*2}-${i*2+2} action: joy; location: meadow; cast: boy; camera: static; prop: none; transition: cut`).join('\n');
+const plan=buildCinemaPlan(compilePrompt(prompts,cues,8).scenes,8,cues).plan;
+assert.equal(new Set(plan.shots.map(s=>s.objects.find(o=>o.object==='boy').action)).size,4);
+const gl={getExtension:()=>{throw Error('SDR modes must not probe float framebuffer')}};
+for(const look of ['balanced','classic']){const pipe=createFilmPipeline({HalfFloatType:1},{getContext:()=>gl},320,568,look);assert.equal(pipe.hdr,false);assert.match(pipe.status,/SDR/)}
+console.log('PASS: non-HDR low-power modes skip float setup; deterministic collision avoidance along complete paths, seating exception, nine new distinct action poses, and varied generic scenes.');

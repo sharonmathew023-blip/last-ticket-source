@@ -55,7 +55,7 @@
             <p>Use a plain description, a sequence separated by “then”, or one scene per timed line. A timed scene can change in the middle of a lyric. Untimed steps share the duration evenly.</p>
             <p><code>0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl</code></p>
             <p><code>3-6 action: journey; location: street; lighting: rain; camera: pan-right; transition: whip</code></p>
-            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. Free-form filmmaking language and valid inline JSON lighting are accepted. Full scene-plan JSON automatically opens JSON mode. 26 locations include paddy fields, village streets, classrooms, flower rooms, desert, snow, space, castle and underwater. Unfamiliar creative terms get a best-effort interpretation; the status shows approximations. New camera keywords: tracking, truck-left/right, crane-up/down, pedestal-up/down, dolly-zoom, whip-pan, aerial, handheld. New shot keywords: low-angle, high-angle, overhead, full-shot, extreme-wide. Common synonyms such as slow tracking shot, drone shot, establishing shot, god rays, flower field, foreground wipe and crossfade are accepted. Copy AI brief for the full supported vocabulary.</p>
+            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. Paste a timed prose storyboard, including recurring characters, heart-battery HUD and named visual props. The local director stages supported assets and performance beats. Free-form filmmaking language and valid inline JSON lighting are accepted. Full scene-plan JSON automatically opens JSON mode. 37 environments include rooms, streets, temples, stages, village streets, paddy fields, classrooms, aerial cityscapes and fantasy worlds, with distinct architecture and flooring. Unfamiliar creative terms get a best-effort interpretation; the status shows approximations. New camera keywords: tracking, truck-left/right, crane-up/down, pedestal-up/down, dolly-zoom, whip-pan, aerial, handheld. New shot keywords: low-angle, high-angle, overhead, full-shot, extreme-wide. Common synonyms such as slow tracking shot, drone shot, establishing shot, god rays, flower field, foreground wipe, crossfade and action-match are accepted. Copy AI brief for the full supported vocabulary.</p>
             <p>Auto uses local lyric analysis. Custom prompt lets you change the shot list. JSON plan supports original procedural geometry from an external AI. No paid API or key is needed.</p>
           </div>
         </div>
@@ -66,7 +66,7 @@
           <p class="prompt-status">Use the same timed prompt to design original 3D sets, acting and transitions in your AI chat. Paste its JSON here and generate in this Studio.</p><label class="prompt-label" for="aiDirection">Creative direction (optional timed shot plan)</label><textarea id="aiDirection" rows="4" spellcheck="true" placeholder="Your scene ideas and timed shot plan"></textarea>
         </div>
         <p id="promptError" class="error" role="alert" hidden></p>
-        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · cinematic phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · legacy low-power</option></select>
+        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · SDR / recommended for phones</option><option value="film">Film · HDR lighting & volumetrics</option><option value="classic">Classic · SDR / low power</option></select>
       </section>
       <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
     </aside>
@@ -112,6 +112,6 @@
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script src="./three.js"></script>
-<script type="module" src="./app.mjs?v=cinema3"></script>
+<script type="module" src="./app.mjs?v=mobile5"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@ try{
  const page=await browser.newPage({viewport:{width:412,height:846},isMobile:true,hasTouch:true,acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>window.lyricFrame?.app?.cinemaPlan);
+ await page.locator('#renderLook').selectOption('film');
  await page.locator('#customDirector').click();
  // The full user-shot-shaped test uses original test lyrics (no external track).
  await page.locator('#lyricInput').fill(lyrics);await page.locator('#directorPrompt').fill(timedPrompt);await page.locator('#generateBtn').click();

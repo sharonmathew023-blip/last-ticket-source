@@ -1,7 +1,8 @@
+import {worldDecor} from './story-worlds.mjs?v=mobile5';
 // Original cheerful voxel environments. These are reusable geometry recipes,
 // not song templates. A story can choose, combine and rescale them.
-export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','paddy-field','village-street','village-door','classroom','flower-room'];
-export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill','paddy-field':'garden','village-street':'street','village-door':'courtyard',classroom:'room','flower-room':'room'};
+export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','temple','festival','school','bedroom','bus-stop','stage','balcony','cityscape','family-room','arcade','astrology','paddy-field','village-street','village-door','classroom','flower-room'];
+export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill',temple:'courtyard',festival:'street',school:'courtyard',bedroom:'room','bus-stop':'station',stage:'courtyard',balcony:'hill',cityscape:'street','family-room':'room',arcade:'room',astrology:'courtyard','paddy-field':'garden','village-street':'street','village-door':'courtyard',classroom:'room','flower-room':'room'};
 const b=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const def=(id,boxes)=>({id,boxes});
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
@@ -148,16 +149,25 @@ const groups={
  room:['room_shell','reading_table'],library:['bookshelf','reading_table'],cafe:['cafe_front','reading_table'],courtyard:['market_stall','storybook_tree'],
  street:['townhouse','market_stall'],station:['rail_track','teal_train'],train:['carriage_interior','terraced_hill'],
  garden:['storybook_tree','park_bench'],meadow:['sunflower','terraced_hill'],forest:['storybook_tree','terraced_hill'],
- hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','festival_wheel'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish'],'paddy-field':['rice_terraces','tiled_village_house'],'village-street':['tiled_village_house','market_stall'],'village-door':['tiled_village_house','village_veranda'],classroom:['classroom_board','reading_table'],'flower-room':['room_shell','flower_garland']
+ hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish'],temple:['temple_gate','festival_flags'],festival:['festival_flags','market_stall','townhouse'],school:['school_gate','park_bench'],bedroom:['bedroom_shell','arched_window','bed'],stage:['stage_backdrop','stage_platform'],balcony:['balcony_facade'],cityscape:['city_grid','city_tower'],'family-room':['family_shell','reading_table'],arcade:['shop_shell','arcade_counter'],astrology:['astro_canopy','fortune_table'],'bus-stop':['bus_shelter','road_surface'],'paddy-field':['rice_terraces','tiled_village_house'],'village-street':['tiled_village_house','market_stall'],'village-door':['tiled_village_house','village_veranda'],classroom:['classroom_board','reading_table'],'flower-room':['room_shell','flower_garland']
 };
 export function buildStorySet(location,seed,setting,action){
  const out=[],scatter=[],day=!['night','blue','rain'].includes(setting),r=(n)=>((Math.imul(seed^(n*7919),1664525)+1013904223)>>>0)/4294967296;
  const put=(id,object,position,scale=1,rotation=[0,0,0])=>out.push({id,object,position,rotation,scale:[scale,scale,scale]});
- const scenic=!['room','library','cafe','train','classroom','flower-room'].includes(location);
+ const scenic=!['room','bedroom','family-room','library','cafe','arcade','stage','cityscape','train','classroom','flower-room'].includes(location);
  const flora=(amount,kind='tulip')=>scatter.push({object:kind,count:amount,region:[-8,-12,8,4],avoid:[-2.45,-8,2.45,5],seed:seed>>>0,scale:kind==='sunflower'?[.55,1.12]:[.65,1.4]});
  const landscapes=()=>{put('horizon_hill','terraced_hill',[0,0,0]);for(let i=0;i<3;i++)put('scenic_tree'+i,'storybook_tree',[(i%2?-1:1)*(4.6+i*1.0),0,-6-i*2],.74+r(i)*.42);};
  let deck=0;
+ worldDecor(location,seed,put);
  switch(location){
+ case 'bedroom':put('room_window','arched_window',[0,0,-3]);put('reading_desk','reading_table',[-2.8,0,-1],.84);break;
+ case 'family-room':put('family_window','arched_window',[0,0,-3.7],1.02);put('family_table','reading_table',[0,0,-1.0],1.15);break;
+ case 'arcade':break;
+ case 'stage':break;
+ case 'balcony':break;
+ case 'cityscape':break;
+ case 'astrology':put('fortune_seat','park_bench',[-3.1,0,-2.4],.7);break;
+ case 'bus-stop':put('bus_home','townhouse',[-3.9,0,-6.1],1.1);put('bus_tree','storybook_tree',[4.1,0,-5],.88);break;
  case 'room':put('room_interior','room_shell',[0,0,0]);put('reading_desk','reading_table',[-2.85,0,-2],.76);put('room_landscape','terraced_hill',[0,0,-1]);put('room_plant','ceramic_plant',[3.65,0,-2.6],1.0+r(23)*.35);put('room_picture','wall_picture',[3.6,3.48,-4.67],.8+r(22)*.3);break;
  case 'library':put('bookcase_left','bookshelf',[-2.4,0,-3.5],1.02);put('bookcase_right','bookshelf',[2.4,0,-3.5],1.02);put('reading_desk','reading_table',[0,0,-.8],.82);break;
  case 'cafe':put('coffee_front','cafe_front',[0,0,-4],1.35);put('cafe_table','reading_table',[2.4,0,-.7],.8);put('cafe_tree','storybook_tree',[-4,0,-4],.78);break;
@@ -177,6 +187,9 @@ export function buildStorySet(location,seed,setting,action){
  case 'village-door':put('doorhouse','tiled_village_house',[0,0,-5],1.44);put('porch','village_veranda',[0,0,-1.6],1.1);put('porch_plant','ceramic_plant',[-3.2,0,-2]);break;
  case 'classroom':put('classroom_shell','room_shell',[0,0,0]);put('blackboard','classroom_board',[0,0,-3.8],1.1);put('deskL','reading_table',[-3,0,-1],.78);put('deskR','reading_table',[3.1,0,-1.2],.74);break;
  case 'flower-room':put('ceremony_room','room_shell',[0,0,0]);put('garland','flower_garland',[0,.15,-2.8],1.13);put('ceremony_table','reading_table',[3.1,0,-1.4],.7);put('ceremony_plant','ceramic_plant',[-3,0,-1.8],1.05);break;
+ case 'temple':put('temple_gopuram','temple_gate',[0,0,-6.2],1.33);put('temple_banners','festival_flags',[0,0,-4]);flora(30);break;
+ case 'festival':put('festival_banners','festival_flags',[0,0,-3.9]);put('festival_shop_l','market_stall',[-3.7,0,-4],.93);put('festival_shop_r','market_stall',[3.7,0,-5],.95);put('festival_town','townhouse',[0,0,-9],1.1);break;
+ case 'school':put('school_building','school_gate',[0,0,-4.5],1.5);put('school_seat','park_bench',[3.2,0,-3]);put('school_tree','storybook_tree',[-3.8,0,-3.9],.8);break;
  case 'desert':put('dune_back','sand_dunes',[0,0,0]);for(let i=0;i<5;i++)put('cactus'+i,'desert_cactus',[(i%2?-1:1)*(3.4+r(i)*2),0,-2-i*1.7],.8+r(i+4)*.44);break;
  case 'snow':put('icy_back','ice_ridge',[0,0,0]);for(let i=0;i<5;i++)put('pine'+i,'snow_pine',[(i%2?-1:1)*(3.5+r(i)*2),0,-3-i*1.7],.8+r(i+4)*.4);break;
  case 'space':put('large_planet','planet_ring',[-3.8,6.3,-15],1.45);for(let i=0;i<5;i++)put('rock'+i,'moon_rock',[(i%2?-1:1)*(3+r(i)*2),0,-2-i*2],.9+r(i+3)*.5);break;
@@ -185,7 +198,7 @@ export function buildStorySet(location,seed,setting,action){
  case 'sky':put('island','floating_island',[0,0,0]);for(let i=0;i<5;i++)put('sky_cloud'+i,'cotton_cloud',[(i-2)*3.5,-1.8+i*.32,-5-i*1.5],1.2+r(i)*.8);break;
  default:landscapes();put('garden_bench','park_bench',[3,0,-3],.8);flora(36,'sunflower');flora(34);
  }
- if(scenic&&day&&!['sky','space','underwater'].includes(location))for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);
+ if(scenic&&day&&!['sky','space','underwater','astrology'].includes(location))for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);
  return {out,scatter,deck,signature:groups[location]??groups.garden};
 }
 
@@ -197,9 +210,10 @@ export function audioArtSeed(pcm){
  for(let n=0;n<96;n++){const start=Math.floor((data.length-1)*n/95);let energy=0;for(let k=0;k<24;k++)energy+=Math.abs(data[Math.min(data.length-1,start+k)]||0);hash=Math.imul(hash^Math.round(energy*8192),16777619);}
  return hash>>>0;
 }
-export const WARDROBES=['railway','mint','amber','violet','coral','navy','forest'];
+export const WARDROBES=['railway','mint','amber','violet','coral','navy','forest','tamil-festival'];
 export function wardrobeColors(variant,side){
  if(variant==='railway')return {};
+ if(variant==='tamil-festival')return side==='girl'?{'e42561':'cf2949','ff6d76':'e2464c','aa185a':'aa1637','461d53':'7f203b','bd1857':'c52240','f73e59':'e13648','ff9923':'ffc043','fff0c5':'fff0c5'}:{'215ac5':'fffdf1','3e9df6':'deded9','193077':'303b5e','20365d':'293550','2981eb':'f3f4f0','fb531c':'e2e3dd','ff7626':'f6f4e9','fff0c5':'ffffff'};
  const colorMap={
   mint:['159c95','7ee0ca','164e52','176b70','245b56','b4f0cc','b7e8d1','eaffda'],
   amber:['b76b26','f3ba57','935135','e3aa44','6c4b36','ca6b48','ffbc66','fff0cb'],

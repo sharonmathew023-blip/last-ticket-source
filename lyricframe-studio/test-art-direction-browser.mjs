@@ -1,3 +1,4 @@
+import {story as festivalStory} from './test-story-fixture.mjs';
 // The artifact is generated from actual app renderer frames and synthetic text,
 // not reference images or fabricated screenshots. No protected audio is used.
 import assert from 'node:assert/strict';
@@ -19,6 +20,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.lyricFrame?.app.cinemaPlan);
+ await page.locator('#renderLook').selectOption('film');
  await page.locator('#lyricInput').fill('0-2.5 Ride a bright train\n2.5-5 Our hearts dance together\n5-7.5 Read a letter by the window\n7.5-10 The moon watches over us');
  await page.waitForFunction(()=>window.lyricFrame.app.cues.length===4&&!window.lyricFrame.app.dirty);
  await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('0-2.5 action: joy; location: train; lighting: day; cast: couple; shot: wide; camera: push-in; prop: heart; atmosphere: petals; transition: cut\n2.5-5 action: love; location: meadow; lighting: gold; cast: couple; shot: medium; camera: orbit; prop: flower; atmosphere: petals; transition: morph\n5-7.5 action: reading; location: library; lighting: day; cast: girl; shot: medium; prop: book; atmosphere: dust; transition: portal\n7.5-10 action: hope; location: sky; lighting: night; cast: couple; shot: wide; prop: moon; atmosphere: fireflies; transition: zoom-out');
@@ -80,6 +82,53 @@ try{
  assert.equal(new Set(castSeeds).size,3);assert.equal(new Set(songWorlds).size,3);
  assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
  await writeFile(resolve(output,'song-specific-cast.png'),castSheet.toBuffer('image/png'));
+ // Locked-camera proof: visible animation must come from character motion,
+ // not from camera interpolation or only changing the captions.
+ await page.locator('#customDirector').click();
+ await page.locator('#lyricInput').fill('0-3 A dance together\n3-6 Hand in hand\n6-9 A little gift\n9-12 A quiet story');
+ await page.locator('#directorPrompt').fill('0-3 action: dance; location: courtyard; lighting: gold; cast: couple; shot: full-shot; camera: static; prop: none; atmosphere: none\n3-6 action: hold hands; location: meadow; lighting: gold; cast: couple; shot: full-shot; camera: static; prop: none; atmosphere: none; transition: action-match\n6-9 action: gift; location: library; cast: couple; camera: static; prop: flower; atmosphere: none; transition: auto\n9-12 action: read; location: room; cast: girl; camera: static; prop: book; atmosphere: none; transition: auto');
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cinemaPlan?.shots.length===4&&!window.lyricFrame.app.dirty);
+ const performance=await page.evaluate(()=>window.lyricFrame.app.cinemaPlan.shots);
+ assert.equal(performance[0].transition.move,'match_cut');assert.ok(['boy','girl'].includes(performance[0].transition.target));
+ assert.ok(performance.every(s=>JSON.stringify(s.camera[0].position)===JSON.stringify(s.camera.at(-1).position)));
+ const actingSheet=createCanvas(4*205,4*375),ac=actingSheet.getContext('2d');ac.fillStyle='#14141c';ac.fillRect(0,0,actingSheet.width,actingSheet.height);
+ for(let i=0;i<4;i++){
+  const labels=['Dance: matched footwork','Hold hands: approach','Gift: handover','Read: head and hand gesture'];let prev=null;
+  for(let j=0;j<4;j++){
+   const t=i*3+[.55,.95,1.35,1.85][j],f=await editFrame(t),im=await loadImage(f),x=j*205,y=i*375;
+   ac.drawImage(im,x+6,y+4,192,341);ac.font='bold 12px sans-serif';ac.fillStyle='#fff5d8';ac.fillText(j===0?labels[i]:t.toFixed(2)+'s',x+6,y+364);
+   const probe=createCanvas(90,160),pc=probe.getContext('2d');pc.drawImage(im,0,0,90,160);const pix=pc.getImageData(0,47,90,105).data;
+   if(prev){let diff=0;for(let k=0;k<pix.length;k+=4)diff+=Math.abs(pix[k]-prev[k])+Math.abs(pix[k+1]-prev[k+1])+Math.abs(pix[k+2]-prev[k+2]);assert.ok(diff/(pix.length/4*3)>.12,'actual character region must change with locked camera: '+labels[i]);}prev=pix;
+   if(j===2)assert.ok(f.equals(await editFrame(t)),'acting seek deterministic');
+  }
+ }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ await writeFile(resolve(output,'acting-motion-sheet.png'),actingSheet.toBuffer('image/png'));
+ if(process.env.ACTING_CLIP==='1'){
+  const clip=resolve(output,'acting-clip');await mkdir(clip,{recursive:true});
+  for(let i=0;i<60;i++){
+   const data=await page.evaluate(t=>{window.lyricFrame.renderFrame(t,270,true);return document.querySelector('#videoCanvas').toDataURL('image/png').split(',')[1]},i/10);
+   await writeFile(resolve(clip,'frame-'+String(i).padStart(3,'0')+'.png'),Buffer.from(data,'base64'));
+  }
+ }
+ console.log('PASS: animated character region with static camera, real performer match cut and deterministic acting.');
+ // Render a full-duration narrative rather than a one-scene keyword demo.
+ await page.locator('#lyricInput').fill('0-56 Original cinematic story');
+ await page.locator('#directorPrompt').fill(festivalStory);
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cinemaPlan?.hud?.kind==='heart-battery'&&!window.lyricFrame.app.dirty);
+ const plan=await page.evaluate(()=>window.lyricFrame.app.cinemaPlan);
+ assert.equal(plan.shots.at(-1).end,56);
+ assert.equal(plan.hud.keys[0].value,1);assert.equal(plan.hud.keys.at(-1).value,99);
+ const narrative=createCanvas(6*205,2*375),nc=narrative.getContext('2d');nc.fillStyle='#14141c';nc.fillRect(0,0,narrative.width,narrative.height);
+ for(const [i,t] of [1,7,11.5,23.5,30,32,35.5,38,43,46.5,50,54].entries()){
+  const f=await editFrame(t),img=await loadImage(f),x=i%6*205,y=Math.floor(i/6)*375;
+  nc.drawImage(img,x+6,y+4,192,341);nc.fillStyle='#fff5d8';nc.font='bold 13px sans-serif';nc.fillText(t.toFixed(1)+'s · story beat',x+6,y+363);
+ }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'narrative companions and HUD must remain on the cinematic renderer');
+ await writeFile(resolve(output,'festival-narrative-sheet.png'),narrative.toBuffer('image/png'));
+ console.log('PASS: actual 12 sampled frames across the 56-second story with moving companions and persistent HUD.');
+
+
 
 
  assert.deepEqual(errors,[]);console.log('PASS: rendered four distinct storybook environments and sampled morph/portal boundary frames with deterministic 720p replay.');

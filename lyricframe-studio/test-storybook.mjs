@@ -22,8 +22,8 @@ assert.ok(c.plan.shots.filter(s=>s!==train&&s.objects.some(o=>o.object==='teal_t
 assert.ok(c.plan.shots.every(s=>s.caption.placement==='top'&&s.cinema.saturation>=1.04&&s.cinema.aperture<=.25));
 const customSame=compilePrompt('0-2 action: love; location: meadow; prop: heart\n2-4 action: joy; location: meadow; prop: heart\n4-6 action: joy; location: library; prop: book',[{start:0,end:6,text:'Original sample'}],6);
 const m=buildCinemaPlan(customSame.scenes,6,[{start:0,end:6,text:'Original sample'}]).plan;
-assert.equal(m.shots[0].transition.move,'cut');assert.equal(m.shots[1].transition.move,'portal');assert.equal(m.shots[1].transition.target,'visual_door');
-console.log('PASS: '+STORY_LOCATIONS.length+' distinct named story sets, lyric-dependent scene selection, no forced lantern, seated carriage grounding, clear storybook palettes, and motivated transitions.');
+assert.equal(m.shots[0].transition.move,'cut');assert.equal(m.shots[1].transition.move,'match_cut');assert.ok(['boy','girl'].includes(m.shots[1].transition.target));assert.equal(m.shots[1].transition.nextTarget,m.shots[1].transition.target);
+console.log('PASS: '+STORY_LOCATIONS.length+' distinct named story sets, lyric-dependent scene selection, no forced lantern, train-deck grounding, clear storybook palettes, and motivated transitions.');
 const {audioArtSeed,wardrobeColors}=await import('./dist/storybook-sets.mjs');
 const {createProject,parseProject}=await import('./dist/director.mjs');
 const pcm=(f)=>({length:8192,sampleRate:44100,numberOfChannels:1,getChannelData:()=>Float32Array.from({length:8192},(_,i)=>Math.sin(i*f)*.4)});

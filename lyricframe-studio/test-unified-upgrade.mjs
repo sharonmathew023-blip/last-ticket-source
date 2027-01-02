@@ -48,7 +48,7 @@ for(let i=0;i<shots.length;i++){
  if(location==='fair')assert.ok(s.objects.some(o=>o.object==='festival_wheel'));
 }
 assert.equal(plan.plan.shots[9].objects.find(o=>o.object==='boy').face,'shy');
-assert.ok(plan.plan.shots[3].objects.find(o=>o.id==='prop_heart').motion.length===3);
+const gift=plan.plan.shots[3].objects.find(o=>o.id==='prop_heart').motion; assert.ok(gift.length>=3);assert.ok(gift[0].position[0]<0&&gift.at(-1).position[0]>0);
 assert.ok(plan.plan.objects.find(o=>o.id==='moon').boxes.length>10);
 assert.ok(new Set(plan.plan.shots.map(s=>s.transition.move)).size>=6);
 assert.deepEqual(plan.raw,buildCinemaPlan(compilePrompt(timedPrompt,cues,duration).scenes,duration,cues).raw);
