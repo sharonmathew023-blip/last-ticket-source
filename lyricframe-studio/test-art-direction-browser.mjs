@@ -62,7 +62,7 @@ try{
    let sum=0,sq=0;for(let k=0;k<pix.length;k+=4){const v=(pix[k]+pix[k+1]+pix[k+2])/3;sum+=v;sq+=v*v}
    const count=pix.length/4;assert.ok(sq/count-(sum/count)**2>45,'transition must not become a blank solid screen');
    if(last)assert.ok(!f.equals(last),'transition must animate across sampled times');last=f;
-   if(j===2)assert.ok(f.equals(await editFrame(t)),'transition seeking is deterministic');
+   if(j===2){const replay=await editFrame(t);if(!f.equals(replay)){await writeFile(resolve(output,'nondeterministic-'+i+'-first.png'),f);await writeFile(resolve(output,'nondeterministic-'+i+'-replay.png'),replay)}assert.ok(f.equals(replay),label+' transition seeking is deterministic');}
   }
  }
  assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'all four edited transition families must remain on actual HDR');

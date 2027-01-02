@@ -27,7 +27,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   let g;
   if(kind==='iris'){
    const [x,y]=center,limit=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y));
-   const feather=Math.min(W*.12,limit*p,limit*(1-p)),r=p*(limit+W*.12);
+   const feather=Math.min(W*.028,limit*p,limit*(1-p)),r=p*(limit+W*.028);
    g=M.createRadialGradient(x,y,Math.max(0,r-feather),x,y,Math.max(.01,r+feather));g.addColorStop(0,'#fff');g.addColorStop(1,'#ffffff00');
   }else{
    const feather=W*.16,edge=(W+2*feather)*p-feather;
@@ -48,8 +48,8 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   applyPose(cam,a);renderWorld(source,cam,t,k);P.clearRect(0,0,W,H);P.drawImage(R.domElement,0,0);
   applyPose(cam,b);renderWorld(dest,cam,t,k);
   const shift=Math.round(W*p),blur=Math.round(Math.sin(Math.PI*p)*W*.028);
-  M.clearRect(0,0,W,H);M.drawImage(P,-shift,0);M.drawImage(R.domElement,W-shift,0);
-  X.save();
+  M.clearRect(0,0,W,H);M.drawImage(panCanvas,-shift,0);M.drawImage(R.domElement,W-shift,0);
+  X.drawImage(mixCanvas,0,0);X.save();
   // Draw an overscanned smearing pass so no empty canvas-edge pixels appear.
   X.filter=blur>0?'blur('+Math.max(1,blur*.35)+'px)':'none';
   X.drawImage(mixCanvas,-blur,-blur*.25,W+2*blur,H+blur*.5);
@@ -215,7 +215,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   X.restore();X.save();X.globalAlpha=strength;const g=X.createRadialGradient(W*.5,H*.48,Math.min(W,H)*.22,W*.5,H*.48,Math.hypot(W,H)*.52);g.addColorStop(0,'#00000000');g.addColorStop(1,'#190e2b46');X.fillStyle=g;X.fillRect(0,0,W,H);X.restore();
  }
  const draw=t=>{
-  need(!disposed,'Player has been disposed');need(finite(t),'Frame time must be finite');t=Math.max(0,Math.min(duration(plan),t));
+  need(!disposed,'Player has been disposed');need(finite(t),'Frame time must be finite');X.clearRect(0,0,W,H);t=Math.max(0,Math.min(duration(plan),t));
   const f=frameState(plan,t),v=getScene(f.i),spec=plan.shots[f.i],door=f.k>0?f.door:f.i,tr=plan.shots[door].transition;
   const outgoing=f.k===0||f.leaving;
   R.shadowMap.enabled=v.shadows;

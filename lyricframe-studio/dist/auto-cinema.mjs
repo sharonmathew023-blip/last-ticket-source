@@ -212,7 +212,15 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   }
   if(move==='pass_in_front')tr.target=(foreground||pi||fallback).id;
   if(tr.move==='pass_in_front'&&!s.objects.some(o=>o.id===tr.target&&!['boy','girl'].includes(o.object)))tr.move='cut';
-  if(['portal','fly_through'].includes(move)){s.objects.push(item('visual_door','storybook_frame',[0,0,-1.9],1));tr.target='visual_door';tr.portal={size:[3.25,4.05],offset:[0,2.1,.38],entry:[0,3,10],scale:1,yaw:0};}
+  if(['portal','fly_through'].includes(move)){
+   // Enter through an off-axis foreground doorway. Putting it behind the
+   // cast caused the camera to pass through their heads at the join.
+   const actors=s.objects.filter(o=>['boy','girl'].includes(o.object));
+   const floor=actors[0]?.position[1]??0;
+   const forwardZ=Math.max(0,...actors.flatMap(o=>[o.position[2],...(o.motion||[]).map(k=>k.position[2])]));
+   s.objects.push(item('visual_door','storybook_frame',[3.15,floor,forwardZ+2.55],1));
+   tr.target='visual_door';tr.portal={size:[3.25,4.05],offset:[0,2.1,.38],entry:[0,3,10],scale:1,yaw:0};
+  }
   s.transition=tr;
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));

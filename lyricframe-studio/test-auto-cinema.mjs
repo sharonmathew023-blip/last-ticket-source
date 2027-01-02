@@ -27,3 +27,8 @@ assert.deepEqual(transitionPlan.shots.slice(0,2).map(s=>s.transition.move),['whi
 const unrelated=compilePrompt('0-3 action: joy; prop: heart\n3-6 action: waiting; prop: clock; transition: match cut',[{start:0,end:6,text:'Fictional scene'}],6);
 assert.equal(buildCinemaPlan(unrelated.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0].transition.move,'cross_dissolve','do not force mismatched props into a fake match');
 console.log('PASS: real whip and cross dissolve, safe unrelated-object match fallback.');
+
+const portalPrompt=compilePrompt('0-3 action: joy; location: train; cast: couple; prop: heart\n3-6 action: reading; location: library; transition: portal',[{start:0,end:6,text:'Fictional scene'}],6);
+const portalShot=buildCinemaPlan(portalPrompt.scenes,6,[{start:0,end:6,text:'Fictional scene'}]).plan.shots[0];
+const portalDoor=portalShot.objects.find(o=>o.id==='visual_door'),portalActors=portalShot.objects.filter(o=>['boy','girl'].includes(o.object));
+assert.ok(portalActors.every(a=>portalDoor.position[2]>a.position[2]+2&&portalDoor.position[1]===a.position[1]),'portal must be in front of the cast, at their floor height');
