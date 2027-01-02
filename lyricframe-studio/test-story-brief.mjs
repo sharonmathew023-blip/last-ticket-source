@@ -17,3 +17,15 @@ assert.ok(r.plan.shots.every(s=>s.objects.some(o=>o.object==='heart-mascot')));
 assert.deepEqual(r.plan,parsePlan(JSON.stringify(r.raw),{cues}));
 const bad=structuredClone(r.raw);bad.hud.keys[0].value=101;assert.throws(()=>parsePlan(JSON.stringify(bad),{cues}),/HUD value/);
 console.log('PASS: full 56-second timed narrative compiled into',r.plan.shots.length,'staged beats, persistent HUD and companion rigs, original festival props and bounded project data.');
+
+// Different projects must never inherit optional narrative devices.
+const plainCues=[{start:0,end:4,text:'Read a book beside the sea'}];
+const auto=buildCinemaPlan(compilePrompt('0-2 action: reading; location: library; cast: girl\n2-4 action: waiting; location: coast; cast: girl',plainCues,4).scenes,4,plainCues).plan;
+assert.equal(auto.hud,undefined);assert.ok(!auto.objects.some(o=>['heart-mascot','goat','parrot','festival_flags','temple_gate'].includes(o.id)));
+const unrelated=compilePrompt('Story and shot list. No goat. No heart mascot. No battery HUD.\n0-2 A girl waits beside the ocean.\n2-4 She reads a book in the library.',plainCues,4);
+const other=buildCinemaPlan(unrelated.scenes,4,plainCues).plan;
+assert.equal(other.hud,undefined);assert.ok(!other.objects.some(o=>['heart-mascot','goat','parrot','temple_gate'].includes(o.id)));
+const singleGoat=compilePrompt('Story and shot list.\n0-2 A goat appears beside a boy at the coast.\n2-4 A girl reads in the library.',plainCues,4);
+const goatPlan=buildCinemaPlan(singleGoat.scenes,4,plainCues).plan;
+assert.ok(goatPlan.shots[0].objects.some(o=>o.object==='goat'));assert.ok(!goatPlan.shots[1].objects.some(o=>o.object==='goat'));
+console.log('PASS: unrelated songs and explicitly excluded devices do not inherit HUD, mascot, animals or festival props.');

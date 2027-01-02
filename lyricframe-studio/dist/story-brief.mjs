@@ -2,6 +2,10 @@
 // bounded director, not a remote language model. The source lyric cues stay
 // independent of the storyboard, and explicit time ranges remain authoritative.
 const has=(s,rx)=>rx.test(s);
+function wanted(text,rx){
+ const pattern=new RegExp(rx.source,rx.flags.includes('g')?rx.flags:rx.flags+'g');
+ return [...String(text).matchAll(pattern)].some(m=>!/(?:\bno|\bwithout|\bexclude|\bavoid|do not include|don't include|never show)\s+(?:\w+\s+){0,3}$/i.test(text.slice(Math.max(0,m.index-60),m.index)));
+}
 const locations=[
  ['room',/bedroom|bed\b|cradle|inside|house interior/i],
  ['temple',/temple|gopuram|astrologer|horoscope/i],
@@ -62,18 +66,19 @@ function event(text,profile){
  const shot=/extreme close.up|close.up/i.test(text)?'close-up':/aerial|top.down/i.test(text)?'overhead':/wide/i.test(text)?'wide':'full-shot';
  const camera=/slow push.in|push.in ending/i.test(text)?'push-in':/pulls out/i.test(text)?'pull-out':/tilts up/i.test(text)?'tilt-up':/aerial|top.down/i.test(text)?'aerial':['ride','push','travel','climb'].includes(act)?'tracking':'slow-pan';
  const cast=/boy/i.test(text)&&/girl|couple|her\b/i.test(text)||/couple|they\b|both/i.test(text)?'couple':/girl/i.test(text)&&!/boy/i.test(text)?'girl':'boy';
- const assets=assetRules.filter(([,rx])=>rx.test(text)).map(([name])=>name);
+ const assets=assetRules.filter(([,rx])=>wanted(text,rx)).map(([name])=>name);
  const labels=[...text.matchAll(/(?:Text|Pixel text(?: appears)?|text)\s*:\s*["“]([^"”]+)["”]/gi)].map(m=>m[1].slice(0,64));
  const levels=[...text.matchAll(/\b(\d{1,3})%/g)].map(m=>Math.min(100,+m[1]));
  const age=text.match(/\bAGE\s+(\d+)/i)?.[1]??(/baby boy|cradle/i.test(text)?1:null);
- const stage={act,location,assets,labels,levels,age:age==null?null:Number(age),mascot:profile.mascot,goat:profile.goat,festival:profile.festival,wardrobe:profile.wardrobe,description:text};
+ const stage={act,location,assets,labels,levels,age:age==null?null:Number(age),mascot:profile.mascot||wanted(text,/heart mascot|heart character/i),goat:profile.goat||wanted(text,/\bgoat\b/i),festival:profile.festival,wardrobe:profile.wardrobe,description:text};
  return {stage,canonical:`action: ${themes[act]||'reflect'}; location: ${location}; lighting: ${lighting}; shot: ${shot}; camera: ${camera}; cast: ${cast}; prop: none; atmosphere: ${/rain/i.test(text)?'rain':/confetti|celebrat/i.test(text)?'petals':'dust'}; transition: auto`};
 }
 export function analyzeStoryBrief(prompt,spans,general){
  if(spans.length<2||spans.filter(s=>!/\b(?:action|location|shot|camera)\s*[:=]/i.test(s.raw)).length<Math.ceil(spans.length*.60))return null;
  const source=String(prompt);
  if(!/main characters|story and shot list|heart mascot|heart.battery|battery HUD|voxel goat|style rules|character design/i.test(source)&&!(spans.length>=4&&spans.some(s=>s.raw.length>110)))return null;
- const profile={mascot:/heart mascot|heart character/i.test(source),goat:/\bgoat\b/i.test(source),festival:/south indian|tamil|temple festival/i.test(source),wardrobe:/red saree|white shirt/i.test(source)?'tamil-festival':null,hud:/heart.battery|battery HUD|battery icon|battery (?:rises|charges|jumps)/i.test(source)};
+ const global=general.map(l=>l.text).join(' ');
+ const profile={mascot:wanted(global,/heart mascot|heart character/i),goat:wanted(global,/\bgoat\b/i),festival:wanted(global,/south indian|tamil|temple festival/i),wardrobe:wanted(global,/red saree/i)&&wanted(global,/white shirt/i)?'tamil-festival':null,hud:wanted(source,/heart.battery|battery HUD|battery icon|battery (?:rises|charges|jumps)/i)};
  const expanded=[];
  for(const span of spans){
   const parts=splitBeat(span.raw),count=Math.min(parts.length,Math.max(1,Math.floor((span.end-span.start)/.65)));

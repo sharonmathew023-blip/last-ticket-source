@@ -196,7 +196,7 @@ function interpret(field,raw,notes,label){
  const normalized=normal(raw),exact=resolve(field,raw);
  if(exact)return exact;
  const match=find(field,normalized)||approxRules[field]?.find(([rx])=>rx.test(normalized))?.[1];
- const value=match||(field==='location'?STORY_LOCATIONS[storySeed(normalized)%STORY_LOCATIONS.length]:fallback[field]);
+ const value=match||(field==='location'?STORY_LOCATIONS.filter(k=>!['festival','temple'].includes(k))[storySeed(normalized)%(STORY_LOCATIONS.length-2)]:fallback[field]);
  notes.push({line:label,field,requested:String(raw).slice(0,160),used:value,approximate:!match});
  return value;
 }
