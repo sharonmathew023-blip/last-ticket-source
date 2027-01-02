@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scene plan importer</title>
+<style>body{margin:0;background:#111;color:#fff;font:15px system-ui;text-align:center}canvas{height:55vh;aspect-ratio:9/16;max-width:100%}textarea{width:92%;height:90px}button{margin:4px;padding:8px 12px}</style>
+<canvas width="720" height="1280"></canvas>
+<p id="msg">1. Paste timed lyrics. 2. Copy the prompt into an AI chat. 3. Paste its JSON back.</p>
+<textarea id="lyrics" placeholder="Timed lyrics"></textarea><button id="copy">Copy AI prompt</button>
+<textarea id="json" placeholder="AI JSON"></textarea><button id="play">Import and play</button>
+<script src="./three.js"></script>
+<script type="module">import {parsePlan,buildPrompt,createPlayer} from './scene-plan.mjs';
+const $=s=>document.querySelector(s),say=m=>$('#msg').textContent=m;let draw,start,plan;
+$('#copy').onclick=async()=>{const p=buildPrompt($('#lyrics').value);try{await navigator.clipboard.writeText(p);say('Prompt copied.')}catch{$('#lyrics').value=p;say('Copy the prompt from the box.')}};
+$('#play').onclick=()=>{try{plan=parsePlan($('#json').value);const old=$('canvas'),c=old.cloneNode();old.replaceWith(c);draw=createPlayer(c,plan);window.draw=draw;start=performance.now();say('Playing '+plan.shots.length+' shots.')}catch(e){say(e.message)}};
+(function f(n){if(draw&&!window.TEST)draw(Math.max(0,n-start)/1000%(plan.shots.at(-1).time+3));requestAnimationFrame(f)})(0);</script>
