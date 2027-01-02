@@ -17,7 +17,8 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  const base='http://127.0.0.1:'+server.address().port;
  await page.goto(base);await page.waitForFunction(()=>window.lyricFrame);
- const fonts=await page.evaluate(()=>[...document.fonts].filter(f=>f.family.startsWith('Lyric')&&f.status==='loaded').length);assert.equal(fonts,3);
+ const fonts=await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family.replace(/["']/g,''),status:f.status})));
+ assert.equal(fonts.filter(f=>f.family.startsWith('Lyric')&&f.status==='loaded').length,3,JSON.stringify(fonts));
  assert(await page.locator('#autoDirector').isVisible());
  await page.locator('#lyricInput').fill('0-1 A little light\n1.5-3 മഴയിൽ ഒരു പുഞ്ചിരി');
  await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cues.length===2);await page.evaluate(()=>window.lyricFrame.seek(1.25));
