@@ -1,13 +1,13 @@
 import {preparePixelFonts} from './pixel-font.mjs';
 import {locationFor,LOCATIONS} from './staging.mjs';
 import {transitionAt,buildEditPlan,EDIT_LABELS} from './transitions.mjs';
-import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs?v=unified4';
-import {compilePrompt,promptBrief,readPromptJSON} from './prompt-director.mjs?v=unified4';
-import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs?v=unified4';
-import {audioArtSeed} from './storybook-sets.mjs?v=unified4';
-import {createPlayer,parsePlan,duration as planDuration} from './scene-plan.mjs?v=unified4';
-import {createRenderer} from './renderer.mjs?v=unified4';
-import {integratedBrief} from './integrated-brief.mjs?v=unified4';
+import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs?v=mobile5';
+import {compilePrompt,promptBrief,readPromptJSON} from './prompt-director.mjs?v=mobile5';
+import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs?v=mobile5';
+import {audioArtSeed} from './storybook-sets.mjs?v=mobile5';
+import {createPlayer,parsePlan,duration as planDuration} from './scene-plan.mjs?v=mobile5';
+import {createRenderer} from './renderer.mjs?v=mobile5';
+import {integratedBrief} from './integrated-brief.mjs?v=mobile5';
 import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
 await preparePixelFonts();
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
@@ -119,11 +119,11 @@ function syncUI(force=false){
 }
 function drawFrame(time,width=450,instant=false){
  const idx=sceneAt(app.scenes,time);if(!renderer||idx<0)return;
- if(app.cinemaPlan&&(app.look!=='classic'||app.directorMode==='json')&&!cinemaFailure){
+ if(app.cinemaPlan&&!cinemaFailure){
   try{
    const h=Math.round(width*16/9);
    if(!cinemaDraw||cinemaWidth!==width){disposeCinema();canvas.width=width;canvas.height=h;cinemaDraw=createPlayer(canvas,app.cinemaPlan,app.cues,{look:app.look});cinemaWidth=width;}
-   cinemaDraw(time);const mode=cinemaDraw.stats?.().film||'Cinematic';$('rendererBadge').textContent=mode.includes('HDR')?'HDR · Film':'Cinematic 3D';$('rendererBadge').title=mode;return;
+   cinemaDraw(time);const stats=cinemaDraw.stats?.(),mode=stats?.film||'Cinematic';$('rendererBadge').textContent=stats?.hdr?'HDR · Film':app.look==='classic'?'SDR · Classic':app.look==='balanced'?'SDR · Balanced':'SDR · Film fallback';$('rendererBadge').title=mode;return;
   }catch(e){disposeCinema();cinemaFailure=true;if(window.TEST)throw e;if(app.exporting)throw Error('Cinematic rendering unavailable: '+e.message);if(app.directorMode==='json'){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);promptError('Cinematic geometry needs WebGL. Try a GPU-capable browser.');pause();updateButtons();return;}$('rendererBadge').textContent='Classic fallback';$('rendererBadge').title='Cinematic rendering unavailable; using existing local renderer';promptError('Cinematic WebGL failed. Preview is legacy only. Choose Classic explicitly to export, or select Film/Balanced to retry.');updateButtons();}
  }
  if(app.directorMode==='json'){if(cinemaFailure){$('rendererBadge').textContent='WebGL required';$('rendererBadge').title='JSON geometry needs WebGL';return;}}
@@ -138,7 +138,7 @@ function drawFrame(time,width=450,instant=false){
 }
 // Adaptive preview resolution only. Export keeps the fixed 720p/1080p width.
 const PREVIEW_WIDTHS=[450,360,300,240];let previewIndex=matchMedia('(max-width: 740px)').matches?1:0,frameAvg=16.7,lastAdapt=0;
-function previewWidth(){return PREVIEW_WIDTHS[previewIndex]}
+function previewWidth(){return PREVIEW_WIDTHS[Math.max(previewIndex,app.look==='classic'?2:app.look==='balanced'&&matchMedia('(max-width: 740px)').matches?1:0)]}
 function previewBadge(){const badge=$('rendererBadge');if(!badge)return;if(!badge.dataset.base)badge.dataset.base=badge.title||badge.textContent;badge.title=badge.dataset.base+' · preview '+previewWidth()+'p';}
 function adaptPreview(dt,now){if(!app.playing||app.exporting)return;dt=Math.min(dt,500);frameAvg=frameAvg*.88+dt*.12;if(now-lastAdapt<1200)return;if(frameAvg>24&&previewIndex<PREVIEW_WIDTHS.length-1){previewIndex++;lastAdapt=now;frameAvg=18;previewBadge();}else if(!cinemaDraw&&frameAvg<12&&previewIndex>0){previewIndex--;lastAdapt=now;frameAvg=15;previewBadge();}}
 function draw(force=false,width=null){if(!renderer||app.exporting&&!force)return;const now=performance.now();if(!force&&now-app.lastFrame<1000/30)return;app.lastFrame=now;const auto=!force&&width===null,start=performance.now();drawFrame(app.time,width??previewWidth(),force);if(auto)adaptPreview(performance.now()-start,performance.now());syncUI();}
@@ -202,7 +202,7 @@ async function describeExport(){
  const mode=await detectOfflineMode(quality,app.pcm);
  if(token!==modeProbe||app.exporting||!$('exportDialog').open)return;
  const mime=supportedFormat();
- $('formatInfo').textContent=mode?mode.label+' · 30 FPS offline. Keep this tab open.':mime?realtimeLabel(mime):'No compatible video and audio encoders. Try a modern browser.';
+ $('formatInfo').textContent=mode?mode.label+' · 30 FPS offline · '+(app.look==='film'?'Film lighting':'SDR '+app.look)+' · Keep this tab open.':mime?realtimeLabel(mime):'No compatible video and audio encoders. Try a modern browser.';
  $('startExport').disabled=!mode&&!mime;
 }
 function showExport(){
@@ -239,7 +239,7 @@ async function renderExport(){
   if(app.abort)throw new DOMException('Export cancelled.','AbortError');
   let blob;
   if(mode){
-   $('formatInfo').textContent=mode.label+' · 30 FPS offline. Keep this tab open.';
+   $('formatInfo').textContent=mode.label+' · 30 FPS offline · '+(app.look==='film'?'Film lighting':'SDR '+app.look)+' · Keep this tab open.';
    blob=await exportOffline({mode,pcm:app.pcm,duration:app.duration,canvas,renderFrame:drawFrame,isCancelled:()=>app.abort,onProgress:({completed,total,time,eta,finalizing})=>{
     $('progressBar').value=completed/total;
     $('exportStatus').textContent=finalizing?'Finalizing video…':Math.round(completed/total*100)+'% · '+completed+' / '+total+' frames · '+timeLabel(time)+' / '+timeLabel(app.duration)+' · ETA '+Math.ceil(eta)+'s';
@@ -262,7 +262,7 @@ $('removeAudio').onclick=clearAudio;$('formatHelp').onclick=()=>{$('formatDetail
 $('autoDirector').onclick=()=>{if(app.directorMode!=='auto')promptMode('auto');};
 $('customDirector').onclick=()=>{if(app.directorMode!=='prompt')promptMode('prompt');};
 $('jsonDirector').onclick=()=>{if(app.directorMode!=='json'){if(!$('aiDirection').value)$('aiDirection').value=$('directorPrompt').value;promptMode('json');}};$('scenePlanInput').oninput=markDirty;
-$('renderLook').onchange=()=>{app.look=$('renderLook').value;disposeCinema();cinemaFailure=false;promptError();draw(true);updateButtons();save();};
+$('renderLook').onchange=()=>{app.look=$('renderLook').value;previewIndex=matchMedia('(max-width: 740px)').matches?1:0;frameAvg=16.7;disposeCinema();cinemaFailure=false;promptError();draw(true);updateButtons();save();};
 $('directorPrompt').oninput=markDirty;$('directorPrompt').addEventListener('paste',event=>{
  const value=event.clipboardData?.getData('text/plain');if(!value)return;
  const parsed=readPromptJSON(value);

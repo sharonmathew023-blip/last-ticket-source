@@ -1,5 +1,5 @@
 import {preparePixelFonts} from './pixel-font.mjs';
-import {parsePlan,parseLyrics,buildPrompt,createPlayer,duration,frameState} from './scene-plan.mjs?v=unified4';
+import {parsePlan,parseLyrics,buildPrompt,createPlayer,duration,frameState} from './scene-plan.mjs?v=mobile5';
 import {detectOfflineMode,exportOffline} from './offline-export.mjs';
 await preparePixelFonts();
 const $=s=>document.querySelector(s);

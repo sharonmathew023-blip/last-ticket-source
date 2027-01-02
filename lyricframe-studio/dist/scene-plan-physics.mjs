@@ -1,6 +1,6 @@
 // Deterministic kinematic constraints. No frame-history dependence, so seeks, preview
 // and offline render evaluate the same footfall, contact and secondary motion.
-import {sampleTransform} from './scene-plan-camera.mjs';
+import {sampleTransform} from './scene-plan-camera.mjs?v=mobile5';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,s)=>a.map(x=>x*s);
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),norm=a=>Math.hypot(...a);
@@ -17,15 +17,15 @@ export function solveTwoBone(target,l1,l2,pole=[0,0,1]){
 }
 export function pathTrack(instance,end){
  const start=instance.start??0,keys=instance.motion??[{time:start,position:instance.position,rotation:instance.rotation,scale:instance.scale}];
- const points=[];let total=0;function addPoint(t){const p=sampleTransform(keys,t);if(points.length){const previous=points.at(-1).pose.position;total+=Math.hypot(p.position[0]-previous[0],p.position[2]-previous[2]);}points.push({t,d:total,pose:p})}
+ const points=[];let total=0;function addPoint(t){const p=sampleTransform(keys,t,instance.blockedMotion);if(points.length){const previous=points.at(-1).pose.position;total+=Math.hypot(p.position[0]-previous[0],p.position[2]-previous[2]);}points.push({t,d:total,pose:p})}
  addPoint(start);
  for(let i=1;i<keys.length;i++)for(let j=1;j<=24;j++)addPoint(mix(keys[i-1].time,keys[i].time,j/24));
  if(points.at(-1).t<end)addPoint(end);
  function locate(v,key){let a=0,b=points.length-1;while(a+1<b){const mid=(a+b)>>1;if(points[mid][key]<=v)a=mid;else b=mid}return [points[a],points[b]]}
  function distance(t){if(t<=start)return 0;if(t>=end)return total;const [a,b]=locate(t,'t');return mix(a.d,b.d,(t-a.t)/Math.max(.00001,b.t-a.t))}
- function atDistance(d){if(total<.00001)return points[0].pose;d=clamp(d,0,total);const [a,b]=locate(d,'d');return sampleTransform(keys,mix(a.t,b.t,(d-a.d)/Math.max(.00001,b.d-a.d)))}
+ function atDistance(d){if(total<.00001)return points[0].pose;d=clamp(d,0,total);const [a,b]=locate(d,'d');return sampleTransform(keys,mix(a.t,b.t,(d-a.d)/Math.max(.00001,b.d-a.d)),instance.blockedMotion)}
  function yaw(d){const a=atDistance(d-.035).position,b=atDistance(d+.035).position;return Math.hypot(b[0]-a[0],b[2]-a[2])>.001?Math.atan2(b[0]-a[0],b[2]-a[2]):atDistance(d).rotation[1]}
- return {total,distance,atDistance,yaw,pose:t=>sampleTransform(keys,clamp(t,start,end)),start,end};
+ return {total,distance,atDistance,yaw,pose:t=>sampleTransform(keys,clamp(t,start,end),instance.blockedMotion),start,end};
 }
 function anchor(path,d,side,authored){
  const p=path.atDistance(d),yaw=authored?p.rotation[1]:path.yaw(d),x=side*.23*p.scale[0],z=.06*p.scale[2];

@@ -1,4 +1,4 @@
-import {worldDecor} from './story-worlds.mjs?v=unified4';
+import {worldDecor} from './story-worlds.mjs?v=mobile5';
 // Original cheerful voxel environments. These are reusable geometry recipes,
 // not song templates. A story can choose, combine and rescale them.
 export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','temple','festival','school','bedroom','bus-stop','stage','balcony','cityscape','family-room','arcade','astrology','paddy-field','village-street','village-door','classroom','flower-room'];

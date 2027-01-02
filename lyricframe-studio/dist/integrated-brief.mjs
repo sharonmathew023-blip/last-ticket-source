@@ -1,6 +1,6 @@
 // Keep the timed keyword plan as a creative brief for external AI, rather than
 // forcing AI output back through the limited local keyword-to-set mapping.
-import {parseLyrics,buildPrompt} from './scene-plan.mjs?v=unified4';
+import {parseLyrics,buildPrompt} from './scene-plan.mjs?v=mobile5';
 export function integratedBrief(lyrics,creative='',audioDuration=0){
  const cues=parseLyrics(lyrics,audioDuration);
  const end=audioDuration||cues.at(-1)?.end;

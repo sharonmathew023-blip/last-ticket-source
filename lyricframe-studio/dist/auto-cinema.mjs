@@ -1,11 +1,11 @@
-import {WORLD_DEFS,WORLD_STYLE} from './story-worlds.mjs?v=unified4';
-import {EXTRA_DEFS,COMPANION_DEFS} from './cinematic-extras.mjs?v=unified4';
+import {WORLD_DEFS,WORLD_STYLE} from './story-worlds.mjs?v=mobile5';
+import {EXTRA_DEFS,COMPANION_DEFS} from './cinematic-extras.mjs?v=mobile5';
 // Offline lyric-aware cinematic director. The same validated v2 renderer runs
 // the generated scene plan in preview and export. No network/LLM is required.
-import {SCENES} from './director.mjs?v=unified4';
+import {SCENES} from './director.mjs?v=mobile5';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=unified4';
-import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=unified4';
+import {parsePlan} from './scene-plan.mjs?v=mobile5';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=mobile5';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -47,9 +47,9 @@ const defaults={dark:'lantern',light:'lantern',love:'heart',joy:'butterfly',sorr
 const acts={dark:'walk',light:'wonder',love:'hold-hands',joy:'dance',sorrow:'cry',journey:'walk',fuel:'work',rain:'hold',farewell:'wave',waiting:'listen',memory:'sway',letter:'read',gift:'offer',family:'talk',conflict:'point',hope:'wonder',shy:'shy',reflect:'sway',instrumental:'sway'};
 export function actingFor(s){
  if(s.location==='train')return 'sit';
- if(s.story?.act){return {hide:'shy',ride:'ride',push:'walk',pour:'work',climb:'walk',transform:'wonder',dance:'dance','hold-hands':'hold-hands',gift:'offer',shy:'shy',cry:'sit',read:'read',talk:'talk',travel:'walk'}[s.story.act]||'sway';}
+ if(s.story?.act){return {hide:'crouch',ride:'ride',push:'push',pour:'pour',climb:'climb',transform:'wonder',dance:'dance','hold-hands':'hold-hands',gift:'offer',shy:'shy',cry:'sit',read:'read',talk:'talk',travel:'walk'}[s.story.act]||'sway';}
  const authored=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]||'';
- const rules=[[/head.?scratch|scratch|confus|shrug/i,'shrug'],[/peek|hide.and/i,'peek'],[/flip.book|study|write|draw|paint/i,'read'],[/proud.walk|stroll|march/i,'walk'],[/\b(hug|embrace|reunite|reunion)\b/i,'hug'],[/\b(hold hands|hand in hand|holding hands|hand holding|reach for each other)\b/i,'hold-hands'],[/\b(run|runs|running|sprint|chase)\b/i,'run'],[/\b(jump|leap|hop)\b/i,'jump'],[/\b(sing|singing|melody|music)\b/i,'sing'],[/\b(talk|conversation|speak|whisper|confess)\b/i,'talk'],[/\b(read|reading|page|book|diary)\b/i,'read'],[/\b(gift|give|offering|present|bouquet)\b/i,'offer'],[/\b(sit|seated|sitting)\b/i,'sit'],[/\b(cry|weeping|tears)\b/i,'cry'],[/\b(look around|search|explore|wander)\b/i,'walk'],[/\b(shy|blush|look away)\b/i,'shy'],[/\b(wave goodbye|farewell|goodbye)\b/i,'wave']];
+ const rules=[[/\b(clap|applaud)\b/i,'clap'],[/\b(cheer|celebrate|rejoice)\b/i,'cheer'],[/\b(crouch|duck|hide behind)\b/i,'crouch'],[/\b(turn|spin|twirl)\b/i,'turn'],[/\b(push|pushing)\b/i,'push'],[/\b(pour|pouring)\b/i,'pour'],[/\b(climb|climbing)\b/i,'climb'],[/\b(search|look around)\b/i,'search'],[/\b(relax|rest)\b/i,'relax'],[/head.?scratch|scratch|confus|shrug/i,'shrug'],[/peek|hide.and/i,'peek'],[/flip.book|study|write|draw|paint/i,'read'],[/proud.walk|stroll|march/i,'walk'],[/\b(hug|embrace|reunite|reunion)\b/i,'hug'],[/\b(hold hands|hand in hand|holding hands|hand holding|reach for each other)\b/i,'hold-hands'],[/\b(run|runs|running|sprint|chase)\b/i,'run'],[/\b(jump|leap|hop)\b/i,'jump'],[/\b(sing|singing|melody|music)\b/i,'sing'],[/\b(talk|conversation|speak|whisper|confess)\b/i,'talk'],[/\b(read|reading|page|book|diary)\b/i,'read'],[/\b(gift|give|offering|present|bouquet)\b/i,'offer'],[/\b(sit|seated|sitting)\b/i,'sit'],[/\b(cry|weeping|tears)\b/i,'cry'],[/\b(look around|search|explore|wander)\b/i,'walk'],[/\b(shy|blush|look away)\b/i,'shy'],[/\b(wave goodbye|farewell|goodbye)\b/i,'wave']];
  const explicit=rules.find(([rx])=>rx.test(authored))?.[1];
  if(explicit)return explicit;
  const relevant={love:['hug','hold-hands','talk'],joy:['sing','jump'],journey:['run','walk'],letter:['read','talk'],gift:['offer'],waiting:['sit'],sorrow:['cry','sit'],farewell:['wave'],shy:['shy'],dark:['walk'],reflect:['talk','read']};
@@ -192,10 +192,13 @@ const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,s
 
 // Keep intuitive motion verbs separate from mood classification.
 function assets(s,n){
+ // Generic emotional prompts may have recurring actions, but never recycle
+ // the exact same generic pose for every scene. Explicit acting verbs win.
+ const authoredAction=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]?.trim().toLowerCase();
  const {out,scatter,deck}=buildStorySet(s.location,storySeed(s.songSeed+"|"+s.location),s.setting,s.key);
  if(s.location==='train')for(const o of out.filter(o=>o.id.startsWith('passing_tree')))o.motion=[{time:s.start,position:o.position},{time:s.end,position:[o.position[0]-Math.min(30,3.8*(s.end-s.start)),o.position[1],o.position[2]]}];
  const cast=s.cast==='none'?[]:s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
- const action=actingFor(s),len=s.end-s.start,at=u=>s.start+len*u,story=s.story;
+ const baseAction=actingFor(s),alternates={joy:['dance','clap','cheer','turn'],reflect:['sway','relax','search'],hope:['wonder','cheer','search'],memory:['sway','read','relax'],waiting:['listen','relax','search'],instrumental:['sway','turn','dance']},canVary=!s.story&&(!authoredAction||authoredAction===s.key),action=canVary&&alternates[s.key]?alternates[s.key][n%alternates[s.key].length]:baseAction,len=s.end-s.start,at=u=>s.start+len*u,story=s.story;
  const movement=(coords)=>coords.map(([u,x,z,turn=0])=>({time:at(u),position:[x,deck,z],rotation:[0,turn,0]}));
  const actorPositions=[];
  cast.forEach((who,i)=>{
@@ -209,13 +212,13 @@ function assets(s,n){
    track=movement([[0,x-.45,-1.1,.05],[.5,x,.0,.13],[1,x+.48,1.0,.10]]).map(k=>({...k,position:[k.position[0],deck+.48,k.position[2]]}));
   }else if(story?.act==='climb'){
    track=movement([[0,x-.35,0,.1],[.33,x-.05,.0,.2],[.67,x+.25,0,.2],[1,x+.5,0,.18]]).map((k,j)=>({...k,position:[k.position[0],deck+j*.27,k.position[2]]}));
-  }else if(['walk','run'].includes(actual)){
-   const distance=Math.min(s.location==='room'?1.05:2.2,Math.max(.45,len*(actual==='run'?1.2:.78)));
+  }else if(['walk','run','push','search'].includes(actual)){
+   const distance=Math.min(['room','bedroom','library','classroom','flower-room'].includes(s.location)?2.0:4.4,Math.max(.65,len*(actual==='run'?2.3:actual==='push'?1.25:1.35)));
    track=movement([[0,x-.15,-distance*.68,.10],[.42,x+.10,-distance*.1,.13],[1,x+.28,distance*.32,.10]]);
   }else if(actual==='dance'){
    // Two coordinated steps with independent mirrored root paths. Feet are
    // solved along these paths while the upper bodies dance and turn.
-   const d=s.location==='train'?.24:.42;
+   const d=s.location==='train'?.24:.55+(n%3)*.13;
    track=movement([[0,x,0,turn*.5],[.25,x-side*d,.20,turn+.38*side],[.5,x+side*d*.55,-.05,-turn*.30],[.75,x-side*d,.20,turn+.30*side],[1,x,0,turn*.5]]);
   }else if(['hug','hold-hands'].includes(actual)&&pair){
    const endX=side*(actual==='hug'?.66:.89);
@@ -226,9 +229,9 @@ function assets(s,n){
    track=movement([[0,x,0,turn],[.34,x+side*.19,-.13,turn*.5],[.65,x+side*.20,-.16,-turn*.6],[1,x,.02,turn]]);
   }else if(actual==='wave'){
    track=movement([[0,x,0,turn],[.48,x+side*.18,-.20,turn*.50],[1,x+side*.38,-.45,turn*.15]]);
-  }else if(['talk','listen','sway'].includes(actual)){
-   const d=s.location==='train'?.12:.24;
-   track=movement([[0,x,0,turn],[.5,x-side*d,.12,turn*1.1],[1,x,.02,turn*.85]]);
+  }else if(['talk','listen','sway','turn','clap','cheer','relax'].includes(actual)){
+   const d=s.location==='train'?.12:actual==='turn'?.50:actual==='cheer'?.38:.28;
+   track=movement([[0,x,0,turn],[.5,x-side*d,.12,actual==='turn'?turn+1.1:turn*1.1],[1,x,.02,turn*.85]]);
   }
   const position=track?track[0].position:[x,deck,0],rotation=track?track[0].rotation:[0,turn,0];
   // Wait seated only when the staging supports it; no seat or flying deck
@@ -247,7 +250,7 @@ function assets(s,n){
  if(s.prop!=='none'&&!(s.location==='train'&&s.prop==='vehicle')){
   const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.75:s.prop==='book'?.71:s.prop==='flower'?.68:.83;
   const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly','kite'].includes(s.prop)?(s.prop==='moon'?5.3:3.9):s.location==='train'?1.1:1.7);
-  const held=['read','offer','receive','hold','work'].includes(action)&&!['vehicle','pump','moon','bird','butterfly'].includes(s.prop);
+  const held=['read','offer','receive','hold','work','pour'].includes(action)&&!['vehicle','pump','moon','bird','butterfly'].includes(s.prop);
   const prop=item(propId,s.prop,[pair?-.57:.24,y,s.prop==='moon'?-4.4:s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.1:0]);
   if(['bird','butterfly','kite'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:at(.55),position:[.14,y+.5,.2]},{time:s.end,position:[pair?.5:1.35,y+.36,-.15]}];
   if(held){
@@ -283,10 +286,10 @@ function assets(s,n){
    if(name==='bed'){add(name,[0,deck,-.8],1);continue}
    if(name==='bulb'){add(name,[0,deck+3.7,-1.2],.75);continue}
    if(['scooter','tricycle','bicycle'].includes(name)){
-    const off=[story.act==='push'?.68:0,story.act==='ride'?-.48:0,.18];
+    const off=[story.act==='push'?1.13:0,story.act==='ride'?-.48:0,.18];
     const track=follow(primary,off);
     const p=add(name,primary.position.map((v,i)=>v+off[i]),.90,[0,.08,0],track);
-    if(story.act==='push')primary.physics={...primary.physics,rightHand:{target:p.id,offset:[.16,1.31,.58]}};
+    if(story.act==='push')primary.physics={...primary.physics,rightHand:{target:p.id,offset:[-.28,1.31,.42]}};
     continue;
    }
    if(name==='petrol_can'){const owner=partner||primary,off=[-.34,1.35,.52];const p=add(name,owner.position.map((v,i)=>v+off[i]),.8);if(story.act==='pour'){

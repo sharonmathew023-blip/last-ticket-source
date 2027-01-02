@@ -102,7 +102,7 @@ export function createFilmPipeline(T,R,W,H,look='film'){
   if(depth)r.depthTexture=new T.DepthTexture(r.width,r.height,T.UnsignedIntType);
   return r;
  };
- let available=look!=='classic'&&!!T.HalfFloatType&&!!R.getContext().getExtension('EXT_color_buffer_float'),why=available?'HDR depth + volumetric':look==='classic'?'Classic GPU selected':'Classic lighting (HDR unavailable)';
+ let available=look==='film'&&!!T.HalfFloatType&&!!R.getContext().getExtension('EXT_color_buffer_float'),why=available?'HDR depth + volumetric':look==='classic'?'Classic · SDR low power':look==='balanced'?'Balanced · SDR single pass':'Film · SDR fallback (float unavailable)';
  const all=[],materials=[];
  let raw,volume,mips,quad,postScene,postCamera,blur,vol,finish;
  const u=(d)=>Object.fromEntries(Object.entries(d).map(([k,value])=>[k,{value}]));
@@ -126,12 +126,13 @@ export function createFilmPipeline(T,R,W,H,look='film'){
    const v=()=>new T.Vector3(),colors=()=>Array.from({length:3},v);
    vol=material(VOLUME,{depthTex:raw.depthTexture,shadowTex:raw.texture,invVP:new T.Matrix4(),shadowMatrix:new T.Matrix4(),nearFar:new T.Vector2(),eye:v(),sunDir:v(),sunColor:v(),fogColor:v(),amount:0,hasShadow:0,steps:look==='balanced'?10:20,noiseScale:new T.Vector2(volume.width,volume.height),pointPos:colors(),pointColor:colors(),pointPower:[0,0,0]});
    finish=material(FINISH,{picture:raw.texture,depthTex:raw.depthTexture,volumeTex:volume.texture,bloomA:mips[0][1].texture,bloomB:mips[1][1].texture,bloomC:mips[2][1].texture,res:new T.Vector2(W,H),nearFar:new T.Vector2(),invVP:new T.Matrix4(),exposure:1,bloom:0,aperture:0,focus:9,ao:0,saturation:1,grain:0,vignette:0,volumeOn:1,focusMix:1});
-  }catch(e){available=false;why='Classic lighting (HDR framebuffer unavailable)';R.setRenderTarget(null);disposeTargets()}
+  }catch(e){available=false;why='Film · SDR fallback (framebuffer unavailable)';R.setRenderTarget(null);disposeTargets()}
  }
  function disposeTargets(){all.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());quad?.geometry.dispose();raw=null}
  function render(scene,camera,v,settings,focus,transition=0){
   ensure();
-  if(!available||!settings){R.setRenderTarget(null);R.render(scene,camera);return false}
+  if(!available||!settings){R.setRenderTarget(null);R.toneMapping=settings?T.ACESFilmicToneMapping??4:T.NoToneMapping??0;R.toneMappingExposure=settings?Math.min(1.15,settings.exposure):1;R.render(scene,camera);return false}
+  R.toneMapping=T.NoToneMapping??0;R.toneMappingExposure=1;
   R.setRenderTarget(raw);R.render(scene,camera);
   const inverse=new T.Matrix4().multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
   const L=v.light,sh=L?.shadow?.map;

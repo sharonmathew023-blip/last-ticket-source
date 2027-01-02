@@ -1,11 +1,11 @@
-import {analyzeStoryBrief} from './story-brief.mjs?v=unified4';
+import {analyzeStoryBrief} from './story-brief.mjs?v=mobile5';
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
-import {SCENES,shotFor,clamp} from './director.mjs?v=unified4';
+import {SCENES,shotFor,clamp} from './director.mjs?v=mobile5';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=unified4';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=mobile5';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{

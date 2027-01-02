@@ -1,6 +1,6 @@
 // Phase 4: meaning selects a real set and a choreographed shot, not a train roof.
 // All functions use lyric/scene time only, so preview, seeking and offline export agree.
-import {clamp,mix,smooth} from './director.mjs?v=unified4';
+import {clamp,mix,smooth} from './director.mjs?v=mobile5';
 const PI=Math.PI,TAU=PI*2;
 export const LOCATIONS={room:'Room',station:'Station platform',street:'Street',garden:'Garden path',hill:'Hill overlook',courtyard:'Courtyard'};
 const rail=/\b(train|railway|railroad|station|ticket|platform|rail|locomotive)\b|ട്രെയിൻ|റെയിൽ|ரயில்|स्टेशन/i;

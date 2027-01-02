@@ -1,9 +1,9 @@
 // Scene plan: AI-written JSON (boxes only, never code) drawn with your three.js bundle.
 import {drawPixelLyrics} from './pixel-font.mjs';
-import {parseLyrics as parseStudioLyrics} from './director.mjs?v=unified4';
+import {parseLyrics as parseStudioLyrics} from './director.mjs?v=mobile5';
 import {PLAN_LIMITS,need,plain,fields,num3,hex,finite,validTime,label} from './scene-plan-schema.mjs';
-import {normalizeV2,buildV2Prompt,SCENE_PLAN_V2} from './scene-plan-v2.mjs?v=unified4';
-import {createV2Player} from './scene-plan-player-v2.mjs?v=unified4';
+import {normalizeV2,buildV2Prompt,SCENE_PLAN_V2} from './scene-plan-v2.mjs?v=mobile5';
+import {createV2Player} from './scene-plan-player-v2.mjs?v=mobile5';
 import {createPixelTexture} from './scene-plan-objects.mjs';
 export {PLAN_LIMITS} from './scene-plan-schema.mjs';
 export const SCENE_PLAN_VERSION=1; // Legacy plan version; current authoring format is 2.

@@ -66,7 +66,7 @@
           <p class="prompt-status">Use the same timed prompt to design original 3D sets, acting and transitions in your AI chat. Paste its JSON here and generate in this Studio.</p><label class="prompt-label" for="aiDirection">Creative direction (optional timed shot plan)</label><textarea id="aiDirection" rows="4" spellcheck="true" placeholder="Your scene ideas and timed shot plan"></textarea>
         </div>
         <p id="promptError" class="error" role="alert" hidden></p>
-        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · cinematic phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · legacy low-power</option></select>
+        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · SDR / recommended for phones</option><option value="film">Film · HDR lighting & volumetrics</option><option value="classic">Classic · SDR / low power</option></select>
       </section>
       <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
     </aside>
@@ -112,6 +112,6 @@
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script src="./three.js"></script>
-<script type="module" src="./app.mjs?v=unified4"></script>
+<script type="module" src="./app.mjs?v=mobile5"></script>
 </body>
 </html>

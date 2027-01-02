@@ -20,6 +20,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.TEST=true});
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.lyricFrame?.app.cinemaPlan);
+ await page.locator('#renderLook').selectOption('film');
  await page.locator('#lyricInput').fill('0-2.5 Ride a bright train\n2.5-5 Our hearts dance together\n5-7.5 Read a letter by the window\n7.5-10 The moon watches over us');
  await page.waitForFunction(()=>window.lyricFrame.app.cues.length===4&&!window.lyricFrame.app.dirty);
  await page.locator('#customDirector').click();await page.locator('#directorPrompt').fill('0-2.5 action: joy; location: train; lighting: day; cast: couple; shot: wide; camera: push-in; prop: heart; atmosphere: petals; transition: cut\n2.5-5 action: love; location: meadow; lighting: gold; cast: couple; shot: medium; camera: orbit; prop: flower; atmosphere: petals; transition: morph\n5-7.5 action: reading; location: library; lighting: day; cast: girl; shot: medium; prop: book; atmosphere: dust; transition: portal\n7.5-10 action: hope; location: sky; lighting: night; cast: couple; shot: wide; prop: moon; atmosphere: fireflies; transition: zoom-out');

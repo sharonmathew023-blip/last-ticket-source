@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test.mjs && node test-renderer.mjs && node test-offline.mjs && node test-staging.mjs && node test-transitions.mjs && node test-prompt.mjs && node test-scene-plan.mjs && node test-scene-plan-validation.mjs && node test-scene-plan-v2.mjs && node test-scene-plan-cinema.mjs && node test-scene-plan-film.mjs && node test-scene-plan-film-quality.mjs && node test-integration.mjs && node test-auto-cinema.mjs && node build-root-entry.mjs --check && node test-storybook.mjs && node test-story-brief.mjs && node test-unified-upgrade.mjs"
+    "test": "node test.mjs && node test-renderer.mjs && node test-offline.mjs && node test-staging.mjs && node test-transitions.mjs && node test-prompt.mjs && node test-scene-plan.mjs && node test-scene-plan-validation.mjs && node test-scene-plan-v2.mjs && node test-scene-plan-cinema.mjs && node test-scene-plan-film.mjs && node test-scene-plan-film-quality.mjs && node test-integration.mjs && node test-auto-cinema.mjs && node build-root-entry.mjs --check && node test-storybook.mjs && node test-story-brief.mjs && node test-unified-upgrade.mjs && node test-mobile-performance.mjs"
   }
 }
