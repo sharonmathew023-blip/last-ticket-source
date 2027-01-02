@@ -1,7 +1,7 @@
 // Original cheerful voxel environments. These are reusable geometry recipes,
 // not song templates. A story can choose, combine and rescale them.
-export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater'];
-export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill'};
+export const STORY_LOCATIONS=['room','station','street','garden','hill','courtyard','library','cafe','meadow','forest','coast','rooftop','riverside','train','fair','sky','desert','snow','space','castle','underwater','temple','festival','school'];
+export const LOCATION_FALLBACK={library:'room',cafe:'room',meadow:'garden',forest:'garden',coast:'hill',rooftop:'hill',riverside:'garden',train:'station',fair:'street',sky:'hill',desert:'hill',snow:'hill',space:'hill',castle:'courtyard',underwater:'hill',temple:'courtyard',festival:'street',school:'courtyard'};
 const b=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const def=(id,boxes)=>({id,boxes});
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
@@ -60,7 +60,7 @@ const groups={
  room:['arched_window','reading_table'],library:['bookshelf','reading_table'],cafe:['cafe_front','reading_table'],courtyard:['market_stall','storybook_tree'],
  street:['townhouse','market_stall'],station:['rail_track','teal_train'],train:['teal_train','rail_track'],
  garden:['storybook_tree','park_bench'],meadow:['sunflower','terraced_hill'],forest:['storybook_tree','terraced_hill'],
- hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish']
+ hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud'],desert:['sand_dunes','desert_cactus'],snow:['ice_ridge','snow_pine'],space:['planet_ring','moon_rock'],castle:['castle_turret','castle_wall'],underwater:['coral_cluster','kelp_stem','reef_fish'],temple:['temple_gate','festival_flags'],festival:['festival_flags','market_stall','townhouse'],school:['school_gate','park_bench']
 };
 export function buildStorySet(location,seed,setting,action){
  const out=[],scatter=[],day=!['night','blue','rain'].includes(setting),r=(n)=>((Math.imul(seed^(n*7919),1664525)+1013904223)>>>0)/4294967296;
@@ -84,6 +84,9 @@ export function buildStorySet(location,seed,setting,action){
  case 'riverside':landscapes();put('river','river_ribbon',[0,0,-4]);put('bridge','wood_bridge',[0,0,0]);deck=.22;flora(28);break;
  case 'rooftop':deck=.12;put('roof','rooftop_deck',[0,0,0]);for(let i=0;i<3;i++)put('roof_city'+i,'townhouse',[(i-1)*4.1,-.7,-8-i%2*2],1.15);break;
  case 'fair':put('fair_gate','festival_arch',[0,0,-4],1.08);put('fair_stall_l','market_stall',[-3.6,0,-4],.85);put('fair_stall_r','market_stall',[3.8,0,-5],1.04);break;
+ case 'temple':put('temple_gopuram','temple_gate',[0,0,-6.2],1.33);put('temple_banners','festival_flags',[0,0,-4]);flora(30);break;
+ case 'festival':put('festival_banners','festival_flags',[0,0,-3.9]);put('festival_shop_l','market_stall',[-3.7,0,-4],.93);put('festival_shop_r','market_stall',[3.7,0,-5],.95);put('festival_town','townhouse',[0,0,-9],1.1);break;
+ case 'school':put('school_building','school_gate',[0,0,-4.5],1.5);put('school_seat','park_bench',[3.2,0,-3]);put('school_tree','storybook_tree',[-3.8,0,-3.9],.8);break;
  case 'desert':put('dune_back','sand_dunes',[0,0,0]);for(let i=0;i<5;i++)put('cactus'+i,'desert_cactus',[(i%2?-1:1)*(3.4+r(i)*2),0,-2-i*1.7],.8+r(i+4)*.44);break;
  case 'snow':put('icy_back','ice_ridge',[0,0,0]);for(let i=0;i<5;i++)put('pine'+i,'snow_pine',[(i%2?-1:1)*(3.5+r(i)*2),0,-3-i*1.7],.8+r(i+4)*.4);break;
  case 'space':put('large_planet','planet_ring',[-3.8,6.3,-15],1.45);for(let i=0;i<5;i++)put('rock'+i,'moon_rock',[(i%2?-1:1)*(3+r(i)*2),0,-2-i*2],.9+r(i+3)*.5);break;
@@ -104,9 +107,10 @@ export function audioArtSeed(pcm){
  for(let n=0;n<96;n++){const start=Math.floor((data.length-1)*n/95);let energy=0;for(let k=0;k<24;k++)energy+=Math.abs(data[Math.min(data.length-1,start+k)]||0);hash=Math.imul(hash^Math.round(energy*8192),16777619);}
  return hash>>>0;
 }
-export const WARDROBES=['railway','mint','amber','violet','coral','navy','forest'];
+export const WARDROBES=['railway','mint','amber','violet','coral','navy','forest','tamil-festival'];
 export function wardrobeColors(variant,side){
  if(variant==='railway')return {};
+ if(variant==='tamil-festival')return side==='girl'?{'e42561':'cf2949','ff6d76':'e2464c','aa185a':'aa1637','461d53':'7f203b','bd1857':'c52240','f73e59':'e13648','ff9923':'ffc043','fff0c5':'fff0c5'}:{'215ac5':'fffdf1','3e9df6':'deded9','193077':'303b5e','20365d':'293550','2981eb':'f3f4f0','fb531c':'e2e3dd','ff7626':'f6f4e9','fff0c5':'ffffff'};
  const colorMap={
   mint:['159c95','7ee0ca','164e52','176b70','245b56','b4f0cc','b7e8d1','eaffda'],
   amber:['b76b26','f3ba57','935135','e3aa44','6c4b36','ca6b48','ffbc66','fff0cb'],

@@ -1,9 +1,10 @@
+import {EXTRA_DEFS,COMPANION_DEFS} from './cinematic-extras.mjs?v=story1';
 // Offline lyric-aware cinematic director. The same validated v2 renderer runs
 // the generated scene plan in preview and export. No network/LLM is required.
 import {SCENES} from './director.mjs?v=flex1';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=acting1';
-import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=flex1';
+import {parsePlan} from './scene-plan.mjs?v=story1';
+import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=story1';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;
 const defs=[
@@ -40,6 +41,7 @@ const propWords={book:/\b(book|page|reading|reads|diary|vaasikkura|vaasikka|vari
 const defaults={dark:'lantern',light:'lantern',love:'heart',joy:'butterfly',sorrow:'heart',journey:'vehicle',fuel:'pump',rain:'umbrella',farewell:'letter',waiting:'clock',memory:'book',letter:'letter',gift:'flower',family:'ring',conflict:'letter',hope:'bird',shy:'flower',reflect:'moon',instrumental:'none'};
 const acts={dark:'walk',light:'wonder',love:'hold-hands',joy:'dance',sorrow:'cry',journey:'walk',fuel:'work',rain:'hold',farewell:'wave',waiting:'listen',memory:'sway',letter:'read',gift:'offer',family:'talk',conflict:'point',hope:'wonder',shy:'shy',reflect:'sway',instrumental:'sway'};
 function actingFor(s){
+ if(s.story?.act){return {hide:'shy',ride:'ride',push:'walk',pour:'work',climb:'walk',transform:'wonder',dance:'dance','hold-hands':'hold-hands',gift:'offer',shy:'shy',cry:'sit',read:'read',talk:'talk',travel:'walk'}[s.story.act]||'sway';}
  const authored=(s.promptDescription||'').match(/\baction\s*[:=]\s*([^;,|]+)/i)?.[1]||'';
  const rules=[[/\b(hug|embrace|reunite|reunion)\b/i,'hug'],[/\b(hold hands|hand in hand|holding hands|hand holding|reach for each other)\b/i,'hold-hands'],[/\b(run|runs|running|sprint|chase)\b/i,'run'],[/\b(jump|leap|hop)\b/i,'jump'],[/\b(sing|singing|melody|music)\b/i,'sing'],[/\b(talk|conversation|speak|whisper|confess)\b/i,'talk'],[/\b(read|reading|page|book|diary)\b/i,'read'],[/\b(gift|give|offering|present|bouquet)\b/i,'offer'],[/\b(sit|seated|sitting)\b/i,'sit'],[/\b(cry|weeping|tears)\b/i,'cry'],[/\b(look around|search|explore|wander)\b/i,'walk'],[/\b(shy|blush|look away)\b/i,'shy'],[/\b(wave goodbye|farewell|goodbye)\b/i,'wave']];
  const explicit=rules.find(([rx])=>rx.test(authored))?.[1];
@@ -182,7 +184,7 @@ const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,s
 function assets(s,n){
  const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
  const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'],pair=cast.length>1;
- const action=actingFor(s),len=s.end-s.start,at=u=>s.start+len*u;
+ const action=actingFor(s),len=s.end-s.start,at=u=>s.start+len*u,story=s.story;
  const movement=(coords)=>coords.map(([u,x,z,turn=0])=>({time:at(u),position:[x,deck,z],rotation:[0,turn,0]}));
  const actorPositions=[];
  cast.forEach((who,i)=>{
@@ -192,7 +194,11 @@ function assets(s,n){
   if(pair&&action==='offer'&&i===1)actual='receive';
   if(pair&&action==='shy'&&i===0)actual='listen';
   if(s.location==='train'&&['walk','run'].includes(actual))actual='sway';
-  if(['walk','run'].includes(actual)){
+  if(story?.act==='ride'){
+   track=movement([[0,x-.45,-1.1,.05],[.5,x,.0,.13],[1,x+.48,1.0,.10]]).map(k=>({...k,position:[k.position[0],deck+.48,k.position[2]]}));
+  }else if(story?.act==='climb'){
+   track=movement([[0,x-.35,0,.1],[.33,x-.05,.0,.2],[.67,x+.25,0,.2],[1,x+.5,0,.18]]).map((k,j)=>({...k,position:[k.position[0],deck+j*.27,k.position[2]]}));
+  }else if(['walk','run'].includes(actual)){
    const distance=Math.min(s.location==='room'?1.05:2.2,Math.max(.45,len*(actual==='run'?1.2:.78)));
    track=movement([[0,x-.15,-distance*.68,.10],[.42,x+.10,-distance*.1,.13],[1,x+.28,distance*.32,.10]]);
   }else if(actual==='dance'){
@@ -217,10 +223,10 @@ function assets(s,n){
   // Wait seated only when the staging supports it; no seat or flying deck
   // should not cause a hovering or floor-sitting character.
   if(actual==='sit'&&!['train','sky','space','underwater'].includes(s.location)){
-   if(!out.some(o=>o.id==='seat'))out.push(item('seat','park_bench',[0,deck,-.45],1));
-   position[0]=pair?side*.62:0;position[2]=-.15;
+   if(story?.assets.includes('bed')){position[0]=pair?side*.62:0;position[1]=deck+.39;position[2]=-.25;}else{if(!out.some(o=>o.id==='seat'))out.push(item('seat','park_bench',[0,deck,-.45],1));position[0]=pair?side*.62:0;position[2]=-.15;}
   }else if(actual==='sit')actual='listen';
-  const o={...item(who,who,position,1,rotation),action:actual,face:face[s.key]||'calm',...(track?{motion:track}:{})};
+  const characterScale=story?.age&&who==='boy'?Math.max(.43,Math.min(1,.40+story.age*.03)):1;
+  const o={...item(who,who,position,characterScale,rotation),action:actual,face:face[s.key]||'calm',...(track?{motion:track}:{})};
   if(track)o.physics={facing:'authored'};
   if(pair)o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.65,0]}};
   actorPositions.push(o);out.push(o);
@@ -252,6 +258,47 @@ function assets(s,n){
   actorPositions[0].physics={...actorPositions[0].physics,rightHand:{target:cast[1],offset:[-.55,1.64,.40]}};
   actorPositions[1].physics={...actorPositions[1].physics,leftHand:{target:cast[0],offset:[.55,1.64,.40]}};
  }
+ if(story){
+  const primary=actorPositions.find(o=>o.object==='boy')||actorPositions[0],partner=actorPositions.find(o=>o.object==='girl');
+  const follow=(actor,offset)=>actor?.motion?.map(k=>({time:k.time,position:k.position.map((v,i)=>v+offset[i]),rotation:k.rotation||actor.rotation}))||null;
+  const extras=new Set(story.assets);
+  const add=(name,pos,scale=1,rotation=[0,0,0],motion=null)=>{
+   const id='story_'+name;if(out.some(o=>o.id===id))return out.find(o=>o.id===id);
+   const o=item(id,name,pos,scale,rotation);if(motion?.length){o.motion=motion;o.position=motion[0].position;o.rotation=motion[0].rotation||rotation;}out.push(o);return o;
+  };
+  for(const name of extras){
+   if(name==='parrot')continue;
+   if(name==='bed'){add(name,[0,deck,-.8],1);continue}
+   if(name==='bulb'){add(name,[0,deck+3.7,-1.2],.75);continue}
+   if(['scooter','tricycle','bicycle'].includes(name)){
+    const off=[story.act==='push'?.68:0,story.act==='ride'?-.48:0,.18];
+    const track=follow(primary,off);
+    const p=add(name,primary.position.map((v,i)=>v+off[i]),.90,[0,.08,0],track);
+    if(story.act==='push')primary.physics={...primary.physics,rightHand:{target:p.id,offset:[.16,1.31,.58]}};
+    continue;
+   }
+   if(name==='petrol_can'){const owner=partner||primary,off=[-.34,1.35,.52];const p=add(name,owner.position.map((v,i)=>v+off[i]),.8);if(story.act==='pour'){
+    p.motion=[{time:s.start,position:p.position,rotation:[0,0,0]},{time:at(.62),position:[p.position[0]-.22,p.position[1]-.18,p.position[2]+.1],rotation:[0,0,-1.12]},{time:s.end,position:p.position,rotation:[0,0,0]}];owner.physics={...owner.physics,leftHand:{target:p.id,offset:[0,.36,0]}};}
+    continue;
+   }
+   if(name==='wings'){const owner=partner||primary,off=[0,1.03,-.55];add(name,owner.position.map((v,i)=>v+off[i]),1.05,[0,0,0],follow(owner,off));continue}
+   if(name==='clay_pot'||name==='buffalo'){const pos=[.55,deck,.45];add(name,pos,name==='buffalo'?1.05:1.0);if(story.act==='hide'){primary.position[0]=-.38;primary.position[2]=-.6;delete primary.motion;}continue}
+   if(name==='cradle'){add(name,[0,deck,-.05],1);continue}
+   if(name==='boxes'){add(name,[1.3,deck,.03],.72);continue}
+   if(name==='balcony'){add(name,[0,deck,-3.1],1.12);continue}
+   if(name==='rainbow_umbrella'){const owner=partner||primary;const pos=[owner.position[0],deck,.14];add(name,pos,1.45);continue}
+   if(name==='fortune_table'){add(name,[0,deck,.40],.88);continue}
+   if(name==='vending'){add(name,[2.25,deck,-1.3],1.0);continue}
+   if(['house','coins','keys'].includes(name)){
+    const side=name==='house'?-2.5:name==='coins'?1.75:2.6;
+    add(name,[side,deck+.1,-.45],.73,[0,0,0],[{time:s.start,position:[side,deck+4.2,-.65]},{time:at(.64),position:[side,deck+.12,-.45]},{time:at(.81),position:[side,deck+.75,-.45]},{time:s.end,position:[side,deck+.12,-.45]}]);continue;
+   }
+  }
+  for(const [kind,enable,offset,scale] of [['heart-mascot',story.mascot,[.94,.02,1.02],.90],['goat',story.goat,[-.85,.02,.95],.76],['parrot',extras.has('parrot'),[1.15,.93,.25],.92]]){
+   if(!enable)continue;const pos=primary.position.map((v,i)=>v+offset[i]),track=kind==='parrot'?null:follow(primary,offset);
+   const o=add(kind,pos,scale,[0,0,0],track);o.action=kind==='parrot'?'reach':story.act==='dance'?'dance':['ride','push','travel','climb'].includes(story.act)?'run':'sway';o.face='smile';
+  }
+ }
  return {out,scatter,deck};
 }
 export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0){
@@ -262,7 +309,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   for(const name of ['key','rim','ambient','fog'])if(s.lightingOverrides?.[name])Object.assign(lighting[name],s.lightingOverrides[name]);
   if(lighting.fog.far<=lighting.fog.near){lighting.fog.near=Math.min(lighting.fog.near,159);lighting.fog.far=Math.min(160,lighting.fog.near+1)}
   if(typeof s.lightingOverrides?.shadows==='boolean')lighting.shadows=s.lightingOverrides.shadows;
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck,out),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting,cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{}),...(s.story?.labels?.length?{labels:s.story.labels.slice(0,5)}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
@@ -299,7 +346,17 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   s.transition=tr;
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));
- const seed=groups[0]?.songSeed??0;
- const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe:WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-1))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots};
+ const seed=groups[0]?.songSeed??0,wardrobe=groups.find(g=>g.story?.wardrobe)?.story.wardrobe;
+ const hudKeys=[];
+ if(groups.some(g=>g.story?.hud)){
+  const start=groups.find(g=>g.story?.levels?.length)?.story.levels[0]??1;hudKeys.push({time:0,value:start});
+  for(const g of groups)if(g.story?.levels?.length){
+   const levels=g.story.levels;
+   if(levels.length>1&&g.start>hudKeys.at(-1).time)hudKeys.push({time:g.start,value:levels[0]});
+   if(g.end>hudKeys.at(-1).time)hudKeys.push({time:g.end,value:levels.at(-1)});
+  }
+  if(hudKeys.at(-1).time<duration)hudKeys.push({time:duration,value:hudKeys.at(-1).value});
+ }
+ const raw={version:2,objects:[...defs,...STORY_DEFS,...EXTRA_DEFS,...COMPANION_DEFS].filter(d=>used.has(d.id)).map(d=>['boy','girl'].includes(d.rig)?{...d,wardrobe:wardrobe||WARDROBES[1+(storySeed(seed+'|clothes')%(WARDROBES.length-2))],characterSeed:storySeed(seed+'|'+d.rig+'|face')}:d),shots,...(hudKeys.length?{hud:{kind:'heart-battery',keys:hudKeys}}:{})};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }

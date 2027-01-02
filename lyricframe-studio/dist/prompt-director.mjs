@@ -1,10 +1,11 @@
+import {analyzeStoryBrief} from './story-brief.mjs?v=story1';
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
 import {SCENES,shotFor,clamp} from './director.mjs?v=flex1';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=flex1';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=story1';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -53,7 +54,7 @@ Object.assign(aliases.location,{
  rooftop:['rooftop','roof terrace','terrace'],riverside:['riverside','riverbank','river','bridge','waterside'],
  train:['train','train ride','moving train','train deck','on a train','rail journey'],
  fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
- sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef']
+ sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef'],temple:['temple','gopuram','temple street'],festival:['festival','street festival','south indian festival'],school:['school','school street','school grounds']
 });
 aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
 aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
@@ -304,10 +305,12 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
  }
  if(explicit.length>600)throw Error('Use 600 visual directions or fewer.');
  const blocks=[];
+ const storySpans=analyzeStoryBrief(prompt,explicit,general);
+ if(storySpans){explicit.splice(0,explicit.length,...storySpans);}
  if(explicit.length){
   let last=0,prior=null;
   const generalText=general.map(l=>l.text).join('; ');
-  const global=parseDirection(generalText,'Global prompt'),common=global.direction;notes.push(...global.notes);
+  const global=storySpans?{direction:{},notes:[]}:parseDirection(generalText,'Global prompt'),common=global.direction;notes.push(...global.notes);
   // Untimed opening text supplies recognized defaults. Time gaps hold the previous shot.
   for(const span of explicit){
    if(span.start<last-.000001)throw Error('Prompt line '+span.line+': timed directions must be in order and cannot overlap.');
@@ -318,7 +321,7 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
     else blocks.push({start:0,end:span.start,description:generalText||'Opening hold',direction:normalizeDirection(common,style)});
    }
    const direction=normalizeDirection({...common,...parsed.direction},style,prior?.direction);
-   const block={start:span.start,end:span.end,description:span.raw,direction};blocks.push(block);prior=block;last=span.end;
+   const block={start:span.start,end:span.end,description:span.storyText||span.raw,direction:span.story?{...direction,story:span.story}:direction};blocks.push(block);prior=block;last=span.end;
   }
   if(prior&&prior.end<duration)prior.end=duration;
  }else{

@@ -1,6 +1,7 @@
+import {EXTRA_RIGS,rigCost} from './cinematic-extras.mjs?v=story1';
 import {PLAN_LIMITS,need,fields,num3,hex,finite,validTime,label,identifier} from './scene-plan-schema.mjs';
-import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=acting1';
-import {WARDROBES} from './storybook-sets.mjs?v=flex1';
+import {ACTIONS,FACES} from './scene-plan-actors.mjs?v=story1';
+import {WARDROBES} from './storybook-sets.mjs?v=story1';
 export const MOVES=Object.freeze(['fill_screen','portal','fly_through','pass_in_front','match_cut','zoom_out','tile_reveal','particle_dissolve','morph','cross_dissolve','whip_pan','cut']);
 const JOINTS=['head','torso','left_arm','right_arm','left_forearm','right_forearm','left_leg','right_leg','left_shin','right_shin'];
 export const MATERIALS=Object.freeze(['matte','metal','emissive','glass']);
@@ -96,7 +97,7 @@ function normalizePortal(v,at){
  return {size:[...v.size],offset:vector(v.offset,-50,50,at+'offset ',[0,0,0]),entry:vector(v.entry,-100,100,at+'entry '),scale:range(v.scale??1,.25,4,at+'scale '),yaw:range(v.yaw??0,-Math.PI*2,Math.PI*2,at+'yaw ')};
 }
 export function normalizeV2(raw,cues=[]){
- fields(raw,['version','objects','shots','lyrics'],'Plan: ');
+ fields(raw,['version','objects','shots','lyrics','hud'],'Plan: ');
  need(raw.version===SCENE_PLAN_V2,'Unsupported scene plan version');
  if(raw.lyrics!==undefined)need(typeof raw.lyrics==='string'&&raw.lyrics.length<=120000,'Plan: lyrics must be text');
  need(Array.isArray(raw.objects)&&raw.objects.length>0&&raw.objects.length<=PLAN_LIMITS.definitions,'Plan: need 1 to 120 object definitions');
@@ -107,12 +108,12 @@ export function normalizeV2(raw,cues=[]){
   fields(def,['id','name','boxes','rig','wardrobe','characterSeed'],at);identifier(def.id,at);
   need(!definitions.has(def.id),at+'duplicate object id '+def.id);
   if(def.name!==undefined)label(def.name,at);
-  const rig=def.rig;need(rig===undefined||['boy','girl'].includes(rig),at+'unknown rig');
+  const rig=def.rig;need(rig===undefined||['boy','girl',...EXTRA_RIGS].includes(rig),at+'unknown rig');
   need(def.wardrobe===undefined||rig&&WARDROBES.includes(def.wardrobe),at+'unknown wardrobe preset or wardrobe without rig');
   need(def.characterSeed===undefined||rig&&Number.isInteger(def.characterSeed)&&def.characterSeed>=0&&def.characterSeed<=4294967295,at+'characterSeed must be an unsigned integer on a rig');
   const rawBoxes=def.boxes??(rig?[]:null);
   need(Array.isArray(rawBoxes)&&(rawBoxes.length>0||rig)&&rawBoxes.length<=PLAN_LIMITS.boxesPerShot,at+'need 1 to 400 boxes or supported rig');
-  total+=rawBoxes.length+(rig?240:0);need(total<=PLAN_LIMITS.boxesTotal,'Plan: too many unique boxes (6000 limit)');
+  total+=rawBoxes.length+rigCost(rig);need(total<=PLAN_LIMITS.boxesTotal,'Plan: too many unique boxes (6000 limit)');
   const boxes=rawBoxes.map((b,j)=>{
    const where=at+'box '+(j+1)+': ';
    fields(b,['size','position','rotation','color','material','texture'],where);
@@ -128,7 +129,7 @@ export function normalizeV2(raw,cues=[]){
  const warnings=[],identities=new Map();let expandedTotal=0;
  const shots=raw.shots.map((s,i)=>{
   const at='Shot '+(i+1)+': ';
-  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption','cinema','scatter'],at);
+  fields(s,['time','end','background','ground','objects','transition','camera','lighting','atmosphere','caption','cinema','scatter','labels'],at);
   need(validTime(s.time)&&validTime(s.end)&&s.end>s.time,at+'time and end must be numeric, increasing and within 0 to 900 seconds');
   need(i!==0||s.time===0,at+'first shot must start at 0');
   if(i){
@@ -148,7 +149,7 @@ export function normalizeV2(raw,cues=[]){
    const object=o.object===undefined?o.id:o.object;identifier(object,where+'object ');
    const definition=definitions.get(object);need(definition,where+'unknown object definition '+object);
    need(!identities.has(o.id)||identities.get(o.id)===object,where+'instance '+o.id+' must keep the same object definition throughout the story');identities.set(o.id,object);
-   shotBoxes+=definition.boxes.length+(definition.rig?240:0);need(shotBoxes<=PLAN_LIMITS.expandedBoxesPerShot,at+'expanded box budget exceeds 800');
+   shotBoxes+=definition.boxes.length+rigCost(definition.rig);need(shotBoxes<=PLAN_LIMITS.expandedBoxesPerShot,at+'expanded box budget exceeds 800');
    const item={id:o.id,object,position:vector(o.position,-50,50,where+'position ',[0,0,0]),rotation:vector(o.rotation,-Math.PI*2,Math.PI*2,where+'rotation ',[0,0,0]),scale:vector(o.scale,.05,10,where+'scale ',[1,1,1])};
    if(o.motion!==undefined)item.motion=normalizeKeys(o.motion,s,where+'motion: ',item);
    if(definition.rig){
@@ -192,16 +193,21 @@ export function normalizeV2(raw,cues=[]){
   let caption;
   if(s.caption!==undefined){fields(s.caption,['placement'],at+'caption: ');need(['top','bottom'].includes(s.caption.placement),at+'caption placement must be top or bottom');caption={placement:s.caption.placement};}
   const atmosphere=s.atmosphere===undefined?null:normalizeAtmosphere(s.atmosphere,at+'atmosphere: ');
+  let labels;
+  if(s.labels!==undefined){need(Array.isArray(s.labels)&&s.labels.length<=5,at+'at most five action labels');labels=s.labels.map((x,j)=>{need(typeof x==='string'&&x.length>0&&x.length<=64,at+'label '+(j+1)+' must be 1–64 characters');return x})}
   const camera=normalizeCamera(s.camera,s,at),lighting=normalizeLighting(s.lighting,at+'lighting: ');
-  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{}),...(cinema!==undefined?{cinema}:{}),...(scatter.length?{scatter}:{})};
+  return {time:s.time,end:s.end,background:s.background.toLowerCase(),ground:ground?.toLowerCase()??null,objects,transition,...(camera?{camera}:{}),...(lighting?{lighting}:{}),...(atmosphere?{atmosphere}:{}),...(caption?{caption}:{}),...(cinema!==undefined?{cinema}:{}),...(scatter.length?{scatter}:{}),...(labels?.length?{labels}:{})};
  });
  need((cues.at(-1)?.end??0)<=shots.at(-1).end+.000001,'Last lyric exceeds scene plan duration');
- return {version:SCENE_PLAN_V2,objects:[...definitions.values()],shots,warnings};
+ let hud;
+ if(raw.hud!==undefined){fields(raw.hud,['kind','keys'],'HUD: ');need(raw.hud.kind==='heart-battery','HUD: supported kind is heart-battery');need(Array.isArray(raw.hud.keys)&&raw.hud.keys.length>0&&raw.hud.keys.length<=120,'HUD: need 1–120 keys');hud={kind:'heart-battery',keys:raw.hud.keys.map((key,i)=>{fields(key,['time','value'],'HUD key: ');need(validTime(key.time)&&key.time<=shots.at(-1).end&&(i?key.time>raw.hud.keys[i-1].time:key.time===0),'HUD: key time must start at zero and increase within film');return{time:key.time,value:range(key.value,0,100,'HUD value ')}})};}
+ return {version:SCENE_PLAN_V2,objects:[...definitions.values()],shots,warnings,...(hud?{hud}:{})};
 }
 export function buildV2Prompt(lyrics){
  return `You are the cinematic director of a voxel-style lyric video. Read the timed lyrics for meaning and plan a coherent story with stable recurring characters or symbols, unique invented objects, meaningful environments, actual expressive character performances, and movement-led transitions. Do not use a static character and camera-only zoom as the action. Give visible actors meaningful movement or gestures on every story beat. Use original box geometry only, no existing game characters/assets, copyrighted music, code, or remote files. The website is a renderer, not an AI. Return ONLY valid JSON (no commentary), following this exact version 2 contract:
 {"version":2,"objects":[{"id":"hero","rig":"boy","boxes":[]},{"id":"lantern","name":"Paper lantern","boxes":[{"size":[0.7,0.8,0.7],"position":[0,0.4,0],"color":"#ffdf91","material":"emissive"},{"size":[0.85,0.13,0.85],"position":[0,0,0],"color":"#825536","material":"matte"}]}],"shots":[{"time":0,"end":3,"background":"#1b2454","ground":"#6a5a80","objects":[{"id":"performer","object":"hero","position":[-1,0,-1],"action":"walk","face":"smile","motion":[{"time":0,"position":[-1,0,-1]},{"time":1.5,"position":[0,0,-0.3]},{"time":3,"position":[1,0,0.3]}]},{"id":"hero_lamp","object":"lantern","position":[1.8,0,-0.5]}],"camera":[{"time":0,"position":[0,3.4,11],"target":[0,2.4,0],"fov":45}],"transition":{"move":"cut","seconds":0.2,"target":"performer"}}]}
 Rules:
+- Optional root HUD: "hud":{"kind":"heart-battery","keys":[{"time":0,"value":1},{"time":3,"value":99}]}; absolute seconds and 0–100 values. Optional shot labels are an array of up to five short action labels, separate from lyrics. Companion rigs heart-mascot, goat, parrot can be used as reusable rig definitions with empty boxes and animated instance actions.
 - One whole story, first shot starts at 0. Cover the last lyric's end. Nonoverlapping, chronological numeric time/end, max 900 seconds and 60 shots. Captions remain independently timed in the Studio.
 - Each root object definition is a reusable shape. Invent props and environments with original box combinations. A shot places instances by id and object definition, position, optional rotation XYZ radians and scale XYZ. Reuse the SAME instance id AND definition across shots when it recurs; move it with position/rotation. Y is up, floor y=0, camera initially positive Z looking toward [0,3.4,0]. Design for vertical framing; keep focal objects around x -3 to 3 and z -3 to 3, avoid covering the lyric band.
 - Box position is relative to its definition origin; size dimensions are positive (0.01–50), positions are -50 to 50. Optional rotation XYZ radians. Material: matte, emissive, metal, glass. Optional texture: pixel, clay, weave, wood. Color: six-digit hex. Use enough detail without excess geometry: <=120 definitions, <=400 boxes per definition, <=6000 unique boxes, <=40 instances and <=800 expanded boxes per shot, <=24000 expanded boxes total. Ground hex or null.

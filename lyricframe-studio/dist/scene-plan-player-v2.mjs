@@ -1,8 +1,9 @@
+import {createCompanion,EXTRA_RIGS,drawHeartBattery} from './cinematic-extras.mjs?v=story1';
 import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
 import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
-import {createActor} from './scene-plan-actors.mjs?v=acting1';
+import {createActor} from './scene-plan-actors.mjs?v=story1';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
 export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){
@@ -132,7 +133,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    }else for(let x=-10;x<=10;x+=2)for(let z=-16;z<=8;z+=2)tiles.push({size:[2,.5,2],position:[x,-.25,z],color:(x+z)%4?spec.ground:alternate,material:'matte'});
    library.populate(ground,tiles,false);scene.add(ground);
   }
-  for(const o of spec.objects){const def=defs.get(o.object),instance=def.rig?createActor(T,library,def,{...o,start:spec.time},spec.end):library.build(def,o);instance.spec=o;scene.add(instance.group);instances.set(o.id,instance);
+  for(const o of spec.objects){const def=defs.get(o.object),instance=EXTRA_RIGS.includes(def.rig)?createCompanion(T,library,def,o):def.rig?createActor(T,library,def,{...o,start:spec.time},spec.end):library.build(def,o);instance.spec=o;scene.add(instance.group);instances.set(o.id,instance);
    if(settings&&T.PointLight&&pointLights.length<3){const b=def.boxes.find(b=>b.material==='emissive');if(b){const lamp=new T.PointLight(b.color,Math.min(10,2+b.size.reduce((a,x)=>a+x,0)*1.3),8,2);lamp.owner=instance;lamp.localEmitter=new T.Vector3(...b.position);pointLights.push(lamp);scene.add(lamp);}}
   }
   let scattered=0;for(const q of spec.scatter??[]){const g=new T.Group();scattered+=library.scatter(g,defs.get(q.object),q);scene.add(g);}
@@ -299,7 +300,7 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
     if(tr.move==='match_cut'&&from?.object===to?.object&&it.rig){
      // Match the performer, not a blown-up prop. Keep near-original lens
      // and full-body framing while matching the common actor across cuts.
-     const cast=v.spec.objects.filter(o=>defs.get(o.object)?.rig);
+     const cast=v.spec.objects.filter(o=>['boy','girl'].includes(defs.get(o.object)?.rig));
      const center=it.center.clone();
      if(cast.length>1){for(const other of cast)if(other.id!==it.spec.id)center.add(v.instances.get(other.id).center);center.multiplyScalar(1/cast.length)}
      const sourceShot=plan.shots[door],nextShot=plan.shots[door+1];
@@ -328,6 +329,9 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   if(!v.settings&&spec.lighting?.shadows&&f.k<1)cinematicFinish(v,1-smooth(f.k));
   if(!v.particles&&spec.atmosphere)atmosphere(spec.atmosphere,t);
   const cue=captionAt(cues,t);if(cue)drawPixelLyrics(X,cue.text,t,cue,W,H,spec.caption);
+  if(plan.hud?.kind==='heart-battery')drawHeartBattery(X,plan.hud.keys,t,W,H);
+  if(spec.labels?.length){const u=Math.max(0,Math.min(.999,(t-spec.time)/(spec.end-spec.time)));const text=spec.labels[Math.floor(u*spec.labels.length)];X.save();X.font='bold '+Math.round(W*.041)+'px monospace';X.textAlign='center';X.textBaseline='middle';const width=Math.min(W*.88,X.measureText(text).width+W*.06);X.fillStyle='#2a1934d9';X.fillRect((W-width)/2,H*.91,width,H*.038);X.fillStyle='#ffda68';X.fillText(text,W/2,H*.929,W*.82);X.restore();}
+
  };
  draw.dispose=()=>{
   if(disposed)return;disposed=true;

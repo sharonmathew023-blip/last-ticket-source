@@ -1,3 +1,4 @@
+import {story as festivalStory} from './test-story-fixture.mjs';
 // The artifact is generated from actual app renderer frames and synthetic text,
 // not reference images or fabricated screenshots. No protected audio is used.
 import assert from 'node:assert/strict';
@@ -110,6 +111,22 @@ try{
   }
  }
  console.log('PASS: animated character region with static camera, real performer match cut and deterministic acting.');
+ // Render a full-duration narrative rather than a one-scene keyword demo.
+ await page.locator('#lyricInput').fill('0-56 Original cinematic story');
+ await page.locator('#directorPrompt').fill(festivalStory);
+ await page.locator('#generateBtn').click();await page.waitForFunction(()=>window.lyricFrame.app.cinemaPlan?.hud?.kind==='heart-battery'&&!window.lyricFrame.app.dirty);
+ const plan=await page.evaluate(()=>window.lyricFrame.app.cinemaPlan);
+ assert.equal(plan.shots.at(-1).end,56);
+ assert.equal(plan.hud.keys[0].value,1);assert.equal(plan.hud.keys.at(-1).value,99);
+ const narrative=createCanvas(6*205,2*375),nc=narrative.getContext('2d');nc.fillStyle='#14141c';nc.fillRect(0,0,narrative.width,narrative.height);
+ for(const [i,t] of [1,3.5,7,13,18.5,23.5,27,32,35.5,38,43,54].entries()){
+  const f=await editFrame(t),img=await loadImage(f),x=i%6*205,y=Math.floor(i/6)*375;
+  nc.drawImage(img,x+6,y+4,192,341);nc.fillStyle='#fff5d8';nc.font='bold 13px sans-serif';nc.fillText(t.toFixed(1)+'s · story beat',x+6,y+363);
+ }
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/,'narrative companions and HUD must remain on the cinematic renderer');
+ await writeFile(resolve(output,'festival-narrative-sheet.png'),narrative.toBuffer('image/png'));
+ console.log('PASS: actual 12 sampled frames across the 56-second story with moving companions and persistent HUD.');
+
 
 
 
