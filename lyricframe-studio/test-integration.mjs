@@ -47,6 +47,6 @@ for(const aspect of [9/16,16/9,1,4/5]){
  const a=project([1,2,-3],[.3,.6,.1],.65,aspect),b=project([-3,.2,10],[-.5,1.2,-.2],2.2,aspect);
  for(let i=0;i<a.length;i++)for(let j=0;j<2;j++)assert.ok(Math.abs(a[i][j]-b[i][j])<1e-7,'recurring prop screen projection jumps');
 }
-for(const file of ['index.html','scene-plan.html'])assert.match(fs.readFileSync(new URL('./dist/'+file,import.meta.url),'utf8'),/href="\.\/book\.html"/);
+const main=fs.readFileSync(new URL('./dist/index.html',import.meta.url),'utf8');assert.doesNotMatch(main,/Open AI cinematic director|Try book match transition|Visual world/);assert.match(main,/id="scenePlanInput"/);
 assert.ok(!fs.existsSync(new URL('./pixel-font.mjs',import.meta.url))&&!fs.existsSync(new URL('./renderer.mjs',import.meta.url)));
 console.log('PASS: unified Studio navigation, exact caption start/gaps, Latin/Indic geometry, top/bottom placement, safe margins and recurring object match projection in all four aspect ratios.');

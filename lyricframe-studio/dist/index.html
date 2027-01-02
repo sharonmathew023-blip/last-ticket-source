@@ -36,36 +36,34 @@
         <p id="inputError" class="error" role="alert" hidden></p>
       </section>
       <section class="section prompt-section">
-        <div class="section-head"><h3>Scene director</h3><button id="promptHelp" class="inline-btn" type="button" hidden aria-expanded="false">Guide</button></div>
-        <a href="./scene-plan.html" class="button ghost full" style="margin-bottom:10px">Open AI cinematic director</a>
-        <a href="./book.html" class="button ghost full" style="margin-bottom:10px">Try book match transition</a>
+        <div class="section-head"><h3>Scene director</h3><button id="promptHelp" class="inline-btn" type="button" aria-expanded="false">Guide</button></div>
         <div class="director-modes" role="group" aria-label="Director mode">
           <button type="button" id="autoDirector" class="mode-button selected" aria-pressed="true">Auto</button>
           <button type="button" id="customDirector" class="mode-button" aria-pressed="false">Custom prompt</button>
+          <button type="button" id="jsonDirector" class="mode-button" aria-pressed="false">JSON plan</button>
         </div>
-        <div id="promptControls" hidden>
-          <label class="prompt-label" for="directorPrompt">Visual direction</label>
+        <div id="promptControls">
+          <label class="prompt-label" for="directorPrompt">Cinematic shot plan</label>
           <textarea id="directorPrompt" maxlength="16000" spellcheck="true" placeholder="A boy waits alone at the station at sunset. Close-up, slow push in.&#10;&#10;Or: 0-3 action: waiting; location: station&#10;3-6 action: journey; location: street; transition: whip"></textarea>
-          <div class="field-footer prompt-tools"><button type="button" class="inline-btn" id="promptExample">Example</button><button type="button" class="inline-btn" id="copyBrief">Copy AI brief</button><button type="button" class="inline-btn" id="clearPrompt">Clear</button></div>
-          <p id="promptStatus" class="prompt-status" role="status">Describe the visuals, or paste a timed shot list.</p>
+          <div class="field-footer prompt-tools"><button type="button" class="inline-btn" id="promptExample">Example</button><button type="button" class="inline-btn" id="copyBrief">Copy AI brief</button><button type="button" class="inline-btn" id="copyGenerated">Copy shot plan</button><button type="button" class="inline-btn" id="clearPrompt">Clear</button></div>
+          <p id="promptStatus" class="prompt-status" role="status">Analyzes your lyrics and generates a timed cinematic prompt locally.</p>
           <div class="help-box prompt-guide" id="promptDetails" hidden>
-            <strong>Direct the existing voxel scenes.</strong>
+            <strong>Direct the integrated cinematic engine.</strong>
             <p>Use a plain description, a sequence separated by “then”, or one scene per timed line. A timed scene can change in the middle of a lyric. Untimed steps share the duration evenly.</p>
             <p><code>0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl</code></p>
             <p><code>3-6 action: journey; location: street; lighting: rain; camera: pan-right; transition: whip</code></p>
-            <p>Optional fields: action, location, lighting, shot, camera, mood, cast, transition. Supported locations: room, station, street, garden, hill, courtyard. Transitions: auto, prop, whip, occlusion, overhead, light, focus, rain, cut.</p>
-            <p>Copy AI brief gives another AI the full supported vocabulary and your lyric timestamps. Paste its shot list back here. This local interpreter uses existing models and animations, not generative AI.</p>
+            <p>Fields: action, location, lighting, shot, camera, mood, cast, prop, atmosphere, transition. New keywords include reading, confession, shy glance, flower field, library, rooftop, god rays, book, butterfly, moon, heart, fireflies, portal, morph, tile-reveal and particle-dissolve.</p>
+            <p>Auto uses local lyric analysis. Custom prompt lets you change the shot list. JSON plan supports original procedural geometry from an external AI. No paid API or key is needed.</p>
           </div>
-          <p id="promptError" class="error" role="alert" hidden></p>
         </div>
-      </section>
-      <section class="section">
-        <div class="section-head"><h3>Visual world</h3></div>
-        <div class="style-list" id="styleList">
-          <button class="style-card selected" data-style="railway" aria-pressed="true"><span class="style-art railway"><i></i></span><span>Railway romance<small>Stations, gardens & interiors</small></span><b>✓</b></button>
-          <button class="style-card" data-style="city" aria-pressed="false"><span class="style-art city"><i></i></span><span>Neon city<small>Streets, rooms & skyline</small></span><b>✓</b></button>
-          <button class="style-card" data-style="valley" aria-pressed="false"><span class="style-art valley"><i></i></span><span>Dream valley<small>Hills, gardens & quiet interiors</small></span><b>✓</b></button>
+        <div id="jsonControls" hidden>
+          <label class="prompt-label" for="scenePlanInput">Cinematic scene plan JSON</label>
+          <textarea id="scenePlanInput" rows="7" spellcheck="false" placeholder="Paste a validated version 2 scene plan here"></textarea>
+          <div class="field-footer"><button class="inline-btn" id="copyJsonBrief">Copy AI JSON brief</button><button class="inline-btn" id="copyScenePlan">Copy generated JSON</button></div>
+          <p class="prompt-status">Paste a plan here and generate without leaving Studio.</p>
         </div>
+        <p id="promptError" class="error" role="alert" hidden></p>
+        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · low-power</option></select>
       </section>
       <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
     </aside>
@@ -94,7 +92,7 @@
     </section>
     <aside class="panel director-panel">
       <div class="panel-heading"><div><h2>Storyboard</h2><span class="muted small" id="sceneCount">0 scenes</span></div><span class="director-tag" id="directorTag">✦ Auto</span></div>
-      <div class="director-notice"><span class="spark">✦</span><p id="directorNotice">Scenes follow lyric meaning, emotion and audio energy. Change any scene to refine the story.<br><small>Local phrase-based director · no AI service required</small></p></div>
+      <div class="director-notice"><span class="spark">✦</span><p id="directorNotice">Cinematic shots follow lyric meaning, emotion and audio energy.<br><small>Local lyric analysis · no API key required</small></p></div>
       <div id="storyboard" class="storyboard"></div>
       <div class="director-footer"><button id="savePlanBtn" class="button ghost full" disabled>Save project JSON</button><button id="importPlanBtn" class="button ghost full">Import project JSON</button><input type="file" id="importPlanFile" accept="application/json,.json" hidden></div>
     </aside>

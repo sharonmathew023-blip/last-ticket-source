@@ -136,3 +136,7 @@ See README for run commands and full notes.
 - Load local Indic fonts before drawing; caption fitting includes per-word extrusion bounds, both placements and all four supported aspect ratios. Preserve the exact cue/gap semantics.
 - Recurring object match-cut joins must use a consistent prop-local camera anchor, not approximate screen position; nonuniform scale and mismatched definitions are not guaranteed exact.
 - The integrated browser tests exercise mobile control defaults, both editors and the book demo. Do not conflate CPU or canvas tests with full GPU or phone performance.
+
+## One Studio entry point
+
+Preserve the single root entry point and three integrated director modes. Auto must regenerate the editable local shot prompt from actual lyric timing and semantics; external scene JSON is validated data, never executable. Use the shared v2 player for generated and imported cinematic scenes; do not silently render an arbitrary imported plan using unrelated Classic scenes. Keep the independent audio clock, caption gaps, original movie and export dimensions. `build-pages.mjs` stages the canonical static assets at the Pages root and old bookmarks redirect. Keep source in `lyricframe-studio/dist/`, not duplicate files at the repository root.

@@ -222,3 +222,11 @@ The project now has one canonical browser directory, `dist/`, containing the cla
 Run `npm test` for all portable tests. Optional: `npm install --no-save playwright @napi-rs/canvas`, `npx playwright install chromium`, then `node test-integration-raster.mjs` and `node test-integration-browser.mjs`. No installation or paid API is required to run the actual static app.
 
 The book demo is still a self-contained test, not an automatically selected story template. Imported plans can create an original recurring book using box geometry and a match cut. Reference-level visual quality is an artistic target, not a proven equivalence. Current character physics is deterministic IK/kinematics, not a full rigid-body physics engine; successful cloud tests do not establish real Android/iOS playback or full-length 1080p exports.
+
+## Single integrated Studio
+
+The repository Pages homepage is the canonical Studio. The deploy script stages the contents of `dist/` at the site root and redirects former nested index, director and book-demo URLs to the same app. The existing original film file remains unchanged at its old URL.
+
+Auto locally analyses typed lyrics, generates an editable timed shot prompt and validated procedural v2 cinema plan after a short debounce, and uses the same HDR player for preview/export on capable GPUs. Custom prompt and JSON plan modes are part of the same interface, sharing one audio input, lyric clock, timeline and export. Film/Balanced quality use cinematic render settings; Classic mode retains the former low-power renderer for generated scenes (arbitrary JSON geometry requires WebGL). No external AI call or API key is required. Optional AI briefs may be copied to a chat and its validated JSON pasted back.
+
+The expanded vocabulary includes semantic Tamil/Malayalam/Hindi/English phrases, reading, confession, glance, flower field, library, rooftop, god rays, and explicit `prop:`, `atmosphere:`, `transition:` keywords. Local generation uses original reusable voxel geometry and bounded shot planning, not a general-purpose language model. Long cue timelines may group visual shots into a maximum of 32 while all caption timings remain exact. A JSON plan can describe new geometry beyond the local prop vocabulary.
