@@ -2,7 +2,7 @@ import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
 import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
-import {createActor} from './scene-plan-actors.mjs';
+import {createActor} from './scene-plan-actors.mjs?v=flex1';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.
 export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration,look='film'}){
@@ -83,6 +83,9 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   t=Math.min(v.spec.end,Math.max(v.spec.time,t));
   for(const it of v.instances.values()){
    const o=it.spec,pose=o.motion?sampleTransform(o.motion,t):o;
+   // Auto-added doorway is an edit device, not a permanent pillar in the
+   // composition. Reveal it only as the approach starts.
+   if(o.id==='visual_door'&&['portal','fly_through'].includes(v.spec.transition.move))it.group.visible=t>=v.spec.end-v.spec.transition.seconds/2-.001;
    it.group.position.set(...pose.position);it.group.rotation.set(...pose.rotation);it.group.scale.set(...pose.scale);
    it.group.updateMatrixWorld(true);
   }

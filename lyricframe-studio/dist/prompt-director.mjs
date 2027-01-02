@@ -1,10 +1,10 @@
 // Local custom director. Lyrics supply captions and timing only; prompt supplies visuals.
 // No API request, no lyric interpretation, no arbitrary 3D asset generation.
-import {SCENES,shotFor,clamp} from './director.mjs';
+import {SCENES,shotFor,clamp} from './director.mjs?v=flex1';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
-import {LOCATION_FALLBACK} from './storybook-sets.mjs';
+import {LOCATION_FALLBACK,storySeed,STORY_LOCATIONS} from './storybook-sets.mjs?v=flex1';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -53,7 +53,7 @@ Object.assign(aliases.location,{
  rooftop:['rooftop','roof terrace','terrace'],riverside:['riverside','riverbank','river','bridge','waterside'],
  train:['train','train ride','moving train','train deck','on a train','rail journey'],
  fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
- sky:['sky','open sky','floating island','cloud island','cloud world']
+ sky:['sky','open sky','floating island','cloud island','cloud world'],desert:['desert','dunes','sand dunes','oasis'],snow:['snow','snowy mountain','winter wonderland','snowfield'],space:['space','outer space','galaxy','moon surface','cosmos'],castle:['castle','palace','fortress','medieval castle'],underwater:['underwater','underwater castle','ocean floor','underwater world','coral reef']
 });
 aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
 aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
@@ -166,21 +166,94 @@ function find(field,source){
  for(const [key,words] of Object.entries(aliases[field]))for(const word of words){const n=normal(word);if(contains(source,n)&&n.length>score){score=n.length;best=key;}}
  return best;
 }
-const fieldRx=/(?:^|[;,\s])\b(action|location|lighting|setting|shot|camera|transition|cast|mood|prop|atmosphere)\s*[:=]\s*/gi;
+// Flexible creative vocabulary is deliberately separate from strict JSON geometry.
+const fields={action:'action',activity:'action',location:'location',scene:'location',environment:'location',lighting:'lighting',light:'lighting',setting:'lighting',shot:'shot',framing:'shot',camera:'camera',movement:'camera',transition:'transition',edit:'transition',cast:'cast',character:'cast',characters:'cast',mood:'mood',emotion:'mood',prop:'prop',object:'prop',atmosphere:'atmosphere',effects:'atmosphere'};
+const fieldRx=new RegExp('(?:^|[;,|\\s])\\b('+Object.keys(fields).join('|')+')\\s*[:=]\\s*','gi');
+// Find named fields only outside quoted strings and nested objects/arrays.
+// This preserves commas, key names and colors in inline structured lighting.
+function scanFields(text){
+ const depth=new Uint16Array(text.length+1);let level=0,quote='',escape=false;
+ for(let i=0;i<text.length;i++){depth[i]=level+(quote?1:0);const c=text[i];if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c===quote)quote='';continue}if(c==='"'){quote=c;continue}if(c==='{'||c==='[')level++;else if(c==='}'||c===']')level=Math.max(0,level-1)}
+ depth[text.length]=level+(quote?1:0);
+ const matches=[...text.matchAll(fieldRx)].filter(m=>depth[m.index]===0);
+ return {matches,depth};
+}
+const approxRules={
+ action:[[/sing|music|perform|play instrument|concert/,'joy'],[/sleep|rest|nap/,'waiting'],[/chase|sprint|race|escape|climb|swim|explore|fly/,'journey'],[/remember|past|dream|imagine/,'memory'],[/heartbreak|breakup|despair|miss/,'sorrow'],[/embrace|reunion|romantic/,'love'],[/read|study|write|draw|paint/,'letter']],
+ location:[[/underwater|coral|ocean floor|seabed/,'underwater'],[/snow|ice|winter|glacier/,'snow'],[/desert|dune|oasis/,'desert'],[/space|cosmos|galaxy|planet|moon surface/,'space'],[/castle|palace|fortress/,'castle'],[/mountain|rock|canyon/,'hill'],[/heaven|star|moon|celestial/,'sky'],[/ocean|sea|island|harbou?r|dock|pier|lake/,'coast'],[/temple|church|cathedral|fort|plaza|school|college/,'courtyard'],[/hospital|hotel|office|shop|kitchen|studio|apartment|class/,'room'],[/village|town|metro|subway|highway|industrial|factory|city/,'street'],[/waterfall|stream|canal|pond/,'riverside'],[/orchard|plantation|farm|field|blossom/,'meadow'],[/wood|jungle|rainforest/,'forest']],
+ lighting:[[/purple|pink|magenta|ethereal|fantasy|soft/,'dream'],[/backlit|amber|orange|warm|gold/,'gold'],[/bright|white|high key|sun/,'day'],[/black|dark|night|shadow|neon/,'night'],[/blue|cyan|cool|mist/,'blue']],
+ shot:[[/macro|detail|close|portrait|tight/,'close-up'],[/aerial|overhead|top down/,'overhead'],[/wide|long|landscape|establish/,'wide'],[/medium|waist|mid/,'medium']],
+ camera:[[/follow|track|chase|gimbal|steadicam/,'tracking'],[/zoom in|approach|push|forward/,'push-in'],[/zoom out|reverse|retreat|pull/,'pull-out'],[/drone|aerial|flyover/,'aerial'],[/orbit|rotate|spin|arc/,'orbit'],[/rise|crane|boom|lift/,'crane-up'],[/drop|descend|lower/,'crane-down'],[/handheld|shake|shaky/,'handheld'],[/left/,'pan-left'],[/right/,'pan-right'],[/pan|sweep/,'slow-pan']],
+ transition:[[/fade|dissolv|blend/,'cross-dissolve'],[/door|portal|tunnel/,'portal'],[/spin|whip|swish/,'whip'],[/morph|transform|shape/,'morph'],[/wipe|mask|reveal/,'occlusion'],[/pixel|block|tile/,'tile-reveal'],[/match/,'match-cut'],[/flash|light/,'light']],
+ cast:[[/solo|man|male|boy/,'boy'],[/woman|female|girl/,'girl'],[/pair|couple|friends|duo|two/,'couple']],
+ mood:[[/sad|pain|grief|tragic|lonel/,'sorrow'],[/romant|affection|tender/,'love'],[/fun|joy|happy|energy|excit/,'joy'],[/quiet|pensive|relax|calm/,'reflect'],[/dream|nostalg/,'memory'],[/tense|anger|fear/,'conflict']],
+ prop:[[/letter|envelope|message|note/,'letter'],[/flower|rose|blossom/,'flower'],[/book|page|diary/,'book'],[/light|lamp|bulb|fire|candle/,'lantern'],[/car|bus|transport|motor|bike/,'vehicle'],[/star|planet|moon/,'moon'],[/heart|love/,'heart'],[/gift|present/,'gift']],
+ atmosphere:[[/spark|glow|star|bokeh/,'fireflies'],[/fog|haze|smoke|dust|mist/,'dust'],[/flower|petal|blossom/,'petals'],[/rain|drizzl|water/,'rain'],[/snow|ice/,'snow']]
+};
+const fallback={action:'reflect',shot:'medium',camera:'slow-pan',transition:'auto',cast:'auto',mood:'reflect',prop:'none',atmosphere:'dust',lighting:'day'};
+function interpret(field,raw,notes,label){
+ const normalized=normal(raw),exact=resolve(field,raw);
+ if(exact)return exact;
+ const match=find(field,normalized)||approxRules[field]?.find(([rx])=>rx.test(normalized))?.[1];
+ const value=match||(field==='location'?STORY_LOCATIONS[storySeed(normalized)%STORY_LOCATIONS.length]:fallback[field]);
+ notes.push({line:label,field,requested:String(raw).slice(0,160),used:value,approximate:!match});
+ return value;
+}
+const hexColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+const bounded=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):undefined;
+function structuredLighting(raw,direct,notes,label){
+ const value=JSON.parse(raw);if(!value||Array.isArray(value)||typeof value!=='object')return false;
+ const out={};for(const name of ['key','rim','ambient','fog']){
+  const l=value[name];if(!l||typeof l!=='object')continue;
+  const item={};if(hexColor(l.color))item.color=l.color;
+  if(name==='fog'){for(const [k,lo,hi] of [['near',0,150],['far',.1,160]]){const n=bounded(l[k],lo,hi);if(n!==undefined)item[k]=n}}
+  else {const n=bounded(l.intensity,0,5);if(n!==undefined)item.intensity=n;if(name!=='ambient'&&Array.isArray(l.position)&&l.position.length===3&&l.position.every(Number.isFinite))item.position=l.position.map(v=>Math.max(-50,Math.min(50,v)))}
+  if(Object.keys(item).length)out[name]=item;
+ }
+ if(typeof value.shadows==='boolean')out.shadows=value.shadows;
+ if(!Object.keys(out).length)return false;
+ direct.lightingOverrides=out;
+ const color=out.key?.color;
+ direct.lighting=color?(parseInt(color.slice(1,3),16)>parseInt(color.slice(5),16)+20?'gold':parseInt(color.slice(5),16)>parseInt(color.slice(1,3),16)+20?'blue':'day'):'day';
+ return true;
+}
+export function readPromptJSON(text){
+ if(String(text).length>1500000)return null;
+ const input=String(text).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+ if(!/^[{[]/.test(input))return null;
+ try{return JSON.parse(input)}catch{return null}
+}
+function creativeJSON(value){
+ const rows=Array.isArray(value)?value:Array.isArray(value?.shots)?value.shots:Array.isArray(value?.scenes)?value.scenes:Array.isArray(value?.directions)?value.directions:[value];
+ return rows.filter(r=>r&&typeof r==='object').map(r=>{
+  const values=Object.entries(r).filter(([k])=>Object.hasOwn(fields,k.toLowerCase())).map(([k,v])=>fields[k.toLowerCase()]+': '+(typeof v==='object'?JSON.stringify(v):String(v)));
+  const text=[...values,r.description||r.prompt||r.visual||''].filter(Boolean).join('; ');
+  const start=r.start??r.time,end=r.end;
+  return typeof start==='number'&&typeof end==='number'?start+'-'+end+' '+(text||'action: reflect'):text||'action: reflect';
+ }).join('\n');
+}
 const stamp=String.raw`(?:\d+:\d{2}(?::\d{2})?(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`;
 const timed=new RegExp(String.raw`^\s*(?:\[|\*)?\s*(${stamp})\s*(?:-->|[-–—]|to)\s*(${stamp})\s*(?:\]|\*)?\s*[:|]?\s+(.+)$`,'i');
 const clock=s=>{const p=s.replace(',','.').split(':').map(Number);return p.slice(1).some(n=>n>=60)?NaN:p.reduce((a,b)=>a*60+b,0);};
 function parseDirection(value,label){
- const text=value.trim(),direct={},matches=[...text.matchAll(fieldRx)],prose=[];
+ const text=value.trim(),direct={},notes=[],{matches,depth}=scanFields(text),prose=[];
  let end=0;
  for(let i=0;i<matches.length;i++){
   const m=matches[i];if(m.index>end)prose.push(text.slice(end,m.index));
-  const field=m[1].toLowerCase()==='setting'?'lighting':m[1].toLowerCase();
+  const field=fields[m[1].toLowerCase()];
   const start=m.index+m[0].length,limit=matches[i+1]?.index??text.length;
-  const rest=text.slice(start,limit),separator=rest.search(/[;,]/),raw=(separator<0?rest:rest.slice(0,separator)).trim().replace(/[.!]+$/,'');
-  if(!raw)throw Error(label+': missing '+field+' value.');
-  const picked=resolve(field,raw);if(!picked)throw Error(label+': unknown '+field+' "'+raw+'". Use '+options(field).join(', ')+'.');
-  direct[field]=picked;end=start+(separator<0?rest.length:separator+1);
+  let stop=limit;
+  for(let j=start;j<limit;j++)if(depth[j]===0&&';,|'.includes(text[j])){stop=j;break}
+  const raw=text.slice(start,stop).trim().replace(/[.!]+$/,'');
+  if(!raw){notes.push({line:label,field,requested:'empty',used:'automatic',approximate:true});end=Math.min(limit,stop+1);continue;}
+  let done=false;
+  if(field==='lighting'&&raw.startsWith('{'))try{done=structuredLighting(raw,direct,notes,label)}catch{}
+  if(!done){
+   const obj=raw.startsWith('{')?readPromptJSON(raw):null;
+   const scalar=obj&&typeof obj==='object'?(obj.type??obj.name??obj.move??obj.movement??obj.style??obj.kind??raw):raw;
+   direct[field]=interpret(field,String(scalar),notes,label);
+  }
+  end=Math.min(limit,stop+(stop<limit?1:0));
  }
  if(end<text.length)prose.push(text.slice(end));
  const n=normal(prose.join(' '));
@@ -200,7 +273,8 @@ function parseDirection(value,label){
   transition:/\b(?:transition|cut|wipe|sweep|whip pan|focus pull|rack focus|light reveal)\b/.test(n)?find('transition',n):null,
   cast:impliedCast, mood:find('mood',n)};
  for(const [k,v] of Object.entries(guessed))if(v!=null&&direct[k]==null)direct[k]=v;
- return {direction:direct,text,recognized:Object.keys(direct).length};
+ if(!Object.keys(direct).length&&text){direct.action=interpret('action',text,notes,label);direct.location=interpret('location',text,notes,label);}
+ return {direction:direct,text,recognized:Object.keys(direct).length,notes};
 }
 function validateDirection(d,where){
  if(!d.recognized)throw Error(where+': no supported visual instructions found. Try "A couple waits at the station at sunset" or use action:, location:, lighting:, shot:, camera:, transition:.');
@@ -211,12 +285,15 @@ function normalizeDirection(d,style,previous=null){
  const promptLocation=LOCATION_FALLBACK[d.location]||d.location||locationFor({...base,text:''},style,previous);
  const shot=d.shot||shotFor(base);
  return {...base,shot,promptLocation,cinemaLocation,promptShot:d.shot||null,promptTransition:Object.hasOwn(EDIT_LABELS,d.transition)?d.transition:'auto',cinemaTransition:d.transition||'auto',cinemaProp:d.prop||null,cinemaAtmosphere:d.atmosphere||null,promptCast:d.cast||'auto',promptMood:d.mood||key,emotionShift:null,
-  confidence:'prompt',matched:[],negated:[],metaphors:[]};
+  confidence:'prompt',matched:[],negated:[],metaphors:[],...(d.lightingOverrides?{lightingOverrides:d.lightingOverrides}:{})};
 }
 export function compilePrompt(prompt,cues,duration,style='railway',analysis=null){
  if(typeof prompt!=='string'||!prompt.trim())throw Error('Enter a director prompt or switch to Auto director.');
  if(prompt.length>PROMPT_LIMIT)throw Error('Keep the director prompt under '+PROMPT_LIMIT+' characters.');
  if(!Number.isFinite(duration)||duration<=0)throw Error('The project needs a positive duration.');
+ const json=readPromptJSON(prompt);if(json&&typeof json==='object'){if(json.version!==undefined&&Array.isArray(json.shots))throw Error('Full scene-plan JSON belongs in JSON plan mode.');prompt=creativeJSON(json);}
+ else prompt=prompt.trim().replace(/^```(?:[a-z]+)?\s*/i,'').replace(/\s*```$/,'');
+ const notes=[];
  const lines=prompt.split(/\r?\n/).map((text,i)=>({text:text.trim(),number:i+1})).filter(l=>l.text&&!l.text.startsWith('#')),explicit=[],general=[];
  for(const l of lines){
   const m=l.text.match(timed);
@@ -230,12 +307,12 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
  if(explicit.length){
   let last=0,prior=null;
   const generalText=general.map(l=>l.text).join('; ');
-  const common=parseDirection(generalText,'Global prompt').direction;
+  const global=parseDirection(generalText,'Global prompt'),common=global.direction;notes.push(...global.notes);
   // Untimed opening text supplies recognized defaults. Time gaps hold the previous shot.
   for(const span of explicit){
    if(span.start<last-.000001)throw Error('Prompt line '+span.line+': timed directions must be in order and cannot overlap.');
    const parsed=parseDirection(span.raw,'Prompt line '+span.line);
-   validateDirection(parsed,'Prompt line '+span.line);
+   validateDirection(parsed,'Prompt line '+span.line);notes.push(...parsed.notes);
    if(span.start>last+.000001){
     if(prior)prior.end=span.start;
     else blocks.push({start:0,end:span.start,description:generalText||'Opening hold',direction:normalizeDirection(common,style)});
@@ -250,7 +327,7 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
   // Single prose prompt runs across the video. Untimed successive directions
   // split the visual clock evenly, without moving any lyric timestamps.
   for(let i=0;i<segments.length;i++){
-   const parsed=parseDirection(segments[i].text,'Prompt line '+segments[i].number);validateDirection(parsed,'Prompt line '+segments[i].number);
+   const parsed=parseDirection(segments[i].text,'Prompt line '+segments[i].number);validateDirection(parsed,'Prompt line '+segments[i].number);notes.push(...parsed.notes);
    const direction=normalizeDirection(parsed.direction,style,blocks.at(-1)?.direction);
    blocks.push({start:duration*i/segments.length,end:duration*(i+1)/segments.length,description:parsed.text,direction});
   }
@@ -269,9 +346,9 @@ export function compilePrompt(prompt,cues,duration,style='railway',analysis=null
    id:scenes.length,prevKey:scenes.at(-1)?.key??null,continuation:scenes.at(-1)?.promptBlock===bi,storyPhase:'development'};
   scenes.push(scene);
  }
- return {scenes,blocks:blocks.map((b,i)=>({id:i,start:b.start,end:b.end,...b.direction,description:b.description}))};
+ return {scenes,blocks:blocks.map((b,i)=>({id:i,start:b.start,end:b.end,...b.direction,description:b.description})),notes};
 }
 export function promptBrief(lyrics,duration){
- return 'Create a visual shot list for my original voxel-style lyric video in LyricFrame Studio. Lyrics are already timestamped; do not rewrite them. Use the existing assets only. Return just plain text, one non-overlapping visual direction per line, using exact start-end seconds. Cover the full '+(duration>0?duration.toFixed(2):'lyric')+'-second duration. Match visual emotion to the lyrics and vary the camera and transitions. Format:\n0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl; transition: auto\n3-6 action: journey; location: street; lighting: rain; shot: tracking; camera: pan-right; mood: waiting; cast: boy; transition: whip\n\nSupported values:\n'+Object.keys(aliases).map(k=>k+': '+options(k).join(', ')).join('\n')+'\n\nUse only supported values. The transition applies when entering that shot; auto chooses varied edits; cut makes a hard cut.\n\nTimed lyrics:\n'+lyrics;
+ return 'Create a visual shot list for my original voxel-style lyric video in LyricFrame Studio. Lyrics are already timestamped; do not rewrite them. Use the existing assets only. Return just plain text, one non-overlapping visual direction per line, using exact start-end seconds. Cover the full '+(duration>0?duration.toFixed(2):'lyric')+'-second duration. Match visual emotion to the lyrics and vary the camera and transitions. Format:\n0-3 action: waiting; location: station; lighting: sunset; shot: close-up; camera: push-in; mood: sorrow; cast: girl; transition: auto\n3-6 action: journey; location: street; lighting: rain; shot: tracking; camera: pan-right; mood: waiting; cast: boy; transition: whip\n\nSupported values:\n'+Object.keys(aliases).map(k=>k+': '+options(k).join(', ')).join('\n')+'\n\nPrefer the listed canonical values for exact control. Natural descriptions and unfamiliar terms receive a best-effort interpretation, so do not invent exact assets unless supplying full JSON geometry. Inline lighting objects may specify key, rim, ambient, fog and shadows. The transition applies when entering that shot; auto chooses varied edits; cut makes a hard cut.\n\nTimed lyrics:\n'+lyrics;
 }
 export {EDIT_LABELS,LOCATIONS};

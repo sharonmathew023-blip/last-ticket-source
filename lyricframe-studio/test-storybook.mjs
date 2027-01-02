@@ -23,7 +23,7 @@ assert.ok(c.plan.shots.every(s=>s.caption.placement==='top'&&s.cinema.saturation
 const customSame=compilePrompt('0-2 action: love; location: meadow; prop: heart\n2-4 action: joy; location: meadow; prop: heart\n4-6 action: joy; location: library; prop: book',[{start:0,end:6,text:'Original sample'}],6);
 const m=buildCinemaPlan(customSame.scenes,6,[{start:0,end:6,text:'Original sample'}]).plan;
 assert.equal(m.shots[0].transition.move,'cut');assert.equal(m.shots[1].transition.move,'portal');assert.equal(m.shots[1].transition.target,'visual_door');
-console.log('PASS: 16 distinct named story sets, lyric-dependent scene selection, no forced lantern, train-deck grounding, clear storybook palettes, and motivated transitions.');
+console.log('PASS: '+STORY_LOCATIONS.length+' distinct named story sets, lyric-dependent scene selection, no forced lantern, train-deck grounding, clear storybook palettes, and motivated transitions.');
 const {audioArtSeed,wardrobeColors}=await import('./dist/storybook-sets.mjs');
 const {createProject,parseProject}=await import('./dist/director.mjs');
 const pcm=(f)=>({length:8192,sampleRate:44100,numberOfChannels:1,getChannelData:()=>Float32Array.from({length:8192},(_,i)=>Math.sin(i*f)*.4)});
@@ -34,3 +34,14 @@ const x=seeded(seeds[0]),y=seeded(seeds[1]);assert.notDeepEqual(x.raw,y.raw);ass
 for(const z of [x,y]){const cast=z.plan.objects.filter(d=>d.rig);assert.ok(cast.every(d=>d.wardrobe===cast[0].wardrobe));assert.ok(Object.keys(wardrobeColors(cast[0].wardrobe,'boy')).length>0);}
 const saved=parseProject(createProject({text:'0-2 A new day',artSeed:seeds[0]}));assert.equal(saved.artSeed,seeds[0]);
 console.log('PASS: identical lyric text with distinct audio fingerprints creates distinct reproducible art direction; wardrobe remains coherent within each song.');
+
+const {castAppearance}=await import('./dist/storybook-sets.mjs');
+const xCast=x.plan.objects.filter(o=>o.rig),yCast=y.plan.objects.filter(o=>o.rig);
+assert.ok(xCast.every(o=>Number.isInteger(o.characterSeed)));
+assert.notDeepEqual(xCast.map(o=>castAppearance(o.characterSeed,o.rig)),yCast.map(o=>castAppearance(o.characterSeed,o.rig)),'different audio changes original cast design');
+assert.deepEqual(xCast,seeded(seeds[0]).plan.objects.filter(o=>o.rig),'same song keeps stable cast geometry');
+const designs=Array.from({length:32},(_,n)=>castAppearance(n,'girl'));assert.equal(new Set(designs.map(o=>o.hair)).size,4);assert.equal(new Set(designs.map(o=>o.outfit)).size,3);assert.ok(new Set(designs.map(o=>JSON.stringify(o.colors))).size>4);
+console.log('PASS: stable song-specific characters with varied hairstyles, costume silhouette, complexion, accessories.');
+
+const reunion=planFor('0-2 A warm reunion in a sunflower field\n2-4 Our hearts dance by the river');
+assert.equal(reunion.groups[0].cast,'couple','a reunion should show both characters');

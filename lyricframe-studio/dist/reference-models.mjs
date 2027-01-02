@@ -12,19 +12,20 @@ export function referenceModels({root,group,box,rng}){
  function ring(p,y,z,R,u,fill,edge){
   for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){let r=Math.hypot(i,j);if(r<R+.35)box(p,i*u,y+j*u,z,u*1.002,u*1.002,r<R-.65?.13:.21,r<R-.65?fill:edge)}
  }
-function detailedCharacter(side,parent=root,wardrobe='railway'){
+function detailedCharacter(side,parent=root,wardrobe='railway',appearance=null){
  const girl=side>0,skin=girl?'dd8658':'ce7349',light=girl?'ffba86':'f3a673',shadow=girl?'ce6144':'b4593d',
  hair=girl?'351e32':'251b2a',mid=girl?'542836':'43282a',high=girl?'713d42':'633633',
  suit=girl?'e42561':'215ac5',trim=girl?'ff6d76':'3e9df6',belt=girl?'aa185a':'193077',pants=girl?'461d53':'20365d',
  shoes=girl?'ff9923':'2981eb',sole='fff0c5',black='201523'
  const base=group(parent),hips=group(base),body=group(hips),head=group(body,0,1.606,.015)
+ const hairStyle=appearance?.hair||(girl?'braids':'swept'),outfit=appearance?.outfit||(girl?'dress':'jacket');
  // Neck, jacket, sash and seams
  box(body,0,.914,0,.39,.35,.41,shadow)
  box(body,0,.441,0,.862,.907,.543,suit)
  box(body,0,.775,0,.942,.261,.596,trim)
  box(body,0,.079,0,.909,.167,.57,belt)
  box(hips,0,-.018,0,.801,.292,.502,pants)
- if(girl){
+ if(girl&&outfit==='dress'){
   box(hips,0,.0,0,1.041,.335,.687,'bd1857')
   box(hips,0,-.177,0,1.187,.188,.741,'f73e59')
   box(hips,0,-.252,0,1.197,.058,.751,'ffe064')
@@ -34,6 +35,12 @@ function detailedCharacter(side,parent=root,wardrobe='railway'){
   for(let i=0;i<7;i++)box(body,.402-i*.126,.879-i*.109,.361,.314,.142,.151,i%2?'ff9427':'ffba36')
   for(let i=-2;i<=2;i++)cube(body,i*.107,.654+abs(i)*.083,.466,.081,gold)
   cube(body,0,.612,.49,.133,lemon)
+ }else if(girl){
+  const length=outfit==='coat'?.56:.28;
+  box(hips,0,-.10,0,.98,length,.66,suit);
+  box(body,0,.5,.31,.11,.68,.052,trim);
+  for(let i=0;i<3;i++)cube(body,.1,.3+i*.22,.354,.075,gold);
+  box(body,0,.12,.03,.91,.11,.60,trim);
  }else{
   box(body,0,.471,.29,.375,.845,.061,cream)
   for(let s of sides){
@@ -42,10 +49,17 @@ function detailedCharacter(side,parent=root,wardrobe='railway'){
    box(body,s*.278,.823,.311,.234,.192,.186,suit)
    cube(body,s*.227,.281,.407,.05,cream)
   }
+  if(outfit==='hoodie'){
+   box(body,0,.86,-.28,.71,.33,.35,trim);
+   for(const k of sides)box(body,k*.13,.58,.38,.042,.4,.05,cream);
+  }else if(outfit==='shirt'){
+   for(let i=0;i<4;i++)cube(body,0,.24+i*.19,.34,.058,belt);
+  }else{
   box(body,0,.831,.34,.675,.223,.26,'fb531c')
   box(body,-.211,.661,.392,.178,.343,.112,'ff7626',-.26)
   box(body,-.24,.52,.402,.195,.077,.133,cream,-.26)
   box(body,0,.704,.36,.431,.09,.215,'c42a25')
+  }
  }
  // A stepped jaw, ears, nose, highlights and rosy cheeks
  box(head,0,.019,0,1.453,1.17,1.193,skin)
@@ -90,13 +104,13 @@ function detailedCharacter(side,parent=root,wardrobe='railway'){
  }
  if(!girl){
   for(let i=0;i<8;i++){
-   let x=-.714+i*.205,h=[.22,.281,.113,.19,.154,.107,.23,.226][i]
+   let x=-.714+i*.205,h=hairStyle==='crop'?.08:hairStyle==='quiff'?(.16+.3*Math.sin(i*Math.PI/8)**2):[.22,.281,.113,.19,.154,.107,.23,.226][i]
    box(head,x,.515-h/2,.697,.212,h+.209,.179,i%3===0?mid:hair)
-   box(head,x,.771+.086*sin(i*3.1+1),.539,.211,.29,.55,mid)
+   box(head,x,.771+.086*sin(i*3.1+1)+(hairStyle==='quiff'?.16*sin(i*Math.PI/8):hairStyle==='crop'?-.11:0),.539,.211,hairStyle==='crop'?.13:.29,.55,mid)
    if(i%3!==0)box(head,x,.79+.1*cos(i*2),.822,.161,.073,.046,high)
   }
   // The railway cap belongs to rail stories; other outfits keep the styled hair.
-  if(wardrobe==='railway'){
+  if(wardrobe==='railway'||hairStyle==='cap'){
   box(head,0,.746,-.036,1.72,.46,1.56,'204f99')
   box(head,0,.994,-.047,1.4,.164,1.32,'2379dd')
   box(head,0,.618,0,1.755,.107,1.597,'182b57')
@@ -111,7 +125,7 @@ function detailedCharacter(side,parent=root,wardrobe='railway'){
   box(head,0,.815,.96,.123,.123,.036,cream,.785)
   }
  }else{
-  box(head,0,-.061,-.475,1.699,1.499,.671,hair)
+  box(head,0,hairStyle==='bob'?.10:-.061,-.475,1.699,hairStyle==='bob'?1.17:1.499,.671,hair)
   for(const s of sides){
    for(let i=0;i<4;i++){
     box(head,s*(.101+.193*i),.592-.084*i,.706,.222,.305,.144,i%3?hair:mid)
@@ -119,23 +133,28 @@ function detailedCharacter(side,parent=root,wardrobe='railway'){
    }
    box(head,s*.723,-.157,.32,.109,.686,.334,hair)
    box(head,s*.682,.776,-.14,.349,.303,.732,hair)
-   let braid=group(head,s*.714,-.226,-.493)
+   if(hairStyle==='braids'){let braid=group(head,s*.714,-.226,-.493)
    for(let j=0;j<4;j++)cube(braid,s*.06*sin(j*4),-.191-j*.24,.023*j,.389-j*.033,j%2?mid:hair)
    box(braid,0,-1,.09,.293,.152,.321,'ffa423')
    cube(braid,0,-1.162,.116,.24,hair)
    trails.push(braid)
+   }else if(hairStyle==='long'){let lock=group(head,s*.64,-.20,-.49);box(lock,0,-.43,0,.39,1.08,.46,hair);box(lock,0,-.83,.12,.29,.39,.30,mid);trails.push(lock)}
   }
-  for(let s of sides){
+  if(hairStyle==='bun'){box(head,0,.79,-.63,.71,.58,.68,mid);box(head,0,1.01,-.63,.56,.20,.54,hair)}
+  if(hairStyle==='braids')for(let s of sides){
    box(head,s*.685,.75,-.386,.621,.54,.759,mid)
    box(head,s*.724,.931,-.345,.475,.298,.566,hair)
    box(head,s*.743,.621,.045,.507,.134,.164,'ff5368',-.258*s)
   }
   // A sun-coloured flower and small pearl drops
-  const flower=group(head,.706,.524,.728)
+  if(!appearance||appearance.accessory==='hairclip'){const flower=group(head,.706,.524,.728)
   for(let i=0;i<5;i++)cube(flower,.176*sin(i*1.257),.176*cos(i*1.257),0,.202,i%2?'ffb01b':'ffdb44')
   cube(flower,0,0,.102,.202,rose)
-  for(let i=0;i<4;i++)cube(head,.85,.346-i*.103,.489-i*.068,.122,cream)
+  for(let i=0;i<4;i++)cube(head,.85,.346-i*.103,.489-i*.068,.122,cream)}
  }
+ if(appearance?.accessory==='glasses'){for(const s of sides){const x=s*.34;for(const y of [-.20,.12])box(head,x,y,.735,.38,.035,.04,ink);for(const dx of [-.18,.18])box(head,x+dx,-.04,.735,.035,.33,.04,ink)}box(head,0,-.035,.735,.33,.04,.04,ink)}
+ if(appearance?.accessory==='scarf'){box(body,0,.85,.33,.74,.18,.18,trim);box(body,.26,.62,.38,.19,.37,.10,trim)}
+ if(appearance?.headWidth&&head.scale?.set)head.scale.set(appearance.headWidth,1,1);
  // Two arms and two legs, each with its own functioning joint
  const limbs=sides.map(s=>{
   const arm=group(body,s*.502,.736,.015),fore=group(arm,0,-.487),hand=group(fore,0,-.414)

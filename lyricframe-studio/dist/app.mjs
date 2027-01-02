@@ -1,12 +1,12 @@
 import {preparePixelFonts} from './pixel-font.mjs';
 import {locationFor,LOCATIONS} from './staging.mjs';
 import {transitionAt,buildEditPlan,EDIT_LABELS} from './transitions.mjs';
-import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs';
-import {compilePrompt,promptBrief} from './prompt-director.mjs';
-import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs';
-import {audioArtSeed} from './storybook-sets.mjs';
-import {createPlayer,parsePlan,duration as planDuration,buildPrompt} from './scene-plan.mjs';
-import {createRenderer} from './renderer.mjs';
+import {SCENES,parseLyrics,buildStoryboard,sceneAt,overrideScene,analyseAudio,timeLabel,clamp,DEMO_TEXT,createProject,parseProject} from './director.mjs?v=flex1';
+import {compilePrompt,promptBrief,readPromptJSON} from './prompt-director.mjs?v=flex1';
+import {autoPrompt,buildCinemaPlan} from './auto-cinema.mjs?v=flex1';
+import {audioArtSeed} from './storybook-sets.mjs?v=flex1';
+import {createPlayer,parsePlan,duration as planDuration,buildPrompt} from './scene-plan.mjs?v=flex1';
+import {createRenderer} from './renderer.mjs?v=flex1';
 import {canProbeOffline,detectOfflineMode,exportOffline} from './offline-export.mjs';
 await preparePixelFonts();
 const $=id=>document.getElementById(id),audio=new Audio(),canvas=$('videoCanvas');
@@ -76,10 +76,14 @@ function renderStoryboard(){
 function generate({keepOverrides=true,notify=true,restoredOverrides=null,duration=null}={}){
  clearTimeout(autoTimer);pause();error();promptError();let promptFailure=false;
  try{
-  const mode=app.directorMode;
+  let mode=app.directorMode;
+  const pasted=mode==='prompt'?readPromptJSON($('directorPrompt').value):null;
+  if(pasted&&Array.isArray(pasted.shots)&&(pasted.version!==undefined||pasted.objects||pasted.shots[0]?.object)){
+   $('scenePlanInput').value=JSON.stringify(pasted,null,2);promptMode('json',{dirty:false});mode='json';
+  }
   let rawJson;if(mode==='json'){promptFailure=true;rawJson=jsonValue();if(!$('lyricInput').value.trim()&&typeof rawJson.lyrics==='string')$('lyricInput').value=rawJson.lyrics;}
   const parsed=parseLyrics($('lyricInput').value,duration||app.pcm?.duration||0);
-  let scenes,blocks=[],result;
+  let scenes,blocks=[],result,interpretations=[];
   const autoScenes=buildStoryboard(parsed.cues,parsed.duration,app.analysis);
   if(mode==='json'){
    const plan=parsePlan(JSON.stringify(rawJson),{cues:parsed.cues});if(Math.abs(planDuration(plan)-parsed.duration)>.075)throw Error('JSON plan duration must match the timed lyrics or uploaded audio ('+parsed.duration.toFixed(3)+'s).');
@@ -90,14 +94,14 @@ function generate({keepOverrides=true,notify=true,restoredOverrides=null,duratio
    promptFailure=true;
    if(mode==='auto')$('directorPrompt').value=autoPrompt(autoScenes,parsed.duration,app.style,cinemaSeed());
    const compiled=compilePrompt($('directorPrompt').value,parsed.cues,parsed.duration,app.style,app.analysis);
-   scenes=compiled.scenes;blocks=compiled.blocks;
+   scenes=compiled.scenes;blocks=compiled.blocks;interpretations=compiled.notes||[];
    const signature=promptSignature(),old=restoredOverrides??(keepOverrides&&app.generatedDirection===signature?app.scenes.filter(s=>s.confidence==='manual'):[]);
    for(const sc of scenes){const saved=old.find(o=>Math.abs(o.start-sc.start)<.001&&Math.abs(o.end-sc.end)<.001&&o.text===sc.text);if(saved&&SCENES[saved.key])scenes[sc.id]=overrideScene(sc,saved.key);}
    result=buildCinemaPlan(scenes,parsed.duration,parsed.cues,app.style,cinemaSeed());promptFailure=false;
   }
   app.cues=parsed.cues;app.duration=parsed.duration;app.scenes=scenes;app.promptBlocks=blocks;app.generatedDirection=promptSignature();app.dirty=false;app.time=0;
   setCinema(result.raw,result.plan,result.groups);
-  if(mode!=='json'){$('scenePlanInput').value=JSON.stringify({...result.raw,lyrics:$('lyricInput').value},null,2);$('promptStatus').textContent=result.plan.shots.length+' cinematic shots · '+parsed.cues.length+' exact lyric cues · '+(mode==='auto'?'auto-generated from lyrics':'prompt applied');}
+  if(mode!=='json'){$('scenePlanInput').value=JSON.stringify({...result.raw,lyrics:$('lyricInput').value},null,2);$('promptStatus').textContent=result.plan.shots.length+' cinematic shots · '+parsed.cues.length+' exact lyric cues · '+(mode==='auto'?'auto-generated from lyrics':'prompt applied')+(interpretations.length?' · '+interpretations.length+' creative terms interpreted: '+interpretations.slice(0,4).map(n=>n.requested+' → '+n.used).join('; ')+(interpretations.length>4?' …':''):'');$('promptStatus').title=interpretations.map(n=>n.line+' '+n.field+': '+n.requested+' → '+n.used).join('\n');}
   if(app.audioFile)audio.currentTime=0;renderStoryboard();draw(true);updateButtons();paintWave();save();if(notify)toast('Cinematic storyboard generated · '+result.plan.shots.length+' shots');return true;
  }catch(e){(promptFailure?promptError:error)(e.message);app.dirty=true;updateButtons();return false}
 }
@@ -258,7 +262,14 @@ $('autoDirector').onclick=()=>{if(app.directorMode!=='auto')promptMode('auto');}
 $('customDirector').onclick=()=>{if(app.directorMode!=='prompt')promptMode('prompt');};
 $('jsonDirector').onclick=()=>{if(app.directorMode!=='json')promptMode('json');};$('scenePlanInput').oninput=markDirty;
 $('renderLook').onchange=()=>{app.look=$('renderLook').value;disposeCinema();cinemaFailure=false;draw(true);updateButtons();save();};
-$('directorPrompt').oninput=markDirty;$('clearPrompt').onclick=()=>{$('directorPrompt').value='';markDirty();$('directorPrompt').focus();};
+$('directorPrompt').oninput=markDirty;$('directorPrompt').addEventListener('paste',event=>{
+ const value=event.clipboardData?.getData('text/plain');if(!value)return;
+ const parsed=readPromptJSON(value);
+ if(parsed&&Array.isArray(parsed.shots)&&(parsed.version!==undefined||parsed.objects||parsed.shots[0]?.object)){
+  event.preventDefault();$('scenePlanInput').value=value;promptMode('json');
+  $('directorNotice').replaceChildren(document.createTextNode('Detected scene-plan JSON. Generate to validate and render it.'),node('small','','Local processing · no paid API required'));
+ }
+});$('clearPrompt').onclick=()=>{$('directorPrompt').value='';markDirty();$('directorPrompt').focus();};
 $('promptHelp').onclick=()=>{const hidden=$('promptDetails').hidden;$('promptDetails').hidden=!hidden;$('promptHelp').setAttribute('aria-expanded',String(hidden));};
 $('promptExample').onclick=()=>{
  let d=app.duration;try{d=parseLyrics($('lyricInput').value,app.pcm?.duration||0).duration}catch{}
