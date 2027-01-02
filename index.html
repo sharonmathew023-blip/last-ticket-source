@@ -48,7 +48,7 @@
         <div id="promptControls">
           <label class="prompt-label" for="directorPrompt">Cinematic shot plan</label>
           <textarea id="directorPrompt" maxlength="16000" spellcheck="true" placeholder="A boy waits alone at the station at sunset. Close-up, slow push in.&#10;&#10;Or: 0-3 action: waiting; location: station&#10;3-6 action: journey; location: street; transition: whip"></textarea>
-          <div class="field-footer prompt-tools"><button type="button" class="inline-btn" id="promptExample">Example</button><button type="button" class="inline-btn" id="copyBrief">Copy AI brief</button><button type="button" class="inline-btn" id="copyGenerated">Copy shot plan</button><button type="button" class="inline-btn" id="newTake">New take</button><button type="button" class="inline-btn" id="clearPrompt">Clear</button></div>
+          <div class="field-footer prompt-tools"><button type="button" class="inline-btn" id="promptExample">Example</button><button type="button" class="inline-btn" id="copyBrief">Copy keyword brief</button><button type="button" class="inline-btn" id="copyGenerated">Copy shot plan</button><button type="button" class="inline-btn" id="advancedBrief">AI cinematic plan →</button><button type="button" class="inline-btn" id="newTake">New take</button><button type="button" class="inline-btn" id="clearPrompt">Clear</button></div>
           <p id="promptStatus" class="prompt-status" role="status">Analyzes your lyrics and generates a timed cinematic prompt locally.</p>
           <div class="help-box prompt-guide" id="promptDetails" hidden>
             <strong>Direct the integrated cinematic engine.</strong>
@@ -63,10 +63,10 @@
           <label class="prompt-label" for="scenePlanInput">Cinematic scene plan JSON</label>
           <textarea id="scenePlanInput" rows="7" spellcheck="false" placeholder="Paste a validated version 2 scene plan here"></textarea>
           <div class="field-footer"><button class="inline-btn" id="copyJsonBrief">Copy AI JSON brief</button><button class="inline-btn" id="copyScenePlan">Copy generated JSON</button></div>
-          <p class="prompt-status">Paste a plan here and generate without leaving Studio.</p>
+          <p class="prompt-status">Use the same timed prompt to design original 3D sets, acting and transitions in your AI chat. Paste its JSON here and generate in this Studio.</p><label class="prompt-label" for="aiDirection">Creative direction (optional timed shot plan)</label><textarea id="aiDirection" rows="4" spellcheck="true" placeholder="Your scene ideas and timed shot plan"></textarea>
         </div>
         <p id="promptError" class="error" role="alert" hidden></p>
-        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · low-power</option></select>
+        <label class="prompt-label" for="renderLook">Render quality</label><select id="renderLook"><option value="balanced">Balanced · cinematic phone preview</option><option value="film">Film · HDR & volumetrics</option><option value="classic">Classic · legacy low-power</option></select>
       </section>
       <div class="generate-wrap"><button id="generateBtn" class="button primary generate"><span>✦</span> Generate storyboard</button><p><span class="privacy-dot"></span> Audio stays on your device</p></div>
     </aside>

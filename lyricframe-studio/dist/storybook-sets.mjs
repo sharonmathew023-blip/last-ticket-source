@@ -41,38 +41,92 @@ const roof=def('rooftop_deck',[b([7,.14,5],[0,-.06,-.5],'#ccb4a5'),b([7,.54,.18]
 const fair=def('festival_arch',[...[-1,1].map(s=>b([.3,4.65,.32],[s*2.2,2.33,0],'#965c6e','matte','wood')),b([4.8,.29,.32],[0,4.7,0],'#c47b89'),...range(13,i=>b([.19,.19,.19],[-2.2+i*.37,4.33-.24*Math.sin(i*Math.PI/12),.18],i%3===0?'#ffd447':i%3===1?'#ff9fa8':'#a8e6df','emissive'))]);
 const skyisland=def('floating_island',[b([6,.3,4.6],[0,-.15,0],'#8bd56b'),b([5.3,.7,4],[0,-.63,0],'#bd955f'),b([3.8,.75,2.9],[0,-1.32,0],'#af8050'),b([2.6,.7,1.9],[0,-2,0],'#986b48'),b([1.1,.42,.9],[0,-2.55,0],'#805842')]);
 const bookPortal=def('storybook_frame',[b([.40,4.45,.65],[-1.84,2.23,0],'#a87342','matte','wood'),b([.40,4.45,.65],[1.84,2.23,0],'#a87342','matte','wood'),b([4.08,.35,.72],[0,4.57,0],'#e4b252'),b([4.22,.1,.78],[0,4.77,0],'#ffe5a3'),...[-1,1].map(s=>b([.16,3.9,.08],[s*2.05,2.35,.37],'#f3d38c'))]);
-export const STORY_DEFS=[clouds,tree,sunflower,tulip,terrain,train,rails,bench,bookshelf,reading_table,window,stall,tower,cafe,bridge,river,sand,palm,roof,fair,skyisland,bookPortal];
+
+// Cutaway interiors: the front is deliberately open for the cinematic camera;
+// window apertures are genuine holes, with landscapes visible behind.
+const carriage=def('carriage_interior',[
+ b([7.6,.24,6.8],[0,-.12,-.5],'#235851','metal'),
+ ...range(15,i=>b([.49,.045,6.65],[-3.45+i*.49,.023,-.5],i%3?'#a9744e':'#c49465','matte','wood')),
+ b([7.5,1.05,.24],[0,.55,-3.7],'#226a71','matte','clay'),
+ b([7.5,.87,.25],[0,4.05,-3.7],'#e7d8b2','matte','clay'),
+ ...[-3.55,0,3.55].map(x=>b([.29,2.95,.28],[x,2.28,-3.7],'#a77748','matte','wood')),
+ ...[-1,1].flatMap(s=>[
+ b([3.15,.12,.31],[s*1.76,1.07,-3.55],'#ceab77','matte','wood'),
+ b([3.15,.12,.31],[s*1.76,3.55,-3.55],'#ceab77','matte','wood'),
+ b([.12,2.48,.19],[s*1.76,2.31,-3.55],'#ae865c','matte','wood'),
+ b([.29,1.02,6.8],[s*3.77,.5,-.5],'#27777e'),
+ b([.29,.75,6.8],[s*3.77,4.08,-.5],'#e9d1a6'),
+ b([.28,3.28,.3],[s*3.77,2.45,-.5],'#99704e','matte','wood'),
+ b([.35,3.4,.3],[s*3.77,2.45,-3.63],'#99704e','matte','wood')]),
+ b([7.6,.19,6.8],[0,4.57,-.5],'#967c62','matte','wood'),
+ ...range(3,i=>b([1.28,.12,.38],[0,4.39,-2.75+i*2.05],'#ffdc9a','emissive')),
+ b([4.08,.15,1.05],[0,.55,-.34],'#59516a','matte','weave'),
+ b([4.08,.15,.98],[0,.69,-.34],'#b56463','matte','weave'),
+ b([4.08,.62,.24],[0,1.04,-.88],'#ad565a','matte','weave'),
+ ...[-1,1].map(x=>b([.18,.57,.75],[x*1.83,.28,-.34],'#5a5152','metal'))
+]);
+const roomShell=def('room_shell',[
+ b([10.4,.24,18],[0,-.12,3],'#9c6544','matte','wood'),
+ ...range(19,i=>b([.54,.04,18],[-4.85+i*.54,.022,3],i%3?'#bc906b':'#d7aa79','matte','wood')),
+ b([8.4,1.15,.23],[0,.575,-4.85],'#d7aa84','matte','clay'),
+ b([10.4,4.2,.23],[0,5.50,-4.85],'#c9a487','matte','clay'),
+ ...[-1,1].flatMap(x=>[
+ b([3.4,2.8,.23],[x*3.5,2.5,-4.85],'#d7aa84','matte','clay'),
+ b([.18,2.8,.19],[x*1.8,2.5,-4.65],'#774c3b','matte','wood'),
+ b([.21,7.6,18],[x*5.18,3.78,3],'#e5bc91','matte','clay'),
+ b([.20,.14,18],[x*5.05,.12,3],'#8f5b43','matte','wood')]),
+ b([3.75,.16,.33],[0,1.15,-4.65],'#96684b','matte','wood'),
+ b([3.75,.15,.23],[0,3.40,-4.65],'#96684b','matte','wood'),
+ b([.13,2.25,.2],[0,2.28,-4.65],'#96684b','matte','wood'),
+ b([3.75,.10,.19],[0,2.28,-4.65],'#96684b','matte','wood'),
+ ...[-1,1].flatMap(x=>range(5,i=>b([.22,2.86,.28],[x*(1.47+i*.17),2.70,-4.51],i%2?'#c67679':'#e4ac9f','matte','weave'))),
+ b([3.2,.045,2.6],[0,.055,.18],'#a9737e','matte','weave'),
+ ...range(4,i=>b([2.95,.016,.11],[0,.085,-.87+i*.68],'#edbc99','matte','weave'))
+]);
+const festiveWheel=def('festival_wheel',[
+ ...[-1,1].map(x=>b([.23,5.2,.34],[x*1.34,2.5,0],'#427d91','metal','pixel',[0,0,x*.22])),
+ b([.68,.68,.54],[0,4.05,0],'#edb454','metal'),
+ ...range(12,i=>{const a=i*Math.PI/6,x=Math.sin(a),y=Math.cos(a);return [
+ b([.13,2.92,.13],[1.46*x,4.05+1.46*y,0],'#dfac69','metal','pixel',[0,0,-a]),
+ b([.22,.82,.23],[2.88*x,4.05+2.88*y,0],'#ffcf72','emissive','pixel',[0,0,(-a-Math.PI/2)%(Math.PI*2)]),
+ b([.64,.42,.60],[2.88*x,3.89+2.88*y,.2],['#cb5977','#3d9cb3','#e6b447'][i%3]),
+ b([.56,.08,.63],[2.88*x,4.20+2.88*y,.2],'#f5d29c')]
+ })
+]);
+const festivalLantern=def('festival_lantern',[b([.09,1.42,.09],[0,.71,0],'#774a5d','metal'),b([.50,.56,.50],[0,1.51,0],'#ffd37f','emissive'),b([.63,.10,.63],[0,1.86,0],'#c46c81'),b([.54,.11,.54],[0,1.19,0],'#875066')]);
+
+export const STORY_DEFS=[clouds,tree,sunflower,tulip,terrain,train,rails,bench,bookshelf,reading_table,window,stall,tower,cafe,bridge,river,sand,palm,roof,fair,skyisland,bookPortal,carriage,roomShell,festiveWheel,festivalLantern];
 // FNV-1a seeded by scene words and the user's prompt; repeatable seeking/export.
 export function storySeed(text){let n=2166136261;for(const c of String(text??'')){n=Math.imul(n^c.charCodeAt(0),16777619)}return n>>>0}
 const groups={
- room:['arched_window','reading_table'],library:['bookshelf','reading_table'],cafe:['cafe_front','reading_table'],courtyard:['market_stall','storybook_tree'],
- street:['townhouse','market_stall'],station:['rail_track','teal_train'],train:['teal_train','rail_track'],
+ room:['room_shell','reading_table'],library:['bookshelf','reading_table'],cafe:['cafe_front','reading_table'],courtyard:['market_stall','storybook_tree'],
+ street:['townhouse','market_stall'],station:['rail_track','teal_train'],train:['carriage_interior','terraced_hill'],
  garden:['storybook_tree','park_bench'],meadow:['sunflower','terraced_hill'],forest:['storybook_tree','terraced_hill'],
- hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','market_stall'],sky:['floating_island','cotton_cloud']
+ hill:['terraced_hill','park_bench'],coast:['shore','palm'],riverside:['river_ribbon','wood_bridge'],rooftop:['rooftop_deck','townhouse'],fair:['festival_arch','festival_wheel'],sky:['floating_island','cotton_cloud']
 };
 export function buildStorySet(location,seed,setting,action){
  const out=[],scatter=[],day=!['night','blue','rain'].includes(setting),r=(n)=>((Math.imul(seed^(n*7919),1664525)+1013904223)>>>0)/4294967296;
  const put=(id,object,position,scale=1,rotation=[0,0,0])=>out.push({id,object,position,rotation,scale:[scale,scale,scale]});
- const scenic=!['room','library','cafe'].includes(location);
+ const scenic=!['room','library','cafe','train'].includes(location);
  const flora=(amount,kind='tulip')=>scatter.push({object:kind,count:amount,region:[-8,-12,8,4],avoid:[-2.45,-8,2.45,5],seed:seed>>>0,scale:kind==='sunflower'?[.55,1.12]:[.65,1.4]});
  const landscapes=()=>{put('horizon_hill','terraced_hill',[0,0,0]);for(let i=0;i<3;i++)put('scenic_tree'+i,'storybook_tree',[(i%2?-1:1)*(4.6+i*1.0),0,-6-i*2],.74+r(i)*.42);};
  let deck=0;
  switch(location){
- case 'room':put('room_window','arched_window',[0,0,-3]);put('reading_desk','reading_table',[-2.8,0,-1],.84);break;
+ case 'room':put('room_interior','room_shell',[0,0,0]);put('reading_desk','reading_table',[-2.85,0,-2],.76);put('room_landscape','terraced_hill',[0,0,-1]);break;
  case 'library':put('bookcase_left','bookshelf',[-2.4,0,-3.5],1.02);put('bookcase_right','bookshelf',[2.4,0,-3.5],1.02);put('reading_desk','reading_table',[0,0,-.8],.82);break;
  case 'cafe':put('coffee_front','cafe_front',[0,0,-4],1.35);put('cafe_table','reading_table',[2.4,0,-.7],.8);put('cafe_tree','storybook_tree',[-4,0,-4],.78);break;
  case 'courtyard':put('garden_arch','storybook_frame',[0,0,-5]);put('courtyard_stall','market_stall',[3.1,0,-4],.85);put('court_tree','storybook_tree',[-3.6,0,-5],.9);flora(35);break;
  case 'street':for(let i=0;i<3;i++)put('street_home'+i,'townhouse',[(i-1)*3.5,0,-7.8],1.08);put('street_market','market_stall',[-3.9,0,-2.5],.81);put('street_seat','park_bench',[3.1,0,-3],.76);break;
  case 'station':put('station_track','rail_track',[3.4,0,-5]);put('station_train','teal_train',[3.7,3,-5.6],.84,[0,-Math.PI/2,0]);put('station_seat','park_bench',[-2.8,0,-3],.83);put('station_frame','storybook_frame',[0,0,-6],1);break;
- case 'train':deck=3.035;put('running_track','rail_track',[0,0,-3]);put('hero_train','teal_train',[0,deck-.085,-.2]);landscapes();flora(48);break;
+ case 'train':put('train_cabin','carriage_interior',[0,0,0]);put('train_landscape','terraced_hill',[0,-.7,-1]);for(let i=0;i<3;i++)put('passing_tree'+i,'storybook_tree',[(i-1)*4.4,0,-8-i*1.8],.88);break;
  case 'meadow':landscapes();flora(76,'sunflower');flora(40);break;
  case 'forest':landscapes();for(let i=0;i<5;i++)put('forest_tree'+i,'storybook_tree',[(i%2?-1:1)*(3.8+r(i)*1.4),0,-2-i*1.9],1.15+r(i+4)*.32);flora(48);break;
  case 'hill':landscapes();put('overlook_seat','park_bench',[2.5,0,-2],.89);flora(27,'sunflower');break;
  case 'coast':put('shore','shore',[0,0,0]);put('coast_palm_l','palm',[-3.5,0,-3.4],1.25);put('coast_palm_r','palm',[3.9,0,-5.4],.9);break;
  case 'riverside':landscapes();put('river','river_ribbon',[0,0,-4]);put('bridge','wood_bridge',[0,0,0]);deck=.22;flora(28);break;
  case 'rooftop':deck=.12;put('roof','rooftop_deck',[0,0,0]);for(let i=0;i<3;i++)put('roof_city'+i,'townhouse',[(i-1)*4.1,-.7,-8-i%2*2],1.15);break;
- case 'fair':put('fair_gate','festival_arch',[0,0,-4],1.08);put('fair_stall_l','market_stall',[-3.6,0,-4],.85);put('fair_stall_r','market_stall',[3.8,0,-5],1.04);break;
- case 'sky':put('island','floating_island',[0,0,0]);for(let i=0;i<3;i++)put('sky_cloud'+i,'cotton_cloud',[(i-1)*5,-.8+i*.3,-5-i*1.5],1.2);break;
+ case 'fair':put('fair_gate','festival_arch',[0,0,-4],.94);put('fair_stall_l','market_stall',[-3.6,0,-4],.85);put('fair_stall_r','market_stall',[3.8,0,-5],1.04);put('fair_wheel','festival_wheel',[.8,0,-12],1.25);put('fair_lantern_l','festival_lantern',[-2.65,0,1.6],1.05);put('fair_lantern_r','festival_lantern',[2.65,0,1.6],1.05);break;
+ case 'sky':put('island','floating_island',[0,0,0]);for(let i=0;i<5;i++)put('sky_cloud'+i,'cotton_cloud',[(i-2)*3.5,-1.8+i*.32,-5-i*1.5],1.2+r(i)*.8);break;
  default:landscapes();put('garden_bench','park_bench',[3,0,-3],.8);flora(36,'sunflower');flora(34);
  }
  if(scenic&&day&&location!=='sky')for(let i=0;i<3;i++)put('day_cloud'+i,'cotton_cloud',[(i-1)*5.6+r(i+17)*1.3,6.3+r(i+10)*2,-17-i*2],1.2+r(i+7)*.52);

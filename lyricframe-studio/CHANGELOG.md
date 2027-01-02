@@ -40,3 +40,9 @@ Verification: all eight npm test scripts passed. Cloud Chromium at 393×852 rend
 - Physical-material variations, beveled voxel surfaces, seeded instanced scenery with object budgets; redesigned original six-shot sample.
 - Distance-driven planted-foot gait, two-bone arms/legs, gaze, contact targets, ballistic jumps and deterministic secondary response.
 - Film/Balanced/Classic GPU modes, unchanged audio-master timeline and offline export; stricter optional fields plus physics/scatter regressions.
+
+## Integrated cinematic upgrade
+- Keep all creative modes in the original root Studio; carry the timed prompt and exact audio duration into the external AI JSON brief.
+- Replace roof-riding characters with a seated train-interior set, add real floor/wall detail, floating island skies, fairground attraction and voxel crescent.
+- Honor independent mood, animate gift transfer and dance blocking, keep extra camera variety, and require explicit legacy export after HDR failure.
+- Add 23-shot timing/geometry regression and browser test fixture. Real short WebM export verified separately.

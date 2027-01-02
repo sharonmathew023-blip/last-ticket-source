@@ -15,7 +15,7 @@ const defs=[
  {id:'flower',boxes:[B([.10,1.12,.1],[0,.5,0],'#477c3a'),B([.35,.12,.18],[.19,.55,0],'#77aa44','matte','pixel',[0,0,.35]),...Array.from({length:8},(_,i)=>B([.21,.32,.18],[Math.sin(i*Math.PI/4)*.27,1.1+Math.cos(i*Math.PI/4)*.27,0],'#ffcb4e','matte','pixel',[0,0,-i*Math.PI/4])),B([.28,.28,.22],[0,1.1,.04],'#784728')]},
  {id:'clock',boxes:[B([.88,.88,.18],[0,0,0],'#ba7843','metal'),B([.73,.73,.08],[0,0,.13],'#f4e6c4'),B([.07,.30,.035],[0,.15,.185],'#594333'),B([.25,.06,.035],[.11,0,.185],'#594333')]},
  {id:'umbrella',boxes:[B([.09,1.85,.09],[0,.9,0],'#594c61','metal'),B([1.8,.19,1.8],[0,1.9,0],'#8c77be'),B([1.3,.18,1.3],[0,2.08,0],'#a08bd1'),B([.75,.18,.75],[0,2.25,0],'#c0a8ef')]},
- {id:'moon',boxes:[B([.83,1.15,.35],[0,0,0],'#ffe8a4','emissive'),B([.42,.4,.35],[-.45,.3,0],'#ffe8a4','emissive'),B([.42,.4,.35],[-.45,-.3,0],'#ffe8a4','emissive')]},
+ {id:'moon',boxes:['..xxx..','.xx....','xx.....','xx.....','xx.....','.xx....','..xxx..'].flatMap((r,y)=>[...r].flatMap((v,x)=>v==='x'?[B([.28,.28,.22],[(x-2)*.27,(3-y)*.27,0],'#ffe8a4','emissive')]:[]))},
  {id:'gift',boxes:[B([.78,.78,.78],[0,.4,0],'#d76d79'),B([.82,.14,.82],[0,.85,0],'#e19b7a'),B([.17,.93,.83],[0,.45,0],'#f9de8c'),B([.83,.13,.17],[0,.86,0],'#f9de8c')]},
  {id:'ring',boxes:[...Array.from({length:8},(_,i)=>B([.16,.23,.16],[Math.sin(i*Math.PI/4)*.28,Math.cos(i*Math.PI/4)*.28,0],'#e8bb50','metal','pixel',[0,0,-i*Math.PI/4])),B([.23,.24,.24],[0,.4,0],'#ffefbe','emissive')]},
  {id:'bird',boxes:[B([.7,.27,.36],[0,0,0],'#fff0d1'),B([.28,.27,.26],[.36,.14,0],'#fff4dd'),B([.24,.1,.1],[.59,.13,0],'#d39643'),...[-1,1].map(s=>B([.52,.12,.5],[-.09,.12,s*.35],'#dfad99','matte','pixel',[s*.25,0,.2]))]},
@@ -112,10 +112,10 @@ export function autoPrompt(scenes,duration,style='valley',audioSeed=0){
 const palette={day:['#5bbced','#81c84e','#fff3bc','#a6ddff',2.65,.15],gold:['#81c8ef','#96c956','#ffe6a3','#ffd6a9',3.1,.20],sunset:['#ffae93','#a7bd65','#ffd08c','#c9c5ff',2.65,.28],blue:['#6d8eca','#7797a5','#c2ddff','#debbef',1.95,.23],rain:['#91adcd','#6b9494','#d5e6ff','#c7b6e2',1.9,.34],night:['#252d67','#526a83','#9bcaff','#fbb5cf',1.85,.34],dream:['#d1bff4','#a1cf83','#ffe1ba','#eab9f2',2.55,.22]};
 function camera(s,n,deck=0){
  const pair=s.cast==='couple',train=s.location==='train',wide=s.shot==='wide'||train,close=s.shot==='close-up'&&!train,
- z=train?13.1:wide?12.5:close?(pair?10.05:7.2):s.shot==='tracking'?11.1:(pair?11.0:9.4),
- y=deck+(train?3.4:close?3.35:3.6),focus=[0,deck+(train?1.9:close?3.37:3.15),0];
+ z=train?(s.shot==='close-up'?7.6:9.7):s.location==='room'&&wide?10.8:wide?13.5:close?(pair?8.4:5.6):s.shot==='tracking'?10.2:(pair?10.2:8.5),
+ y=deck+(train?2.95:close?3.35:3.95),focus=[pair?0:-.35,deck+(train?2.65:close?3.37:wide?2.7:2.8),0];
  let a=[n%2?.7:-.7,y,z],b=[n%2?-.35:.35,y+.12,z-.35];
- switch(s.camera){case 'pull-out':b[2]=z+.85;break;case 'push-in':b[2]=z-(pair?.38:.65);break;case 'orbit':a[0]=-1.28;b[0]=1.28;break;case 'pan-left':a[0]=1.45;b[0]=-.95;break;case 'pan-right':a[0]=-1.45;b[0]=.95;break;case 'tilt-up':a[1]=deck+2.9;b[1]=deck+4.15;break;case 'tilt-down':a[1]=deck+4.3;b[1]=deck+3.25;break;case 'static':b=[...a];break}
+ switch(s.camera){case 'pull-out':b[2]=z+.85;break;case 'push-in':b[2]=z-(pair?.38:.65);break;case 'orbit':a[0]=train?-1.0:-2.6;b[0]=train?1.0:2.6;break;case 'pan-left':a[0]=1.45;b[0]=-.95;break;case 'pan-right':a[0]=-1.45;b[0]=.95;break;case 'tilt-up':a[1]=deck+2.9;b[1]=deck+4.15;break;case 'tilt-down':a[1]=deck+4.3;b[1]=deck+3.25;break;case 'tracking':a[0]=-1.5;b[0]=1.6;b[2]=z-.4;break;case 'overhead':if(!train){a=[0,deck+11,5];b=[0,deck+9,4];focus[1]=deck+1;}break;case 'handheld':a[0]=-.45;b[0]=.55;b[1]=y+.23;break;case 'static':b=[...a];break}
  return [{time:s.start,position:a,target:focus,fov:wide?47:42},{time:s.end,position:b,target:focus,fov:wide?47:42}];
 }
 const tint=(hex,other,strength)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-strength)+parseInt(other.slice(i,i+2),16)*strength).toString(16).padStart(2,'0')).join('');
@@ -124,10 +124,12 @@ function themedPalette(s){const source=palette[s.setting]||palette.day,accent=so
 const item=(id,object,position,scale=1,rotation=[0,0,0])=>({id,object,position,scale:[scale,scale,scale],rotation});
 function assets(s,n){
  const {out,scatter,deck}=buildStorySet(s.location,s.seed,s.setting,s.key);
- const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?3.9:1.7);
- if(s.prop!=='none'){
-  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.1:s.prop==='book'?1:.83;
-  const prop=item('prop_'+s.prop,s.prop,[s.cast==='couple'?-.57:.24,y,s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.10:0]);
+ if(s.location==='train')for(const o of out.filter(o=>o.id.startsWith('passing_tree'))){o.motion=[{time:s.start,position:o.position},{time:s.end,position:[o.position[0]-Math.min(30,3.8*(s.end-s.start)),o.position[1],o.position[2]]}];}
+ const y=deck+(['vehicle','pump','umbrella'].includes(s.prop)?0:['moon','bird','butterfly'].includes(s.prop)?(s.prop==='moon'?5.3:3.9):s.location==='train'?1.1:1.7);
+ if(s.prop!=='none'&&!(s.location==='train'&&s.prop==='vehicle')){
+  const scale=s.prop==='vehicle'?.8:s.prop==='moon'?1.75:s.prop==='book'?1:.83;
+  const prop=item('prop_'+s.prop,s.prop,[s.cast==='couple'?-.57:.24,y,s.prop==='moon'?-4.4:s.prop==='vehicle'?-2.2:.50],scale,[0,0,s.prop==='book'?-.10:0]);
+  if(s.key==='gift'&&s.cast==='couple'&&!['moon','bird','butterfly','vehicle','pump','umbrella'].includes(s.prop)){prop.position=[-.76,y,.53];prop.motion=[{time:s.start,position:prop.position},{time:s.start+(s.end-s.start)*.54,position:[0,y+.14,.48]},{time:s.end,position:[.70,y,.45]}];}
   if(['bird','butterfly'].includes(s.prop))prop.motion=[{time:s.start,position:prop.position},{time:s.end,position:[s.cast==='couple'?.5:1.35,y+.36,-.15]}];
   out.push(prop);
  }
@@ -135,13 +137,16 @@ function assets(s,n){
  const cast=s.cast==='couple'?['boy','girl']:[s.cast==='girl'?'girl':'boy'];
  cast.forEach((who,i)=>{
   const pair=cast.length>1,x=pair?(i===0?-1.23:1.23):-.45,action=acts[s.key]||'idle';
-  const actual=s.location==='train'&&action==='walk'?'ride':action;
-  let o={...item(who,who,[x,deck,0],1,[0,pair?(i===0?.10:-.10):.12,0]),action:actual,face:face[s.key]||'calm'};
+  const actual=s.location==='train'?'sit':s.key==='gift'?(i===0?'reach':'hold'):s.key==='shy'?'hold':s.key==='reflect'&&s.prop!=='none'?'hold':action;
+  let o={...item(who,who,[x,deck,0],1,[0,pair?(i===0?.10:-.10):.12,0]),action:actual,face:face[s.promptMood]||face[s.key]||'calm'};
   if(actual==='walk'){o.motion=[{time:s.start,position:[x-.46,deck,-1.1]},{time:s.end,position:[x+.35,deck,.3]}];o.physics={facing:'authored'};}
-  if(s.key==='love'&&pair)o.motion=[{time:s.start,position:[x,deck,0]},{time:s.end,position:[x*.88,deck,0]}];
+  if(s.key==='love'&&pair&&s.location!=='train'){o.rotation=[0,i===0?.38:-.38,0];o.motion=[{time:s.start,position:[x,deck,0]},{time:s.end,position:[x*.77,deck,0]}];}
+  if(actual==='dance'&&s.location!=='train'){const side=i===0?-1:1;o.motion=[{time:s.start,position:[x,deck,0]},{time:(s.start+s.end)*.5,position:[x+side*.30,deck,.20]},{time:s.end,position:[x,deck,0]}];}
+
+  if(s.location==='train'){o.position=[pair?x*.87:0,deck,-.1];o.rotation=[0,pair?(i===0?.30:-.30):.15,0];if(pair)o.physics={gaze:{target:cast[1-i],offset:[0,2.7,0]}};}
   if(actual==='sit'&&out.some(q=>q.id==='seat')){o.position=[pair?x*.7:0,deck,-.15];}
   const target='prop_'+s.prop;
-  if(['hold','reach','point'].includes(actual)&&i===0&&out.some(p=>p.id===target))o.physics={...o.physics,gaze:{target,offset:[0,.25,0]},rightHand:{target,offset:[0,.08,.09]}};
+  if(['hold','reach','point'].includes(actual)&&(i===0||s.key==='gift')&&out.some(p=>p.id===target))o.physics={...o.physics,gaze:{target,offset:[0,.25,0]},[i===0?'rightHand':'leftHand']:{target,offset:[0,.08,.09]}};
   else if(pair&&['love','shy','farewell','letter','gift'].includes(s.key))o.physics={...o.physics,gaze:{target:cast[1-i],offset:[0,2.8,0]}};
   out.push(o);
  });
@@ -151,7 +156,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
  const groups=visualGroups(scenes,duration,style,audioSeed);
  const shots=groups.map((s,i)=>{
   const [background,ground,key,rim,intensity,volume]=themedPalette(s),{out,scatter,deck}=assets(s,i);
-  return {time:s.start,end:s.end,background,ground,objects:out,camera:camera(s,i,deck),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:1.12,saturation:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
+  return {time:s.start,end:s.end,background,ground:['sky','train'].includes(s.location)?null:s.location==='room'?'#b58966':ground,objects:out,camera:camera(s,i,deck),transition:{move:'cut',target:out.find(o=>o.object==='boy'||o.object==='girl')?.id||out[0].id,seconds:.2},lighting:{key:{color:key,intensity,position:[-5,9,7]},rim:{color:rim,intensity:1.15,position:[4,5,-7]},ambient:{color:'#d9d5ed',intensity:1.12},fog:{color:background,near:16,far:55},shadows:true},cinema:{volume,bloom:.32,aperture:.20,ambientOcclusion:.73,exposure:['sorrow','waiting','farewell','dark'].includes(s.promptMood)?1.02:1.12,saturation:['sorrow','waiting','farewell','dark'].includes(s.promptMood)?1.1:1.27,grain:.008,vignette:.07,sky:background},caption:{placement:'top'},...(s.atmosphere==='none'?{}:{atmosphere:{kind:s.atmosphere,color:s.atmosphere==='rain'?'#bbcbe6':'#f8d79a',density:.52}}),...(scatter.length?{scatter}:{})};
  });
  for(let i=0;i<shots.length-1;i++){
   const s=shots[i],n=shots[i+1],requested=groups[i+1].cinemaTransition||groups[i+1].promptTransition||'auto';
@@ -165,7 +170,7 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   if(['match_cut','zoom_out'].includes(move)){
    if(shared){tr.target=pi.id;tr.nextTarget=ni.id}
    else if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}
-   else{tr.move='pass_in_front';tr.target=fallback.id;}
+   else{const common=s.objects.find(o=>!['boy','girl'].includes(o.object)&&n.objects.some(q=>q.object===o.object));if(common){tr.target=common.id;tr.nextTarget=n.objects.find(q=>q.object===common.object).id;}else{tr.move='pass_in_front';tr.target=fallback.id;}}
   }
   if(move==='morph'){
    if(pi&&ni){tr.target=pi.id;tr.nextTarget=ni.id}
@@ -177,8 +182,8 @@ export function buildCinemaPlan(scenes,duration,cues,style='valley',audioSeed=0)
   s.transition=tr;
  }
  const used=new Set(shots.flatMap(s=>[...s.objects.map(o=>o.object),...(s.scatter||[]).map(o=>o.object)]));
- const seed=groups[0]?.songSeed??0,hasTrain=groups.some(g=>g.location==='train');
- const wardrobe=hasTrain?'railway':WARDROBES[1+(seed%(WARDROBES.length-1))];
+ const seed=groups[0]?.songSeed??0;
+ const wardrobe=WARDROBES[1+(seed%(WARDROBES.length-1))];
  const raw={version:2,objects:[...defs,...STORY_DEFS].filter(d=>used.has(d.id)).map(d=>d.rig?{...d,wardrobe}:d),shots};
  return {raw,plan:parsePlan(JSON.stringify(raw),{cues}),groups};
 }
