@@ -8,7 +8,7 @@ export function actorPose(action,t,face='calm'){
  const phase=t*(action==='run'?11:action==='walk'?6.8:5.4);
  const swing=Math.sin(phase),step=Math.cos(phase),walking=action==='walk'||action==='run',dance=action==='dance';
  const flight=action==='jump'?ballisticJump(t):{height:0,crouch:0,stretch:0},jump=flight.height/.62;
- const bob=walking?.07*Math.abs(swing):dance?.13*Math.abs(swing):.015*Math.sin(t*3);
+ const bob=walking?.07*Math.abs(swing):dance?.17*Math.abs(swing):.015*Math.sin(t*3);
  const hips=1.213+bob+flight.height-flight.crouch-(action==='sit'?.55:0);
  const legs=[-1,1].map(s=>{const p=s*swing,amp=action==='run'?.84:.49;
   return {thigh:walking?amp*p:action==='sit'?-1.42:action==='ride'?-.52:dance?.20*p:-.38*jump,
@@ -16,7 +16,7 @@ export function actorPose(action,t,face='calm'){
  });
  const arms=[-1,1].map(s=>{
   let x=walking?-s*swing*.5:0,z=s*.09,fore=walking?-.26:-.12;
-  if(dance){x=-.7+.45*step;z=s*(.72+.4*swing*s);fore=-.55}
+  if(dance){x=-.55+.50*step;z=s*(.74+.42*swing*s);fore=-.48-.16*Math.abs(swing)}
   if(action==='wave'&&s===1){z=1.75+.23*step;fore=-.65}
   if(action==='hold'||action==='hug'||action==='reach'){x=action==='reach'?-1.25:-1.0;z=s*(action==='hug'?.48:.14);fore=action==='hold'?-1.05:-.40}
   if(action==='point'&&s===1){x=-1.5;z=.20;fore=-.08}
@@ -64,7 +64,7 @@ export function createActor(T,library,def,instance,shotEnd=instance.start+3){
    rig.legs.forEach((l,i)=>{l.thigh.rotation.set(p.legs[i].thigh,0,0);l.shin.rotation.set(p.legs[i].shin,0,0);l.foot.rotation.set(-p.legs[i].thigh-p.legs[i].shin,0,0)});
    rig.arms.forEach((a,i)=>{a.upper.rotation.set(p.arms[i].x,0,p.arms[i].z);a.fore.rotation.set(p.arms[i].fore,0,0);a.hand.rotation.set(0,0,0)});
    const sad=instance.face==='sad'||instance.face==='angry'||instance.action==='cry';
-   rig.smile.visible=!sad;rig.frown.visible=sad;rig.blush.visible=instance.face==='shy';rig.baby.visible=false;
+   rig.smile.visible=!sad;rig.frown.visible=sad;rig.blush.visible=instance.face==='shy'||instance.face==='smile';rig.baby.visible=false;
    rig.eyes.forEach((e,i)=>{e.visible=!p.blink;e.scale.y=instance.face==='surprised'?1.18:1;rig.closed[i].visible=p.blink;rig.brows[i].rotation.z=sad?(i===0?-.25:.25):0});
    // Actual target constraints are solved after FK. Static actors lock both soles to their local floor.
    root.updateMatrixWorld(true);

@@ -175,7 +175,7 @@ export function drawPixelLyrics(ctx,text,t,scene,w,h,style){
   const indic=hasNonLatin(row);
   // Reference style: Indic/non-Latin or single punchy exclamation words get vibrant gold-orange;
   // regular English dialogue lines get crisp white with coral-red 3D extrusion.
-  const themeName=indic||(f.rows.length===1&&row.length<=8&&/[!?]$/.test(row))?'gold':'coral';
+  const themeName=(f.rows.length===2&&rowIdx===0)||indic||(f.rows.length===1&&row.length<=8&&/[!?]$/.test(row))?'gold':'coral';
   const rowWidth=measurePixelText(row)*unit;
   const startX=w*.5-rowWidth*.5,baseY=top+rowIdx*rowHeight;
 

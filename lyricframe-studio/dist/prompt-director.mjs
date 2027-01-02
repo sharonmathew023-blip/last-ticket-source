@@ -4,6 +4,7 @@ import {SCENES,shotFor,clamp} from './director.mjs';
 import {LOCATIONS,locationFor} from './staging.mjs';
 import {EDIT_LABELS} from './transitions.mjs';
 import {energyAround} from './mood.mjs';
+import {LOCATION_FALLBACK} from './storybook-sets.mjs';
 export const PROMPT_LIMIT=16000;
 const aliases={
  action:{
@@ -39,10 +40,21 @@ aliases.action.letter.push('read','reading','reading a book','turn pages','whisp
 aliases.action.shy.push('glance','shy glance','look away','blushing');
 aliases.action.journey.push('stroll','run toward','wander','approach','walk away');
 aliases.action.hope.push('dream','dreaming','stargaze','look up');
-aliases.location.garden.push('meadow','flower field','sunflower field','woodland','forest path','park bench');
-aliases.location.room.push('library','cafe','café','reading room','bedroom window');
-aliases.location.hill.push('rooftop','cliff','mountain','open sky','hilltop viewpoint');
+aliases.location.garden=aliases.location.garden.filter(s=>s!=='forest');
+aliases.location.garden.push('park bench');
+aliases.location.room.push('bedroom window');
+aliases.location.hill.push('cliff','mountain','hilltop viewpoint');
 aliases.location.street.push('city lane','neon alley','rainy road','town square');
+Object.assign(aliases.location,{
+ library:['library','reading room','bookshop','bookshelves'],cafe:['cafe','café','coffee shop','tea shop'],
+ meadow:['meadow','flower field','sunflower field','wildflower field','flower meadow'],
+ forest:['forest','woodland','forest path','woods','jungle'],
+ coast:['coast','beach','seashore','ocean','seaside','sea shore'],
+ rooftop:['rooftop','roof terrace','terrace'],riverside:['riverside','riverbank','river','bridge','waterside'],
+ train:['train','train ride','moving train','train deck','on a train','rail journey'],
+ fair:['fair','festival','carnival','fairground','festival lights','amusement park'],
+ sky:['sky','open sky','floating island','cloud island','cloud world']
+});
 aliases.lighting.gold.push('backlight','golden backlight','god rays','volumetric light','sunbeam');
 aliases.lighting.dream.push('soft bloom','pastel haze','dream lighting');
 aliases.lighting.night.push('starlight','moonlit','low key');
@@ -100,9 +112,10 @@ function validateDirection(d,where){
 }
 function normalizeDirection(d,style,previous=null){
  const key=d.action||'reflect',v=SCENES[key]||SCENES.reflect,base={key,motion:v.motion,setting:d.lighting||v.setting,face:d.mood?SCENES[d.mood].face:v.face,camera:d.camera||v.camera,thread:v.thread,desc:v.desc};
- const promptLocation=d.location||locationFor({...base,text:''},style,previous);
+ const cinemaLocation=d.location||null;
+ const promptLocation=LOCATION_FALLBACK[d.location]||d.location||locationFor({...base,text:''},style,previous);
  const shot=d.shot||shotFor(base);
- return {...base,shot,promptLocation,promptShot:d.shot||null,promptTransition:Object.hasOwn(EDIT_LABELS,d.transition)?d.transition:'auto',cinemaTransition:d.transition||'auto',cinemaProp:d.prop||null,cinemaAtmosphere:d.atmosphere||null,promptCast:d.cast||'auto',promptMood:d.mood||key,emotionShift:null,
+ return {...base,shot,promptLocation,cinemaLocation,promptShot:d.shot||null,promptTransition:Object.hasOwn(EDIT_LABELS,d.transition)?d.transition:'auto',cinemaTransition:d.transition||'auto',cinemaProp:d.prop||null,cinemaAtmosphere:d.atmosphere||null,promptCast:d.cast||'auto',promptMood:d.mood||key,emotionShift:null,
   confidence:'prompt',matched:[],negated:[],metaphors:[]};
 }
 export function compilePrompt(prompt,cues,duration,style='railway',analysis=null){

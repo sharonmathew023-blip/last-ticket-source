@@ -125,9 +125,12 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
   }
   const edge=Math.sin(Math.PI*p),scale=1+edge*2.3;
   const from=outgoingPose(a),to=outgoingPose(b);
+  const cover=smooth(edge),radius=Math.max(.25,a.matchRadius??a.radius??1,b.matchRadius??b.radius??1);
   morph.group.position.copy(from.center).lerp(to.center,p);cam.getWorldDirection(forward);
-  morph.group.position.lerp(cam.position.clone().addScaledVector(forward,3),edge*.8);
-  morph.group.quaternion.copy(from.q).slerp(to.q,p);morph.group.scale.copy(a.group.scale).lerp(b.group.scale,p).multiplyScalar(scale);
+  morph.group.position.lerp(cam.position.clone().addScaledVector(forward,3.2),cover);
+  morph.group.quaternion.copy(from.q).slerp(to.q,p).slerp(cam.quaternion,cover);
+  const fillScale=3.2*Math.tan(cam.fov*Math.PI/360)*1.05/radius;
+  morph.group.scale.copy(a.group.scale).lerp(b.group.scale,p).lerp(new T.Vector3(fillScale,fillScale,fillScale),cover);
   morph.meshes.forEach((m,i)=>{
    const x=aa[i],y=bb[i],u=x??y,z=y??x;
    m.position.set(...u.position).lerp(new T.Vector3(...z.position),p);
@@ -196,13 +199,20 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
    applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);
    if(tr.move==='pass_in_front'){
-    const edge=Math.round(progress*W);if(edge>0)X.drawImage(R.domElement,0,0,edge,H,0,0,edge,H);
+    const edge=Math.round(progress*W),feather=Math.max(1,Math.round(W*.07*Math.sin(Math.PI*progress))),left=Math.max(0,edge-feather);
+    if(left>0)X.drawImage(R.domElement,0,0,left,H,0,0,left,H);
+    // Feather only inside the physical object's crossing region. The edit
+    // is continuous at the midpoint instead of a hard vertical screen split.
+    for(let j=0;j<12;j++){const x=left+Math.floor(j*feather/6),w=Math.ceil(feather/6);if(x>=W||x>=edge+feather)break;X.globalAlpha=Math.max(0,Math.min(1,1-j/12));X.drawImage(R.domElement,x,0,Math.min(w,W-x),H,x,0,Math.min(w,W-x),H);}
+    X.globalAlpha=1;
     // The named physical prop moves in front of the lens, hiding the seam.
     const it=source.instances.get(tr.target),parent=it.group.parent,foreground=new T.Scene();
     foreground.add(new T.HemisphereLight('#ffffff','#786b8a',2.3));
     foreground.add(it.group);cam.getWorldDirection(forward);const right=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion);
-    const factor=5/Math.max(.8,it.radius??1.8),screenX=(progress-.5)*12;
-    goal.copy(cam.position).addScaledVector(forward,3).addScaledVector(right,screenX);
+    const distance=3.0,halfHeight=distance*Math.tan(cam.fov*Math.PI/360),halfWidth=halfHeight*W/H;
+    const screenX=(2*progress-1)*halfWidth*(1.25+1.85*Math.abs(2*progress-1));
+    const factor=Math.max(1,halfHeight*2.1/Math.max(.15,it.radius??1.8));
+    goal.copy(cam.position).addScaledVector(forward,distance).addScaledVector(right,screenX);
     it.group.position.copy(goal).addScaledVector(it.offset,-factor);it.group.scale.multiplyScalar(factor);it.group.updateMatrixWorld(true);
     try{R.setClearColor(0,0);R.render(foreground,cam);X.drawImage(R.domElement,0,0)}finally{parent.add(it.group)}
    }else{
@@ -217,9 +227,15 @@ export function createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,s
    const source=getScene(door),destination=getScene(door+1),progress=smooth(f.leaving?f.k*.5:1-f.k*.5);
    reset(source,Math.min(t,source.spec.end));reset(destination,Math.max(t,destination.spec.time));
    const a=source.instances.get(tr.target),b=destination.instances.get(tr.nextTarget);
-   const current=outgoing?a:b;current.group.visible=false;
-   try{renderWorld(v,cam,t,f.k);X.drawImage(R.domElement,0,0)}finally{current.group.visible=true}
-   drawMorph(a,b,progress,door);
+   // The two worlds blend only while the physical morph fills the lens.
+   // Neither background nor the prop jumps at the scene boundary.
+   const va=a.group.visible,vb=b.group.visible;a.group.visible=false;b.group.visible=false;
+   const mix=smooth(Math.max(0,Math.min(1,(progress-.30)/.40)));
+   try{
+    applyPose(cam,poseAt(source.spec,Math.min(t,source.spec.end)));renderWorld(source,cam,t,f.k);X.drawImage(R.domElement,0,0);
+    if(mix>0){applyPose(cam,poseAt(destination.spec,Math.max(t,destination.spec.time)));renderWorld(destination,cam,t,f.k);X.globalAlpha=mix;X.drawImage(R.domElement,0,0);X.globalAlpha=1;}
+   }finally{a.group.visible=va;b.group.visible=vb;X.globalAlpha=1;}
+   applyPose(cam,base);drawMorph(a,b,progress,door);
   }else if(f.k>0&&['match_cut','zoom_out'].includes(tr.move)){
    const it=v.instances.get(outgoing?tr.target:tr.nextTarget),e=smooth(f.k);
    if(it){

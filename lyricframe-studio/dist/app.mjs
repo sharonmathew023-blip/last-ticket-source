@@ -291,4 +291,4 @@ if(!generate({notify:false,restoredOverrides:saved?.overrides})){
  else{$('lyricInput').value=DEMO_TEXT;generate({notify:false});$('lyricInput').value=invalid;markDirty();}
 }
 if(new URLSearchParams(location.search).get('director')==='json'&&app.directorMode!=='json')promptMode('json');
-window.lyricFrame={app,generate,seek,renderer,cinema:()=>cinemaDraw?.stats?.()};window.addEventListener('pagehide',()=>{disposeCinema()});updateButtons();
+window.lyricFrame={app,generate,seek,renderer,cinema:()=>cinemaDraw?.stats?.(),...(window.TEST?{renderFrame:drawFrame}: {})};window.addEventListener('pagehide',()=>{disposeCinema()});updateButtons();
