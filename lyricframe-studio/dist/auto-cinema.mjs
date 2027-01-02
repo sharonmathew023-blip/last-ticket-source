@@ -2,7 +2,7 @@
 // the generated scene plan in preview and export. No network/LLM is required.
 import {SCENES} from './director.mjs?v=cinema2';
 import {locationFor} from './staging.mjs';
-import {parsePlan} from './scene-plan.mjs?v=cinema2';
+import {parsePlan} from './scene-plan.mjs?v=cinema3';
 import {STORY_DEFS,STORY_LOCATIONS,buildStorySet,storySeed,WARDROBES} from './storybook-sets.mjs?v=cinema2';
 const box=(size,position,color,material='matte',texture='pixel',rotation=[0,0,0])=>({size,position,color,material,texture,rotation});
 const B=box;

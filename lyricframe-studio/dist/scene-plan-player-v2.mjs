@@ -1,7 +1,7 @@
 import {createBoxLibrary,dominantColor} from './scene-plan-objects.mjs';
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {need,finite} from './scene-plan-schema.mjs';
-import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs';
+import {createFilmPipeline,filmSettings,addFilmSky,createWorldParticles} from './scene-plan-cinema.mjs?v=cinema3';
 import {createActor} from './scene-plan-actors.mjs?v=cinema2';
 import {sampleTransform,sampleCamera,aperturePose,throughOpening,blendPose,recurringMatchPose} from './scene-plan-camera.mjs';
 // Scenes are built lazily. A cache of at most two keeps GPU work bounded, including after seeks.

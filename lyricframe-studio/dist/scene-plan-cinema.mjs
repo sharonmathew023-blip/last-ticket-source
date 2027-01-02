@@ -10,11 +10,23 @@ const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.
 const depthFns=`
 float viewDepth(vec2 uv){float d=texture2D(depthTex,clamp(uv,0.,1.)).r;return nearFar.x*nearFar.y/(nearFar.y-d*(nearFar.y-nearFar.x));}
 vec3 worldAt(vec2 uv,float d){vec4 p=invVP*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}`;
+// Half-float render targets can contain non-finite highlights from a
+// near-singular light/material sample. Filtering one NaN spreads it over a
+// whole bloom mip tile and produces a black rectangle after tone mapping.
+// Sanitize every radiance sample before post-processing accumulation; keep the
+// physical HDR range above white, but bound values before nonlinear math.
+const finiteHDR=`
+float safeLight(float x){return x>=0.?min(x,64.):0.;}
+vec3 safeLight(vec3 x){return vec3(safeLight(x.r),safeLight(x.g),safeLight(x.b));}
+bool finiteLight(vec3 x){return all(greaterThanEqual(x,vec3(0.)))&&all(lessThanEqual(x,vec3(65504.)));}
+float safeTransmittance(float x){return x>=0.&&x<=1.?x:1.;}
+`;
 const VOLUME=`
 varying vec2 vUv;uniform sampler2D depthTex,shadowTex;uniform mat4 invVP,shadowMatrix;uniform vec2 nearFar;uniform vec3 eye,sunDir,sunColor,fogColor;uniform float amount,hasShadow,steps;uniform vec2 noiseScale;
 uniform vec3 pointPos[3],pointColor[3];uniform float pointPower[3];
 #include <packing>
 ${depthFns}
+${finiteHDR}
 float visibility(vec3 p){if(hasShadow<.5)return 1.;vec4 q=shadowMatrix*vec4(p,1.);vec3 s=q.xyz/q.w;if(min(s.x,s.y)<0.||max(s.x,s.y)>1.||s.z>1.||s.z<0.)return 1.;
 float depth=unpackRGBAToDepth(texture2D(shadowTex,s.xy));return smoothstep(-.007,.003,depth-s.z+.001);}
 void main(){
@@ -33,41 +45,52 @@ void main(){
   for(int k=0;k<3;k++){vec3 d=pointPos[k]-p;float r=dot(d,d);lit+=pointColor[k]*pointPower[k]/(1.+r*2.3)*.36;}
   scattering+=trans*a*lit;trans*=1.-a;
  }
- gl_FragColor=vec4(scattering,trans);
+ gl_FragColor=vec4(safeLight(scattering),safeTransmittance(trans));
 }`;
 const BLUR=`
 varying vec2 vUv;uniform sampler2D inputTex;uniform vec2 offset;uniform float threshold;
+${finiteHDR}
 void main(){vec3 c=vec3(0.);float g[5];g[0]=.227027;g[1]=.1945946;g[2]=.1216216;g[3]=.054054;g[4]=.016216;
-for(int i=-4;i<=4;i++){vec3 v=texture2D(inputTex,vUv+offset*float(i)).rgb;
+for(int i=-4;i<=4;i++){vec3 v=safeLight(texture2D(inputTex,clamp(vUv+offset*float(i),0.,1.)).rgb);
 float l=max(v.r,max(v.g,v.b));if(threshold>0.)v*=smoothstep(threshold,threshold+1.1,l);
-c+=v*g[i<0?-i:i];}gl_FragColor=vec4(c,1.);}`;
+c+=v*g[i<0?-i:i];}gl_FragColor=vec4(safeLight(c),1.);}`;
 const FINISH=`
 varying vec2 vUv;uniform sampler2D picture,depthTex,volumeTex,bloomA,bloomB,bloomC;uniform vec2 res,nearFar;uniform mat4 invVP;uniform float exposure,bloom,aperture,focus,ao,saturation,grain,vignette,volumeOn,focusMix;
 ${depthFns}
+${finiteHDR}
+// Recover isolated invalid source texels from nearby valid radiance. This
+// branch is rarely taken; ordinary pixels retain their authored color.
+vec3 pictureAt(vec2 uv){
+ vec3 raw=texture2D(picture,clamp(uv,0.,1.)).rgb;
+ if(finiteLight(raw))return safeLight(raw);
+ vec3 sum=vec3(0.);float n=0.;
+ for(int i=0;i<4;i++){float a=float(i)*1.5707963268;vec2 q=clamp(uv+vec2(cos(a),sin(a))*2./res,0.,1.);vec3 v=texture2D(picture,q).rgb;if(finiteLight(v)){sum+=safeLight(v);n+=1.;}}
+ return n>0.?sum/n:safeLight(raw);
+}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
- float d=viewDepth(vUv);vec3 c=texture2D(picture,vUv).rgb;vec2 px=1./res;
+ float d=viewDepth(vUv);vec3 c=pictureAt(vUv);vec2 px=1./res;
  // Circle of confusion scales with actual lens depth, not the screen edge.
  float coc=clamp(abs(d-focus)/max(d,.15)*aperture*focusMix,0.,1.);
  float radius=coc*min(res.x,res.y)*.032;vec3 accum=c;float weight=1.;
  for(int i=0;i<12;i++){float a=float(i)*2.399963;float r=sqrt((float(i)+.5)/12.);
  vec2 uv=clamp(vUv+vec2(cos(a),sin(a))*r*radius*px,0.,1.);
  float other=viewDepth(uv);float w=(radius>.65?1.:0.)*(d<focus?1.:smoothstep(d-.7,d+.3,other));
- accum+=texture2D(picture,uv).rgb*w;weight+=w;}
+ accum+=pictureAt(uv)*w;weight+=w;}
  c=accum/weight;
  // Bounded depth-neighbour occlusion at two world-relative screen radii.
  float occ=0.;float span=clamp(55./max(d,1.),2.,12.)*min(res.x,res.y)/540.;
  for(int j=0;j<8;j++){float a=float(j)*.785398;vec2 dir=vec2(cos(a),sin(a));float h=viewDepth(vUv+dir*px*span);
  float delta=d-h;occ+=smoothstep(.035,.25,delta)*(1.-smoothstep(.38,1.5,delta));}
  c*=1.-ao*.32*(occ/8.);
- vec4 fog=texture2D(volumeTex,vUv);c=c*mix(1.,fog.a,volumeOn)+fog.rgb*volumeOn;
- vec3 glow=texture2D(bloomA,vUv).rgb*.50+texture2D(bloomB,vUv).rgb*.31+texture2D(bloomC,vUv).rgb*.19;
+ vec4 fog=texture2D(volumeTex,vUv);c=c*mix(1.,safeTransmittance(fog.a),volumeOn)+safeLight(fog.rgb)*volumeOn;
+ vec3 glow=safeLight(texture2D(bloomA,vUv).rgb)*.50+safeLight(texture2D(bloomB,vUv).rgb)*.31+safeLight(texture2D(bloomC,vUv).rgb)*.19;
  c+=glow*bloom;
  vec2 q=vUv-.5;c*=exposure*(1.-vignette*dot(q,q)*1.55);
  float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,saturation),0.);
  c*=mix(vec3(.95,.98,1.055),vec3(1.045,1.015,.96),smoothstep(.06,.95,l));
- c=aces(c);c=mix(c,smoothstep(vec3(0.),vec3(1.),c),.13);
+ c=aces(safeLight(c));c=mix(c,smoothstep(vec3(0.),vec3(1.),c),.13);
  // Deterministic grain, before the output colorspace conversion.
  c=max(c+(hash(floor(vUv*res))-.5)*grain*.26,0.);
  gl_FragColor=vec4(c,1.);

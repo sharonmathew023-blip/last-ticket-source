@@ -46,6 +46,14 @@ try{
  for(const t of [0,.8,1.5])for(let i=0;i<500;i++)buf.writeInt16LE(Math.round(6000*Math.sin(i*.37)*Math.exp(-i/150)),44+2*(Math.round(t*sr)+i));
  await page.locator('#audioFile').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:buf});
  await page.waitForFunction(()=>!document.querySelector('#exportBtn').disabled,{},{timeout:30000});
+ // The old HDR pipeline produced an opaque black 130x136 rectangle here.
+ // Check the real source canvas, not just a frame count or valid file header.
+ const blockCheck=await page.evaluate(()=>{const l=window.lyricFrame;
+   const results=[];for(const t of [.8666667,.9,.9333333,.9]){l.renderFrame(t,720,true);const c=document.querySelector('#videoCanvas'),p=c.getContext('2d').getImageData(24,800,96,96).data;let black=0;for(let i=0;i<p.length;i+=4)if(Math.max(p[i],p[i+1],p[i+2])<6)black++;results.push(black/(96*96))}
+   return results});
+ assert.ok(blockCheck.every(x=>x<.05),'HDR bloom propagated invalid light into a black tile: '+blockCheck.join(', '));
+ assert.match(await page.locator('#rendererBadge').innerText(),/HDR/);
+ console.log('PASS: raw HDR train frames have no black block around 0.9s');
  await page.locator('#exportBtn').click();await page.locator('#quality').selectOption('720');await page.waitForFunction(()=>!document.querySelector('#startExport').disabled);
  await page.locator('#startExport').click();await page.waitForFunction(()=>!document.querySelector('#downloadVideo').hidden||document.querySelector('#exportStatus').textContent.startsWith('Export failed'),{},{timeout:180000});
  assert.match(await page.locator('#exportStatus').innerText(),/^Ready/);
@@ -57,6 +65,11 @@ try{
  assert.ok(audio,'encoded audio must be present');assert.equal(video.width,720);assert.equal(video.height,1280);
  assert.equal(Number(video.nb_read_frames),66);assert.equal(video.avg_frame_rate,'30/1');
  assert.ok(Math.abs(Number(output.format.duration)-2.2)<.08);
+ // Verify the same region in the decoded offline movie at frame 27.
+ const decoded=spawnSync('ffmpeg',['-v','error','-i',dir+'/'+filename,'-vf','select=eq(n\\,27),crop=96:96:24:800','-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],{maxBuffer:1000000});
+ assert.equal(decoded.status,0,decoded.stderr?.toString());assert.equal(decoded.stdout.length,96*96*3);
+ let black=0;for(let i=0;i<decoded.stdout.length;i+=3)if(Math.max(decoded.stdout[i],decoded.stdout[i+1],decoded.stdout[i+2])<8)black++;
+ assert.ok(black/(96*96)<.05,'encoded movie contains the HDR black tile');
  const pcm=spawnSync('ffmpeg',['-v','error','-i',dir+'/'+filename,'-map','0:a:0','-f','s16le','-ac','1','-ar','48000','pipe:1'],{maxBuffer:4e6});
  assert.equal(pcm.status,0,pcm.stderr?.toString());
  for(const onset of [0,.8,1.5]){
