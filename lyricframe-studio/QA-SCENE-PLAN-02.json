@@ -1,0 +1,8 @@
+{
+  "npmTestScriptsPassed":9,
+  "browser":"Cloud Chromium, 393x852 mobile-sized viewport",
+  "canvas":[540,960],
+  "browserChecks":{"threeDistinctProceduralScenes":true,"fullCanvasRepeatAfterSeek":true,"coverRGBAtBothCutsBeforeAndAfter":[255,220,130],"maxObservedCachedScenes":2,"v2Prompt":true,"noOverflow":true,"pageErrors":[]},
+  "initialBrowserIssue":"Trimmed Three.js does not export Object3D or Box3; fixed using Group and transformed box corners",
+  "notVerified":["physical Android/iOS GPU","scene-plan audio/export (not integrated)","other transition families"]
+}

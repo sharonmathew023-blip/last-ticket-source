@@ -1,0 +1,910 @@
+{
+  "version": 2,
+  "lyrics": "0-3 A small light leads me home\n3-6 Across the river I follow its glow\n6-9 The old light becomes a sky of stars",
+  "objects": [
+    {
+      "id": "lantern_shape",
+      "name": "Recurring golden lantern",
+      "boxes": [
+        {
+          "size": [
+            0.7,
+            0.85,
+            0.7
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffdc82",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            0.82,
+            0.13,
+            0.82
+          ],
+          "position": [
+            0,
+            -0.49,
+            0
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.82,
+            0.13,
+            0.82
+          ],
+          "position": [
+            0,
+            0.49,
+            0
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.1,
+            0.3,
+            0.1
+          ],
+          "position": [
+            0,
+            0.67,
+            0
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.09,
+            0.9,
+            0.09
+          ],
+          "position": [
+            -0.38,
+            0,
+            -0.38
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.09,
+            0.9,
+            0.09
+          ],
+          "position": [
+            -0.38,
+            0,
+            0.38
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.09,
+            0.9,
+            0.09
+          ],
+          "position": [
+            0.38,
+            0,
+            -0.38
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.09,
+            0.9,
+            0.09
+          ],
+          "position": [
+            0.38,
+            0,
+            0.38
+          ],
+          "color": "#694435",
+          "material": "metal"
+        },
+        {
+          "size": [
+            0.55,
+            0.55,
+            0.04
+          ],
+          "position": [
+            0,
+            0,
+            0.38
+          ],
+          "color": "#fff5c9",
+          "material": "glass"
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "name": "Little watercolor cottage",
+      "boxes": [
+        {
+          "size": [
+            3.4,
+            2.7,
+            2.6
+          ],
+          "position": [
+            0,
+            1.35,
+            0
+          ],
+          "color": "#dfa06b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            3.8,
+            0.4,
+            2.9
+          ],
+          "position": [
+            0,
+            2.85,
+            0
+          ],
+          "color": "#7d454b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            3,
+            0.35,
+            2.65
+          ],
+          "position": [
+            0,
+            3.23,
+            0
+          ],
+          "color": "#8f5153",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.2,
+            0.35,
+            2.3
+          ],
+          "position": [
+            0,
+            3.58,
+            0
+          ],
+          "color": "#9c5d57",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.8,
+            1.65,
+            0.15
+          ],
+          "position": [
+            0,
+            0.82,
+            1.36
+          ],
+          "color": "#634b49",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.7,
+            0.85,
+            0.13
+          ],
+          "position": [
+            -1,
+            1.65,
+            1.36
+          ],
+          "color": "#ffce8c",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            0.7,
+            0.85,
+            0.13
+          ],
+          "position": [
+            1,
+            1.65,
+            1.36
+          ],
+          "color": "#7ba8c4",
+          "material": "glass"
+        },
+        {
+          "size": [
+            0.15,
+            0.85,
+            0.18
+          ],
+          "position": [
+            -1,
+            1.65,
+            1.3
+          ],
+          "color": "#875a49",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.5,
+            0.95,
+            0.6
+          ],
+          "position": [
+            1.0,
+            3.6,
+            -0.52
+          ],
+          "color": "#895952",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "tree",
+      "name": "Voxel blossom tree",
+      "boxes": [
+        {
+          "size": [
+            0.42,
+            2.5,
+            0.42
+          ],
+          "position": [
+            0,
+            1.25,
+            0
+          ],
+          "color": "#796047",
+          "material": "matte"
+        },
+        {
+          "size": [
+            2.05,
+            0.9,
+            1.5
+          ],
+          "position": [
+            0,
+            2.65,
+            0
+          ],
+          "color": "#bd7d91",
+          "material": "matte"
+        },
+        {
+          "size": [
+            1.5,
+            0.9,
+            1.3
+          ],
+          "position": [
+            0,
+            3.35,
+            0
+          ],
+          "color": "#d0929e",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.8,
+            0.55,
+            0.9
+          ],
+          "position": [
+            0,
+            3.93,
+            0
+          ],
+          "color": "#e5b2b1",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.25,
+            0.17,
+            0.25
+          ],
+          "position": [
+            -0.78,
+            2.8,
+            -0.65
+          ],
+          "color": "#ffedc7",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.25,
+            0.17,
+            0.25
+          ],
+          "position": [
+            -0.78,
+            2.8,
+            0.65
+          ],
+          "color": "#ffedc7",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.25,
+            0.17,
+            0.25
+          ],
+          "position": [
+            0.78,
+            2.8,
+            -0.65
+          ],
+          "color": "#ffedc7",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.25,
+            0.17,
+            0.25
+          ],
+          "position": [
+            0.78,
+            2.8,
+            0.65
+          ],
+          "color": "#ffedc7",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "name": "Stepped bridge",
+      "boxes": [
+        {
+          "size": [
+            4.6,
+            0.35,
+            1.4
+          ],
+          "position": [
+            0,
+            0.45,
+            0
+          ],
+          "color": "#ad8972",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.33,
+            0.45,
+            1.4
+          ],
+          "position": [
+            -2.5,
+            0.3,
+            0
+          ],
+          "color": "#cbad8d",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.33,
+            0.45,
+            1.4
+          ],
+          "position": [
+            2.5,
+            0.3,
+            0
+          ],
+          "color": "#cbad8d",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            -2,
+            0.95,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            -2,
+            0.95,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            -1,
+            0.95,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            -1,
+            0.95,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            0,
+            0.95,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            0,
+            0.95,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            1,
+            0.95,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            1,
+            0.95,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            2,
+            0.95,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            0.14,
+            0.65,
+            0.15
+          ],
+          "position": [
+            2,
+            0.95,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4.5,
+            0.16,
+            0.16
+          ],
+          "position": [
+            0,
+            1.28,
+            -0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        },
+        {
+          "size": [
+            4.5,
+            0.16,
+            0.16
+          ],
+          "position": [
+            0,
+            1.28,
+            0.7
+          ],
+          "color": "#795a4b",
+          "material": "matte"
+        }
+      ]
+    },
+    {
+      "id": "water",
+      "name": "Blue glass river",
+      "boxes": [
+        {
+          "size": [
+            11,
+            0.12,
+            4.1
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#79abc7",
+          "material": "glass"
+        },
+        {
+          "size": [
+            1.4,
+            0.03,
+            0.14
+          ],
+          "position": [
+            -3,
+            0.08,
+            -1
+          ],
+          "color": "#c8e3e9",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            1.4,
+            0.03,
+            0.14
+          ],
+          "position": [
+            2,
+            0.08,
+            0.7
+          ],
+          "color": "#c8e3e9",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            1.4,
+            0.03,
+            0.14
+          ],
+          "position": [
+            -1,
+            0.08,
+            1.3
+          ],
+          "color": "#c8e3e9",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            1.4,
+            0.03,
+            0.14
+          ],
+          "position": [
+            3,
+            0.08,
+            -1.4
+          ],
+          "color": "#c8e3e9",
+          "material": "emissive"
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "name": "Pixel starlight",
+      "boxes": [
+        {
+          "size": [
+            0.8,
+            0.32,
+            0.28
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe8a4",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            0.32,
+            0.8,
+            0.28
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe8a4",
+          "material": "emissive"
+        },
+        {
+          "size": [
+            0.28,
+            0.28,
+            0.28
+          ],
+          "position": [
+            0,
+            0,
+            0.18
+          ],
+          "color": "#fff8d9",
+          "material": "emissive"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "time": 0,
+      "end": 3,
+      "background": "#433957",
+      "ground": "#9c826b",
+      "objects": [
+        {
+          "id": "cottage",
+          "object": "house",
+          "position": [
+            -0.8,
+            0,
+            -2.2
+          ]
+        },
+        {
+          "id": "lantern",
+          "object": "lantern_shape",
+          "position": [
+            1,
+            2.8,
+            1
+          ]
+        },
+        {
+          "id": "left_tree",
+          "object": "tree",
+          "position": [
+            -3,
+            0,
+            -0.4
+          ]
+        },
+        {
+          "id": "right_tree",
+          "object": "tree",
+          "position": [
+            3,
+            0,
+            -1.5
+          ]
+        }
+      ],
+      "transition": {
+        "move": "fill_screen",
+        "seconds": 0.7,
+        "target": "lantern"
+      }
+    },
+    {
+      "time": 3,
+      "end": 6,
+      "background": "#425477",
+      "ground": "#728483",
+      "objects": [
+        {
+          "id": "bridge",
+          "object": "bridge",
+          "position": [
+            0,
+            0,
+            -0.5
+          ]
+        },
+        {
+          "id": "river",
+          "object": "water",
+          "position": [
+            0,
+            0.07,
+            -0.4
+          ]
+        },
+        {
+          "id": "lantern",
+          "object": "lantern_shape",
+          "position": [
+            0.2,
+            2.2,
+            1.3
+          ]
+        },
+        {
+          "id": "left_tree",
+          "object": "tree",
+          "position": [
+            -4.4,
+            0,
+            -2
+          ]
+        }
+      ],
+      "transition": {
+        "move": "fill_screen",
+        "seconds": 0.7,
+        "target": "lantern"
+      }
+    },
+    {
+      "time": 6,
+      "end": 9,
+      "background": "#28234e",
+      "ground": null,
+      "objects": [
+        {
+          "id": "lantern",
+          "object": "lantern_shape",
+          "position": [
+            0,
+            2.3,
+            0
+          ],
+          "scale": [
+            0.6,
+            0.6,
+            0.6
+          ]
+        },
+        {
+          "id": "first_star",
+          "object": "star",
+          "position": [
+            -1.7,
+            4.2,
+            -0.5
+          ]
+        },
+        {
+          "id": "second_star",
+          "object": "star",
+          "position": [
+            1.7,
+            4.2,
+            -0.5
+          ]
+        },
+        {
+          "id": "third_star",
+          "object": "star",
+          "position": [
+            0,
+            5.6,
+            -1
+          ]
+        },
+        {
+          "id": "fourth_star",
+          "object": "star",
+          "position": [
+            2.6,
+            5,
+            -1.8
+          ],
+          "scale": [
+            0.45,
+            0.45,
+            0.45
+          ]
+        },
+        {
+          "id": "fifth_star",
+          "object": "star",
+          "position": [
+            -2.6,
+            5,
+            -1.8
+          ],
+          "scale": [
+            0.45,
+            0.45,
+            0.45
+          ]
+        }
+      ],
+      "transition": {
+        "move": "fill_screen",
+        "seconds": 0.7,
+        "target": "lantern"
+      }
+    }
+  ]
+}

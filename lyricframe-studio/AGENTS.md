@@ -108,3 +108,6 @@ See README for run commands and full notes.
 - Treat the original Studio as the stable path until imported-plan preview, audio clock and export can share its frame pipeline. Preserve existing rigs, fonts, source assets and supported workflows.
 - Follow SCENE_SCHEMA.md, ROADMAP.md and CHANGELOG.md. Run all prior tests, importer regressions and actual browser tests (when available). Never call a silent prototype a completed audio-synced exporter.
 - Use original AI-authored test fixtures, not copyrighted or user-uploaded assets. Update docs and commit incrementally at each verified phase.
+
+- Version 2 normalizes reusable object definitions and stable instance placements in dist/scene-plan-v2.mjs; shared limits live in dist/scene-plan-schema.mjs. dist/scene-plan-objects.mjs uses only original bundled Three.js exports. dist/scene-plan-player-v2.mjs caches at most two scene groups and uses shared geometry/materials. Keep version 1 parser and sample compatible.
+- Transition targets are actual instance IDs in their departing shot; use stable definitions and deterministic absolute-time transforms. Do not treat new object names as existing templates.

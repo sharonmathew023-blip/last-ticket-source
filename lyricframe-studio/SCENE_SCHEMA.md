@@ -33,3 +33,36 @@ This is the experimental scene-plan importer's data-only contract. It is separat
 - Captions are independently parsed by the original Studio parser. No old caption is reused across a gap or cut. Rendering is timestamp-driven, but this separate preview is still silent and does not have the Studio audio/export integration.
 
 The next schema revision will add ID-addressable reusable objects, materials, character rigs, camera paths and more transition modes. Do not ask an AI to emit unsupported fields before implementation and schema tests exist.
+
+## Version 2 — reusable procedural scene composition
+
+This is the current **Copy AI prompt** authoring format. Version 1 remains importable and the old sample still works.
+
+```json
+{
+  "version": 2,
+  "objects": [
+    {"id": "lamp_model", "name": "Paper lantern", "boxes": [
+      {"size": [1, 1, 1], "position": [0, 0, 0], "color": "#ffdc82", "material": "emissive"},
+      {"size": [1.2, 0.15, 1.2], "position": [0, -0.58, 0], "color": "#694435", "material": "metal"}
+    ]}
+  ],
+  "shots": [
+    {"time": 0, "end": 3, "background": "#1b2454", "ground": "#6a5a80",
+     "objects": [{"id": "recurring_lamp", "object": "lamp_model", "position": [0, 3.4, 0]}],
+     "transition": {"move": "fill_screen", "seconds": 0.6, "target": "recurring_lamp"}}
+  ]
+}
+```
+
+- Root fields: version (2), objects (1–120 definitions), shots (1–60), optional lyrics metadata.
+- Definition: id (unique 1–64 characters, ASCII letter followed by letters/digits/underscore/hyphen), optional name, boxes. Names do not choose presets. All geometry comes from the supplied box list.
+- Box: required size (three positive dimensions 0.01–50), position (three numbers −50–50), color (hex); optional rotation (XYZ radians, −2π..2π, default zero), material (matte, metal, emissive, glass; default matte). Position is local to its object.
+- Shot: required time and end, first time 0, nonoverlapping; background, objects; optional ground (hex or null, default muted gray), transition.
+- Instance: id (unique in shot, stable across the story), object (definition ID, defaults to same as instance ID), optional position (−50..50, default origin), rotation (−2π..2π, default zero), scale (three numbers 0.05..10, default one). Reusing a stable instance ID requires reusing the same definition throughout. Multiple different IDs can reference the same shape; no hardcoded object library.
+- Expanded budgets: <=400 boxes per definition, <=6000 unique boxes, <=40 instances and <=800 expanded boxes per shot, <=24000 expanded boxes across all shots. Strict keys/types and numeric ranges are enforced.
+- Transition leaves a shot; target names an instance in that shot, move fill_screen, seconds 0.2–2. Object motion is calculated from actual world-space box bounds, with a matching cover to conceal the cut. If that same instance exists in the next shot, it pulls back from the cover. Very short shots shorten both adjacent transition halves to avoid overlapping.
+- V2 gaps hold the prior environment until the next visual shot; captions still disappear at their exact ends. The per-shot geometry cache is bounded to two scenes; instanced opaque boxes share material/geometry, glass is rendered as sorted transparent meshes.
+- This is still a silent prototype. Motion of objects outside transitions, programmable joints, true bloom, portals/morphs, arbitrary camera paths, audio clock, and export are not yet supported in v2. Emissive material gives self-lit color, not a fully simulated light source. Glass is stylized transparency, not refraction.
+
+Test with `dist/scene-plan.procedural.json` (Load procedural story). The recurring lantern is the same definition in a cottage courtyard, on a bridge, and among stars; the house, river, bridge, flowers, and sky props are constructed from supplied boxes rather than named templates.

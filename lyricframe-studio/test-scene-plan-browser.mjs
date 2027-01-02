@@ -46,9 +46,21 @@ try{
  });
  assert(ai.repeat,'same time must render identical full pixels after seek');assert(ai.disposed,'previous renderer was not released');
  await page.locator('#copy').click();
- assert.match(await page.locator('#promptOutput').inputValue(),/"version":1/);
+ assert.match(await page.locator('#promptOutput').inputValue(),/"version":2/);
  assert.equal(await page.locator('#json').inputValue(),aiText);
+ await page.locator('#proceduralSample').click();
+ await page.waitForFunction(()=>document.querySelector('#msg').textContent.startsWith('Playing 3 shots')&&typeof window.draw.stats==='function');
+ const procedural=await page.evaluate(()=>{
+  const c=document.querySelector('canvas'),x=c.getContext('2d');
+  const snap=t=>{window.draw(t);return c.toDataURL()};
+  const pixel=t=>{window.draw(t);return Array.from(x.getImageData(270,480,1,1).data)};
+  const a=snap(1),b=snap(4.3),d=snap(7.2),repeat=snap(1);
+  return {varied:a!==b&&b!==d&&d!==a,repeat:a===repeat,before:pixel(2.999999),at:pixel(3),before2:pixel(5.999999),at2:pixel(6),cached:window.draw.stats().cachedScenes};
+ });
+ assert(procedural.varied&&procedural.repeat);
+ assert.deepEqual(procedural.before,procedural.at);assert.deepEqual(procedural.before2,procedural.at2);
+ assert.deepEqual(procedural.at,[255,220,130,255]);assert(procedural.cached<=2);
  assert.deepEqual(errors,[]);
  await page.close();
- console.log('PASS: mobile-sized browser sample, exact cut coverage, deterministic seeking, invalid import, independent AI fixture, resource disposal and prompt-copy separation.');
+ console.log('PASS: mobile-sized browser sample, exact cut coverage, deterministic seeking, invalid import, independent AI fixture, resource disposal, prompt-copy separation, v2 material geometry, recurring objects, targeted cut coverage and bounded scene cache.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

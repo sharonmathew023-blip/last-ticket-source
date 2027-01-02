@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parsePlan,parseLyrics,frameState,duration,buildPrompt,captionAt} from './dist/scene-plan.mjs';
+import {parsePlan,parseLyrics,frameState,duration,buildLegacyPrompt,captionAt} from './dist/scene-plan.mjs';
 const fresh=()=>({version:1,shots:[{time:0,end:3,background:'#123456',object:{name:'paper boat',boxes:[{size:[2,.4,1],pos:[0,2,0],color:'#ffffff'}]},transition:{move:'fill_screen',seconds:.6}}]});
 const bad=(name,edit,reason)=>{
  const p=fresh();edit(p);
@@ -28,7 +28,7 @@ const valid=parsePlan(JSON.stringify(fresh()),{cues:parseLyrics('0-3 words')});
 assert.equal(duration(valid),3);
 assert.equal(frameState(valid,-1).u,0);
 assert.equal(frameState(valid,1e20).u,1);
-assert.match(buildPrompt('0-3 words'),/"version":1/);
+assert.match(buildLegacyPrompt('0-3 words'),/"version":1/);
 const legacy=fresh();delete legacy.version;delete legacy.shots[0].end;
 assert.equal(parsePlan(JSON.stringify(legacy)).shots[0].end,3);
 console.log('PASS: strict version 1 schema, bounded numeric geometry/time, unknown field rejection, legacy normalization, caption duration and prompt contract.');

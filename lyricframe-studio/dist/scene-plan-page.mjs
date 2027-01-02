@@ -2,15 +2,17 @@ import {parsePlan,parseLyrics,buildPrompt,createPlayer,duration} from './scene-p
 const $=s=>document.querySelector(s);
 const say=(m,error=false)=>{$('#msg').textContent=m;$('#msg').dataset.error=String(error)};
 let draw,start=0,plan,count=0,spent=0,playing=false;
-$('#sample').onclick=async()=>{
+async function loadSample(path){
  try{
-  const response=await fetch('./scene-plan.sample.json');
+  const response=await fetch(path);
   if(!response.ok)throw Error('Unable to load the sample');
   const d=await response.json();
-  $('#lyrics').value=d.lyrics;$('#json').value=JSON.stringify({version:d.version??1,shots:d.shots});
+  $('#lyrics').value=d.lyrics;$('#json').value=JSON.stringify(d.version===2?d:{version:d.version??1,shots:d.shots});
   $('#play').click();
  }catch(e){say(e.message,true)}
-};
+}
+$('#sample').onclick=()=>loadSample('./scene-plan.sample.json');
+$('#proceduralSample').onclick=()=>loadSample('./scene-plan.procedural.json');
 $('#copy').onclick=async()=>{
  try{
   parseLyrics($('#lyrics').value);

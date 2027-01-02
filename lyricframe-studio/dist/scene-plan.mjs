@@ -1,20 +1,14 @@
 // Scene plan: AI-written JSON (boxes only, never code) drawn with your three.js bundle.
 import {drawPixelLyrics} from './pixel-font.mjs';
 import {parseLyrics as parseStudioLyrics} from './director.mjs';
-export const SCENE_PLAN_VERSION=1;
-export const PLAN_LIMITS=Object.freeze({chars:1500000,seconds:900,shots:60,boxesPerShot:400,boxesTotal:6000});
+import {PLAN_LIMITS,need,plain,fields,num3,hex,finite,validTime,label} from './scene-plan-schema.mjs';
+import {normalizeV2,buildV2Prompt,SCENE_PLAN_V2} from './scene-plan-v2.mjs';
+import {createV2Player} from './scene-plan-player-v2.mjs';
+import {createPixelTexture} from './scene-plan-objects.mjs';
+export {PLAN_LIMITS} from './scene-plan-schema.mjs';
+export const SCENE_PLAN_VERSION=1; // Legacy plan version; current authoring format is 2.
+export const CURRENT_SCENE_PLAN_VERSION=SCENE_PLAN_V2;
 const MOVES=['fill_screen'];
-const need=(ok,msg)=>{if(!ok)throw Error(msg)};
-const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
-const fields=(v,allowed,at)=>{
- need(plain(v),at+'must be an object');
- for(const key of Object.keys(v))need(allowed.includes(key),at+'unknown field '+JSON.stringify(key));
-};
-const num3=(v,min,max)=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max);
-const hex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
-const finite=n=>typeof n==='number'&&Number.isFinite(n);
-const validTime=n=>finite(n)&&n>=0&&n<=PLAN_LIMITS.seconds;
-const label=(v,at)=>need(typeof v==='string'&&v.trim().length>0&&v.length<=80,at+'name must be 1 to 80 characters');
 export const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
 export function parseLyrics(text,audioDuration=0){
  need(typeof text==='string'&&text.trim(),'Paste your timed lyrics first');
@@ -27,8 +21,9 @@ export function parsePlan(text,{cues=[]}={}){
  need(text.length<=PLAN_LIMITS.chars,'Scene plan size exceeds '+PLAN_LIMITS.chars+' characters');
  const cleaned=text.trim().replace(/^```(?:json)?[ \t]*\r?\n/i,'').replace(/\r?\n[ \t]*```$/,'');
  let raw;try{raw=JSON.parse(cleaned)}catch{throw Error('That is not valid JSON')}
+ if(raw?.version===SCENE_PLAN_V2)return normalizeV2(raw,cues);
  fields(raw,['version','shots','lyrics'],'Plan: ');
- need(raw.version===undefined||raw.version===SCENE_PLAN_VERSION,'Unsupported scene plan version; expected 1');
+ need(raw.version===undefined||raw.version===SCENE_PLAN_VERSION,'Unsupported scene plan version; expected 1 or 2');
  if(raw.lyrics!==undefined)need(typeof raw.lyrics==='string'&&raw.lyrics.length<=120000,'Plan: lyrics must be text');
  need(Array.isArray(raw.shots)&&raw.shots.length>0&&raw.shots.length<=PLAN_LIMITS.shots,'Need 1 to 60 shots');
  const warnings=[];let totalBoxes=0;
@@ -76,17 +71,18 @@ export const captionAt=(cues,t)=>cues.find(q=>t>=q.start&&t<q.end)??null;
 export function frameState(plan,t){
  need(finite(t),'Frame time must be finite');t=Math.max(0,Math.min(duration(plan),t));
  const a=plan.shots;let i=0;while(i<a.length-1&&t>=a[i+1].time)i++;
+ const half=j=>Math.min(a[j].transition.seconds,a[j+1].time-a[j].time,(a[j+2]?.time??duration(plan))-a[j+1].time)/2;
  const s=a[i],next=a[i+1],prev=a[i-1],end=next?next.time:duration(plan);
  let k=0,door=i,leaving=false;
- if(next){const d=Math.min(s.transition.seconds,end-s.time)/2;k=Math.max(0,1-(end-t)/d);leaving=k>0}
- if(prev){const d=Math.min(prev.transition.seconds,s.time-prev.time)/2,after=1-(t-s.time)/d;if(after>k){k=after;door=i-1;leaving=false}}
+ if(next){const d=half(i);k=Math.max(0,1-(end-t)/d);leaving=k>0}
+ if(prev){const d=half(i-1),after=1-(t-s.time)/d;if(after>k){k=after;door=i-1;leaving=false}}
  k=Math.min(1,k);
  return{i,k,door,leaving,gap:!!next&&t>=s.end&&k===0,u:Math.max(0,Math.min(1,(t-s.time)/(end-s.time)))}}
 // slow dolly in, gentle sway, extra push while leaving
 export function cameraAt(plan,t){
  const f=frameState(plan,t);t=Math.max(0,Math.min(duration(plan),t));
  return{x:Math.sin(t*.6)*.7,y:4+Math.sin(t*.4)*.25,z:17-2*smooth(f.u)-(f.leaving?2*smooth(f.k):0)}}
-export const buildPrompt=lyrics=>`You are planning a 9:16 voxel lyric video. Read my timed lyrics and work out what each line means.
+export const buildLegacyPrompt=lyrics=>`You are planning a 9:16 voxel lyric video. Read my timed lyrics and work out what each line means.
 For each line, invent one hero object that fits the meaning and can swallow the screen to lead into the next line.
 Reply with JSON only:
 {"version":1,"shots":[{"time":0,"end":3,"background":"#140b3d","object":{"name":"bulb","boxes":[{"color":"#fff6b0","size":[2,2,2],"pos":[0,3,0]}]},"transition":{"move":"fill_screen","seconds":0.6}}]}
@@ -95,17 +91,14 @@ Colors are 6-digit hex. Each dimension is a positive number (0.01 to 50). Each o
 
 Lyrics:
 ${lyrics}`;
+export const buildPrompt=buildV2Prompt;
 export function createPlayer(canvas,plan,cues=[]){
+ if(plan.version===SCENE_PLAN_V2)return createV2Player(canvas,plan,cues,{frameState,cameraAt,captionAt,smooth,duration});
  const T=window.THREE,W=canvas.width,H=canvas.height,X=canvas.getContext('2d');
  need(X,'Canvas 2D is unavailable');need(T,'3D engine is unavailable');
  const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H,false);
  const cam=new T.PerspectiveCamera(45,W/H,.1,100);
- // same nearest-neighbor block texels as the Studio renderer
- const tile=document.createElement('canvas');tile.width=tile.height=16;const tc=tile.getContext('2d');
- let seed=1987;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- tc.fillStyle='#f7f7f7';tc.fillRect(0,0,16,16);
- for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=rand();if(v>.47){const q=v>.87?255:Math.round(225+v*21);tc.fillStyle='rgb('+q+','+q+','+q+')';tc.fillRect(x,y,1,1)}}
- const map=new T.CanvasTexture(tile);map.magFilter=map.minFilter=T.NearestFilter;map.generateMipmaps=false;
+ const map=createPixelTexture(T);
  const G=new T.BoxGeometry(1,1,1),mats={};
  const mesh=(p,color,size,pos)=>{const m=new T.Mesh(G,mats[color]??=new T.MeshStandardMaterial({color,map,roughness:.85}));m.scale.set(...size);m.position.set(...pos);p.add(m)};
  const shots=plan.shots.map(s=>{const scene=new T.Scene();scene.background=new T.Color(s.background);
